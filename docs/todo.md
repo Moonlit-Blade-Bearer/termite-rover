@@ -89,7 +89,7 @@
 ## Phase 10：对齐与融合
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
 - [ ] T10.2 每条链路延迟标定表（误差 < 20ms）
-- [ ] T10.3 ApproximateTimeSynchronizer 融合：对齐帧 ≥ 95%，P95 < 10ms
+- [ ] T10.3 ApproximateTimeSynchronizer 融合：对齐帧 ≥ 95%，P95 < 10ms——🟡 **2026-11-29 时间戳源头 + 监控完成**：雷达改用窗口结束帧时刻、视觉用 K230 ticks+最小延迟估计；`time_align_monitor` 实测 scan_vision P95 107–146ms、vision_radar P95 37–51ms。**结论**：自由运行传感器（6.2/9.0/0.73Hz）下 10ms 不可达，建议改为"10Hz 公共栅格 + age P95"指标（详见 `docs/T10.3-时间对齐.md`）。
 
 ## Phase 11：CAN 融合与去树莓派
 - [ ] T11.1 Jetson CAN up：USB-CAN（首选）或 Waveshare MCP2515 方案
