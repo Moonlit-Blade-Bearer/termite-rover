@@ -90,4 +90,14 @@ def generate_launch_description():
             respawn=True,
             respawn_delay=3.0,
         ),
+        # T10.3 10Hz 公共栅格（age 指标）
+        Node(
+            package='termite_bringup',
+            executable='fusion_grid',
+            name='fusion_grid',
+            parameters=[{'rate': 10.0, 'report_period': 10.0}],
+            output='screen',
+            respawn=True,
+            respawn_delay=3.0,
+        ),
     ])
