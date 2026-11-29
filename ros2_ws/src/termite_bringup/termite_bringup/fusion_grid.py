@@ -25,8 +25,8 @@ class FusionGrid(Node):
         super().__init__('fusion_grid')
         self.declare_parameter('rate', 10.0)
         self.declare_parameter('report_period', 10.0)
-        self.declare_parameter('max_age_vision', 0.5)
-        self.declare_parameter('max_age_scan', 0.5)
+        self.declare_parameter('max_age_vision', 0.3)
+        self.declare_parameter('max_age_scan', 0.25)
         self.declare_parameter('max_age_radar', 3.0)
 
         self.max_age = {
