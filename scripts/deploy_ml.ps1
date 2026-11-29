@@ -1,9 +1,12 @@
 # Deploy termite ML model (model.py + best_multitask.pth) to the Jetson.
-# Usage: powershell -ExecutionPolicy Bypass -File scripts\deploy_ml.ps1
-param([string]$DataRoot = "E:\白蚁\白蚁数据集")
+# Usage:
+#   powershell -ExecutionPolicy Bypass -File scripts\deploy_ml.ps1 -DataRoot "E:\..."
+param(
+    [Parameter(Mandatory = $true)][string]$DataRoot,
+    [string]$Jetson = 'chl@192.168.0.107'
+)
 
 $ErrorActionPreference = 'Stop'
-$Jetson = 'chl@192.168.0.108'
 
 Write-Host '[1/4] check local files'
 $files = @(

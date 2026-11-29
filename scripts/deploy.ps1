@@ -1,9 +1,11 @@
 # Deploy termite_bringup + docker scripts to Jetson, then build the package.
 # Usage (repo root): powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
-param([switch]$SkipBuild)
+param(
+    [switch]$SkipBuild,
+    [string]$Jetson = 'chl@192.168.0.107'
+)
 
 $ErrorActionPreference = 'Stop'
-$Jetson = 'chl@192.168.0.108'
 $Repo = Split-Path -Parent $PSScriptRoot
 
 Write-Host '[1/4] sync ros2 packages'
