@@ -28,6 +28,7 @@ setup(
             'joy_teleop = termite_bringup.joy_teleop:main',
             'vision_receiver = termite_bringup.vision_receiver:main',
             'termite_detector = termite_bringup.termite_detector:main',
+            'time_align_monitor = termite_bringup.time_align_monitor:main',
         ],
     },
 )

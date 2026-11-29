@@ -16,6 +16,7 @@ K230 端帧格式（ASCII 行）：
 import json
 import threading
 import time
+from collections import deque
 
 import rclpy
 import serial
@@ -68,6 +69,9 @@ class VisionReceiver(Node):
         self.bad_json = 0
         self.dets = 0
         self.last_rx = 0.0
+        # K230 没有 RTC：用它自带的 ticks_ms 估计采集时刻。
+        # offset = 主机接收时间 - K230 ticks；取滑动窗口最小值作为"零延迟"基准。
+        self.offsets = deque(maxlen=200)
 
         self.thread = threading.Thread(target=self._reader, daemon=True)
         self.thread.start()
@@ -146,15 +150,29 @@ class VisionReceiver(Node):
 
         self.frames += 1
         self.last_rx = time.time()
-        self._publish(data)
 
-    def _publish(self, data):
+        # 用 K230 的采集时间戳换算成主机时间（最小延迟估计）
+        stamp_ns = None
+        t_ms = data.get('t')
+        if isinstance(t_ms, (int, float)):
+            now_ns = int(time.time() * 1000000000)
+            self.offsets.append(now_ns - int(t_ms) * 1000000)
+            offset = min(self.offsets)
+            stamp_ns = int(t_ms) * 1000000 + offset
+
+        self._publish(data, stamp_ns)
+
+    def _publish(self, data, stamp_ns=None):
         w = float(data.get('w', 640))
         h = float(data.get('h', 360))
         dets = data.get('d', [])
 
         msg = Detection2DArray()
-        msg.header.stamp = self.get_clock().now().to_msg()
+        if stamp_ns:
+            msg.header.stamp.sec = int(stamp_ns // 1000000000)
+            msg.header.stamp.nanosec = int(stamp_ns % 1000000000)
+        else:
+            msg.header.stamp = self.get_clock().now().to_msg()
         msg.header.frame_id = self.frame_id
 
         with self.lock:
@@ -190,9 +208,10 @@ class VisionReceiver(Node):
     # ---------- 诊断 ----------
     def _report(self):
         age = time.time() - self.last_rx if self.last_rx else -1
+        jitter = (max(self.offsets) - min(self.offsets)) / 1e6 if len(self.offsets) > 1 else 0.0
         self.get_logger().info(
-            'frames=%d dets=%d bad_crc=%d bad_json=%d last=%.1fs' % (
-                self.frames, self.dets, self.bad_crc, self.bad_json, age))
+            'frames=%d dets=%d bad_crc=%d bad_json=%d last=%.1fs offset_jitter=%.1fms' % (
+                self.frames, self.dets, self.bad_crc, self.bad_json, age, jitter))
 
     def _check_stale(self):
         if self.last_rx and (time.time() - self.last_rx) > self.stale_sec:

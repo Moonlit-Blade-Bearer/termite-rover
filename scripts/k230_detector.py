@@ -17,7 +17,6 @@ KMODEL = '/sdcard/examples/kmodel/yolov8n_320.kmodel'
 W, H = 640, 360
 SEND_EVERY = 2          # 每 2 帧发一次（约 9~10 Hz）
 MAX_SEC = 3600          # 最大运行时长；到点自动退出回 REPL（0 = 永不退出）
-
 _txt = open('/sdcard/examples/05-AI-Demo/object_detect_yolov8n.py').read()
 LABELS = ['person']
 for _l in _txt.split('\n'):
@@ -74,6 +73,7 @@ try:
             break
 
         img = sensor.snapshot(chn=CAM_CHN_ID_2)
+        t_cap = time.ticks_ms()          # 采集时刻（K230 单调时钟）
         res = yolo.run(img.to_numpy_ref())
         n += 1
 
@@ -88,7 +88,7 @@ try:
 
             dt = time.ticks_diff(time.ticks_ms(), t0)
             fps = round(n * 1000.0 / max(dt, 1), 1)
-            payload = ujson.dumps({'w': W, 'h': H, 'fps': fps, 'd': dets})
+            payload = ujson.dumps({'w': W, 'h': H, 'fps': fps, 't': t_cap, 'd': dets})
             crc = crc16(payload.encode())
             seq += 1
             print('$D,%d,%s,%04X' % (seq, payload, crc))

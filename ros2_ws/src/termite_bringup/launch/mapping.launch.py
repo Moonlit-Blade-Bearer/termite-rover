@@ -80,4 +80,14 @@ def generate_launch_description():
             respawn=True,
             respawn_delay=3.0,
         ),
+        # T10.3 时间对齐监控（只统计，不影响其他节点）
+        Node(
+            package='termite_bringup',
+            executable='time_align_monitor',
+            name='time_align_monitor',
+            parameters=[{'slop': 0.2, 'report_period': 10.0}],
+            output='screen',
+            respawn=True,
+            respawn_delay=3.0,
+        ),
     ])

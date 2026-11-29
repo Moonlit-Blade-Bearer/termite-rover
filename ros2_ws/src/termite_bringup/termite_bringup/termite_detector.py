@@ -169,13 +169,19 @@ class TermiteDetector(Node):
                     continue
                 with self.lock:
                     self.frames += 1
-                    self.window.append(frame.iq.reshape(-1).astype(np.float32))
+                    self.window.append((frame.iq.reshape(-1).astype(np.float32),
+                                        int(frame.host_time_ns)))
                     ready = (len(self.window) == C.WINDOW_LEN
                              and self.frames % self.stride == 0)
-                    snapshot = np.array(self.window, dtype=np.float32) if ready else None
+                    if ready:
+                        snapshot = np.array([w[0] for w in self.window], dtype=np.float32)
+                        end_ns = self.window[-1][1]
+                    else:
+                        snapshot = None
+                        end_ns = 0
                 if snapshot is not None:
                     try:
-                        self.win_queue.put_nowait(snapshot)
+                        self.win_queue.put_nowait((snapshot, end_ns))
                     except queue.Full:
                         pass
 
@@ -200,7 +206,7 @@ class TermiteDetector(Node):
     def _infer_loop(self):
         while not self.stop:
             try:
-                win = self.win_queue.get(timeout=0.5)
+                win, window_end_ns = self.win_queue.get(timeout=0.5)
             except queue.Empty:
                 continue
             t0 = time.time()
@@ -231,7 +237,12 @@ class TermiteDetector(Node):
                 self.last_window_time = time.time()
                 frames = self.frames
             msg = TermiteDetection()
-            msg.header.stamp = self.get_clock().now().to_msg()
+            if window_end_ns > 0:
+                # 用窗口最后一帧的采集时刻，而不是推理完成时刻
+                msg.header.stamp.sec = int(window_end_ns // 1000000000)
+                msg.header.stamp.nanosec = int(window_end_ns % 1000000000)
+            else:
+                msg.header.stamp = self.get_clock().now().to_msg()
             msg.header.frame_id = 'radar'
             msg.valid = True
             msg.detected = bool(detected)      # 分类模型输出
@@ -243,6 +254,8 @@ class TermiteDetector(Node):
             msg.debug_json = json.dumps({
                 'total_frames': int(frames),
                 'windows_done': self.windows_done,
+                'window_end_ns': int(window_end_ns),
+                'publish_latency_ms': round((time.time() - window_end_ns / 1e9) * 1000.0, 1),
             })
             self.pub.publish(msg)
 

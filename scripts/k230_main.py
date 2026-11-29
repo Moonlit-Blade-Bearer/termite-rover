@@ -5,7 +5,7 @@ import os
 print('$BOOT termite-k230')
 
 P = '/sdcard/termite/detector.py'
-EXPECT = 0xFA66
+EXPECT = 0x8D34
 
 
 def _crc16(data):
