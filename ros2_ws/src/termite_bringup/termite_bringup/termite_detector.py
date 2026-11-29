@@ -12,6 +12,8 @@
     - 模型目录默认 /root/ros2_ws/ml（挂载卷），需要 torch
 """
 import json
+import math
+import os
 import queue
 import sys
 import threading
@@ -46,6 +48,7 @@ class TermiteDetector(Node):
         self.declare_parameter('stride', 128)          # 每 128 帧（1.28s）推理一次
         self.declare_parameter('configure_radar', True)
         self.declare_parameter('detect_threshold', 0.5)
+        self.declare_parameter('calibration', '/root/ros2_ws/ml/best_multitask.calib.json')
 
         self.pub = self.create_publisher(TermiteDetection, self.get_parameter('topic').value, 10)
         self.stride = int(self.get_parameter('stride').value)
@@ -64,6 +67,20 @@ class TermiteDetector(Node):
                       np.asarray(ck['feat_std'], dtype=np.float32),
                       float(ck['y_mean']), float(ck['y_std']))
         self.threshold = float(self.get_parameter('detect_threshold').value)
+
+        # 概率校准（温度缩放 / Platt），没有文件就用原始 sigmoid
+        self.calib = None
+        calib_path = self.get_parameter('calibration').value
+        if calib_path and os.path.exists(calib_path):
+            try:
+                with open(calib_path, 'r', encoding='utf-8') as f:
+                    self.calib = json.load(f)
+                self.get_logger().info('校准已加载：method=%s T=%.3f'
+                                       % (self.calib.get('method'),
+                                          float(self.calib.get('temperature', 1.0))))
+            except Exception as exc:
+                self.get_logger().warn('校准文件读取失败：%s' % exc)
+
         self.get_logger().info(
             '模型已加载：%s（task=%s，%d 参数）'
             % (ckpt_path, 'multitask' if self.multitask else 'depth', model.count_params(self.net)))
@@ -163,6 +180,23 @@ class TermiteDetector(Node):
                         pass
 
     # ---------------- 推理 ----------------
+    def _calibrated_prob(self, logit):
+        """把 logit 转成校准后的概率（无校准文件则原始 sigmoid）。"""
+        if not self.calib:
+            return self._sigmoid(logit)
+        method = self.calib.get('method', 'temperature')
+        if method == 'platt':
+            a = float(self.calib.get('platt_a', 1.0))
+            b = float(self.calib.get('platt_b', 0.0))
+            return self._sigmoid(a * logit + b)
+        t = max(float(self.calib.get('temperature', 1.0)), 1e-3)
+        return self._sigmoid(logit / t)
+
+    @staticmethod
+    def _sigmoid(x):
+        x = max(min(x, 50.0), -50.0)
+        return 1.0 / (1.0 + math.exp(-x))
+
     def _infer_loop(self):
         while not self.stop:
             try:
@@ -180,7 +214,7 @@ class TermiteDetector(Node):
                         d_raw, logit = self.net(x)
                     depth = float(pipeline.decode_step(
                         d_raw.cpu().numpy().ravel(), self.stats[2], self.stats[3])[0])
-                    prob = float(torch.sigmoid(logit).item())
+                    prob = self._calibrated_prob(float(logit.item()))
                     times = {'T_total': time.time() - t0}
                 else:
                     depth, times = pipeline.full_pipeline(win, self.net, self.stats, device='cpu')
