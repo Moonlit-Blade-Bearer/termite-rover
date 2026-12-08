@@ -16,6 +16,8 @@ from geometry_msgs.msg import Twist
 from rclpy.node import Node
 from sensor_msgs.msg import Joy
 
+from termite_bringup.teleop_core import axes_to_twist
+
 
 class JoyTeleop(Node):
     def __init__(self):
@@ -60,26 +62,24 @@ class JoyTeleop(Node):
         self.joy = msg
         self.last_rx = self.get_clock().now()
 
-    def axis(self, idx, invert):
-        if idx < 0 or idx >= len(self.joy.axes):
-            return 0.0
-        value = self.joy.axes[idx]
-        if abs(value) < self.deadzone:
-            return 0.0
-        # 去掉死区后重新映射到 0..1，避免死区边缘跳变
-        value = (abs(value) - self.deadzone) / (1.0 - self.deadzone) * (1 if value > 0 else -1)
-        return -value if invert else value
+    def _cfg(self):
+        return {
+            'axis_linear': self.axis_linear,
+            'axis_angular': self.axis_angular,
+            'invert_linear': self.invert_linear,
+            'invert_angular': self.invert_angular,
+            'scale_linear': self.scale_linear,
+            'scale_angular': self.scale_angular,
+            'deadzone': self.deadzone,
+            'enable_button': self.enable_button,
+        }
 
     def tick(self):
         msg = Twist()
         stale = (self.get_clock().now() - self.last_rx).nanoseconds / 1e9 > self.timeout
         if self.joy is not None and not stale:
-            enabled = (self.enable_button < 0
-                       or (self.enable_button < len(self.joy.buttons)
-                           and self.joy.buttons[self.enable_button]))
-            if enabled:
-                msg.linear.x = self.axis(self.axis_linear, self.invert_linear) * self.scale_linear
-                msg.angular.z = self.axis(self.axis_angular, self.invert_angular) * self.scale_angular
+            msg.linear.x, msg.angular.z = axes_to_twist(
+                self.joy.axes, self.joy.buttons, self._cfg())
         self.pub.publish(msg)
 
 
