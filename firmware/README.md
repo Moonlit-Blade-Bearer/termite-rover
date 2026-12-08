@@ -21,6 +21,19 @@
 | --- | --- | --- |
 | `0001-host-link-watchdog.patch` | 上位机 500ms 无合法帧 → 停电机 | `docs/固件补丁A-上位机失联看门狗.md` |
 | `0002-enable-imu-report.patch` | 第16节工程默认注释了 IMU 上报，开启它（上位机 EKF 依赖） | 同上 |
+| `0003-xinput-and-gamepad-chassis.patch` | B1 + B2：新增 XInput 主机类（飞智直连）、`USBH_Process` 调用、UART TX 失败恢复；新增 `gamepad_ctrl` 手柄直控底盘 + ROS 仲裁 | `docs/固件补丁B1-XInput手柄.md`、`docs/固件补丁B2-手柄直控底盘.md` |
+
+> `0003` 是 B1 与 B2 的合并补丁（两个功能都改到 `app.c` / `.uvprojx`，拆开意义不大）。
+> 已在干净的厂商源码上验证：依次 `git apply 0001 0002 0003` 后，12 个文件与本机工作树逐字节一致。
+
+## 应用顺序
+
+```bash
+cd firmware/rrc-m4-src
+git apply ../patches/0001-host-link-watchdog.patch
+git apply ../patches/0002-enable-imu-report.patch
+git apply ../patches/0003-xinput-and-gamepad-chassis.patch
+```
 
 ## 备份
 
