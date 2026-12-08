@@ -94,13 +94,9 @@ pyocd cmd -t stm32f407vetx --elf <axf> \
 | `xinput_dbg_urb` | 最近 URB 状态（0 IDLE / 1 DONE / 2 NOTREADY / 3 ERROR / 4 STALL） |
 | `tx_fail_count` | UART DMA 发送失败次数 |
 
-## 未做：B2 手柄直控底盘
+## B2 手柄直控底盘
 
-设计（后置，等车/电机可用时做）：
-
-1. `XINPUT_Report` 把方向推入 `moving_ctrl_queue`（原厂 `gampad_handle.c` 的做法）；
-2. `app_task_entry` 恢复 `jetacker_control(msg)` 消费循环；
-3. 仲裁：手柄 1 秒内有动作 → 忽略 ROS 电机指令；静止 1 秒 → 交还 ROS。
+已单独实现（代码完成、编译通过，未上车），见 `docs/固件补丁B2-手柄直控底盘.md`。
 
 ## 烧录记录
 
