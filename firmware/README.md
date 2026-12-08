@@ -24,16 +24,27 @@
 | `0003-xinput-and-gamepad-chassis.patch` | B1 + B2：新增 XInput 主机类（飞智直连）、`USBH_Process` 调用、UART TX 失败恢复；新增 `gamepad_ctrl` 手柄直控底盘 + ROS 仲裁 | `docs/固件补丁B1-XInput手柄.md`、`docs/固件补丁B2-手柄直控底盘.md` |
 
 > `0003` 是 B1 与 B2 的合并补丁（两个功能都改到 `app.c` / `.uvprojx`，拆开意义不大）。
-> 已在干净的厂商源码上验证：依次 `git apply 0001 0002 0003` 后，12 个文件与本机工作树逐字节一致。
+> 已在干净的厂商源码上验证：依次应用 `0001 0002 0003` 后，12 个文件与本机工作树逐字节一致。
 
-## 应用顺序
+## 应用补丁
+
+```powershell
+# 推荐：脚本会强制 core.autocrlf=false
+.\firmware\apply_patches.ps1
+```
+
+手动应用时必须带 `-c core.autocrlf=false`：
 
 ```bash
 cd firmware/rrc-m4-src
-git apply ../patches/0001-host-link-watchdog.patch
-git apply ../patches/0002-enable-imu-report.patch
-git apply ../patches/0003-xinput-and-gamepad-chassis.patch
+git -c core.autocrlf=false apply ../patches/0001-host-link-watchdog.patch
+git -c core.autocrlf=false apply ../patches/0002-enable-imu-report.patch
+git -c core.autocrlf=false apply ../patches/0003-xinput-and-gamepad-chassis.patch
 ```
+
+> 厂商源码是 CRLF，补丁里也保留 CRLF。Windows 上 `core.autocrlf=true` 时
+> 直接 `git apply` 会给新增文件每行再补一个 CR（`\r\r\n`），虽然还能编译，
+> 但已经不是原样。脚本里已固定 `core.autocrlf=false`。
 
 ## 备份
 
@@ -54,6 +65,7 @@ tar -xf "<厂商 rar 路径>" -C C:\Windows\Temp\opencode\rrc16
 
 # 2) 拷到本目录，再打补丁
 robocopy C:\Windows\Temp\opencode\rrc16\RosRobotControllerM4-armclang firmware\rrc-m4-src /E
-cd firmware\rrc-m4-src
-git apply ..\patches\0001-host-link-watchdog.patch
+
+# 3) 依次应用全部补丁（0001/0002/0003）
+.\firmware\apply_patches.ps1
 ```
