@@ -1,2 +1,4 @@
 * text=auto
 *.png binary
+# 补丁文件不做换行转换，避免 diff 被破坏
+*.patch -text
