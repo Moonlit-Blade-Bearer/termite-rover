@@ -57,6 +57,14 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 覆盖 `teleop_core`（死区/限速/死手键）与 `radar_iq`（4 天线 magic、167 列 CSV、组帧）。
 CI：`.github/workflows/python-tests.yml`，每次 push 自动跑。
 
+固件静态分析（需要 cppcheck）：
+
+```powershell
+$env:CPPCHECK_PATH = "C:\tools\cppcheck\cppcheck.exe"   # 或加入 PATH
+.\scripts\static_check.ps1          # 摘要
+.\scripts\static_check.ps1 -Full    # 全部明细
+```
+
 ## 硬件栈
 
 - 主控：Jetson Nano B01（L4T R32.7.6 原厂系统 + `termite-ros:humble-l4t-r32.7.1` 容器，不刷机）
