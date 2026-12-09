@@ -70,8 +70,10 @@ pyocd flash -t stm32f407vetx <hex>
 
 ## 5. 固件与源码恢复
 
-- 全片备份（本机，不入库）：`firmware/backup/rrc_m4_stock_20261126.bin`；
-- 回滚：`pyocd flash -t stm32f407vetx firmware/backup/rrc_m4_stock_20261126.bin`；
+- 整片备份（**已入库**，见 `firmware/README.md` 的哈希表）：
+  - `firmware/backup/rrc_m4_stock_20261126.bin`：厂商原始固件（补丁A 之前）；
+  - `firmware/backup/rrc_m4_patchA_imu_20261126.bin`：补丁A + IMU 基线（B1/B2 之前）。
+- 回滚：`pyocd flash -t stm32f407vetx firmware/backup/<文件>.bin`；
 - 源码重建：
   1. 解压厂商第 16 节 rar 到 `firmware/rrc-m4-src`；
   2. `.\firmware\apply_patches.ps1`（0001 看门狗、0002 IMU 上报、0003 B1+B2）；

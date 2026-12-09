@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | `rrc-m4-src/` | ❌ 不入库（约 128MB，见 `.gitignore`） | 厂商《第16节 与上位机通信》工程源码，已打补丁A |
 | `patches/` | ✅ 入库 | 相对厂商原版的 unified diff，可在 `rrc-m4-src/` 根目录 `git apply` |
+| `backup/*.bin` | ✅ 入库（512KB ×2） | 整片固件备份，救砖/回滚用；其余 `*.bin` 仍被忽略 |
 
 ## 源码来源
 
@@ -46,15 +47,27 @@ git -c core.autocrlf=false apply ../patches/0003-xinput-and-gamepad-chassis.patc
 > 直接 `git apply` 会给新增文件每行再补一个 CR（`\r\r\n`），虽然还能编译，
 > 但已经不是原样。脚本里已固定 `core.autocrlf=false`。
 
-## 备份
+## 备份（已入库）
 
-`backup/rrc_m4_stock_20261126.bin`：烧录前从板上读出的 512KB 原始固件（`*.bin` 不入库，仅本地保留）。
+| 文件 | 内容 | SHA-256 |
+| --- | --- | --- |
+| `backup/rrc_m4_stock_20261126.bin` | 补丁A 之前的厂商原始固件（512KB 整片） | `36EE27B7553C90CD2A331EE8AE7DD74A90C42D4AFCAE06AE6181C58FC4C9B35C` |
+| `backup/rrc_m4_patchA_imu_20261126.bin` | 救砖后确认可用的基线：补丁A + IMU 上报（B1/B2 之前，512KB 整片） | `0063C61FC3C79B77323F1237459267D8BA751B0EFD080703B7B7F9F7B0FA77E7` |
 
-回滚：
+回滚到厂商原版：
 
 ```powershell
 pyocd flash -t stm32f407vetx firmware/backup/rrc_m4_stock_20261126.bin
 ```
+
+回滚到「补丁A + IMU」基线（B1/B2 之前）：
+
+```powershell
+pyocd flash -t stm32f407vetx firmware/backup/rrc_m4_patchA_imu_20261126.bin
+```
+
+> 校验：`Get-FileHash firmware/backup/*.bin -Algorithm SHA256`。
+> `.gitignore` 里 `*.bin` 仍然全局忽略，只对 `firmware/backup/*.bin` 开了例外。
 
 ## 重建源码目录
 
