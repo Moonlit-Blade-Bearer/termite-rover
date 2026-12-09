@@ -127,10 +127,10 @@ index 0b8f435..b2722db 100644
                  motor_locked = 0;
 diff --git a/Hiwonder/System/gamepad_ctrl.c b/Hiwonder/System/gamepad_ctrl.c
 new file mode 100644
-index 0000000..603f746
+index 0000000..be662f2
 --- /dev/null
 +++ b/Hiwonder/System/gamepad_ctrl.c
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,171 @@
 +/**
 + * @file gamepad_ctrl.c
 + * @brief 手柄直控底盘 + ROS 仲裁（固件补丁 B2）
@@ -157,8 +157,9 @@ index 0000000..603f746
 +#define GAMEPAD_SPEED_MAX          450.0f
 +
 +/* 死手键：非 0 时必须按住该键才允许手柄驱动底盘。
-+ * 0 = 禁用（默认）。上车验证 LB 后建议改为 0x4000U（LB/L1，两套手柄一致）。 */
-+#define GAMEPAD_DEADMAN_MASK      0x0000U
++ * 0x4000 = LB/L1（2026-12-09 实测：幻尔 L1 按住上报 0x4000，松开回 0x0000）。
++ * 飞智 LB 同样映射到 0x4000。设为 0 可关闭。 */
++#define GAMEPAD_DEADMAN_MASK      0x4000U
 +
 +/* 转向半径（mm），沿用出厂例程的 300 / 625 */
 +#define GAMEPAD_RADIUS_NEAR         300
