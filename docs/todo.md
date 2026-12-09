@@ -111,7 +111,7 @@
   - ✅ **断电/重启恢复验收（2026-11-26）**：`sudo reboot` 后 20s SSH 恢复、约 60s 全栈就绪，`health.sh` 全绿：`/scan` 7.09Hz、`/odom_raw` 47Hz、IMU 19.5Hz、`/map` 85×67、`map→base_link` TF 通、容器 healthy；看门狗定时器 02:02 运行无日志（未误重启）；入口时间守卫打印「系统时间正常 2026-11-25 18:00:03 UTC」后才起栈。
 - [ ] T12.2 30 分钟无人值守演示：巡检 → 白蚁探测 → 机械臂作业，成功率 ≥ 90%
 - [ ] T12.3 代码/文档提交 GitHub 公开仓库；博客同步 chaihonglei.com；接线表与故障对策归档
-  - 🟡 2026-12-10：README 状态表与文档导航已更新；接线表、上电顺序、故障对策归档到 `docs/接线与上电checklist.md`；新增纯逻辑回归测试（26 项，`ros2_ws/src/termite_bringup/test`）+ GitHub Actions（`.github/workflows/python-tests.yml`）。剩余：博客同步。
+  - 🟡 2026-12-10：README 状态表与文档导航已更新；接线表、上电顺序、故障对策归档到 `docs/接线与上电checklist.md`；新增纯逻辑回归测试（26 项，`ros2_ws/src/termite_bringup/test`）+ GitHub Actions（`.github/workflows/python-tests.yml`）；B1/B2 固件用 cppcheck 2.22 做静态分析并修复 5 处（`docs/固件静态分析.md`）。剩余：博客同步。
 - [ ] T12.4 下位机固件补丁A：上位机失联 500ms 停电机（2026-11-26 已烧录，待现场验收）
   - 源码：`firmware/rrc-m4-src/`（厂商第16节工程，已打补丁；不入库），补丁：`firmware/patches/0001-host-link-watchdog.patch`、`0002-enable-imu-report.patch`
   - 文档：`docs/固件补丁A-上位机失联看门狗.md`

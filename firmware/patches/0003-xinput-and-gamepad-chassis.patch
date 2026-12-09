@@ -127,7 +127,7 @@ index 0b8f435..b2722db 100644
                  motor_locked = 0;
 diff --git a/Hiwonder/System/gamepad_ctrl.c b/Hiwonder/System/gamepad_ctrl.c
 new file mode 100644
-index 0000000..be662f2
+index 0000000..f392103
 --- /dev/null
 +++ b/Hiwonder/System/gamepad_ctrl.c
 @@ -0,0 +1,171 @@
@@ -224,13 +224,13 @@ index 0000000..be662f2
 +}
 +
 +/* ---------------- 对外接口 ---------------- */
-+void gamepad_ctrl_feed(int8_t lx, int8_t ly, int8_t rx, int8_t ry, uint16_t buttons)
++void gamepad_ctrl_feed(int8_t lx, int8_t ly, int8_t rx, int8_t ry, uint16_t button_bits)
 +{
 +    s_lx = lx;
 +    s_ly = ly;
 +    s_rx = rx;
 +    s_ry = ry;
-+    s_buttons = buttons;
++    s_buttons = button_bits;
 +    s_last_frame_tick = osKernelGetTickCount();
 +    gamepad_dbg_frames++;
 +}
@@ -238,14 +238,14 @@ index 0000000..be662f2
 +void gamepad_ctrl_task(void)
 +{
 +    uint32_t now = osKernelGetTickCount();
-+    uint16_t buttons = s_buttons;
-+    uint16_t pressed = (uint16_t)(buttons & (uint16_t)(~s_last_buttons));  /* 上升沿 */
++    uint16_t btn = s_buttons;
++    uint16_t pressed = (uint16_t)(btn & (uint16_t)(~s_last_buttons));  /* 上升沿 */
 +    char dir;
 +    uint8_t link_ok;
 +    uint8_t deadman_ok;
 +    uint8_t override;
 +
-+    s_last_buttons = buttons;
++    s_last_buttons = btn;
 +
 +    /* 按键：△ 加速、× 减速（与出厂例程一致） */
 +    if((pressed & 0x1000U) != 0U) {
@@ -261,7 +261,7 @@ index 0000000..be662f2
 +    link_ok = (s_last_frame_tick != 0U) &&
 +              ((now - s_last_frame_tick) <= GAMEPAD_LINK_TIMEOUT_MS);
 +#if GAMEPAD_DEADMAN_MASK
-+    deadman_ok = ((buttons & GAMEPAD_DEADMAN_MASK) != 0U);
++    deadman_ok = ((btn & GAMEPAD_DEADMAN_MASK) != 0U);
 +#else
 +    deadman_ok = 1U;
 +#endif
@@ -304,7 +304,7 @@ index 0000000..be662f2
 +}
 diff --git a/Hiwonder/System/gamepad_ctrl.h b/Hiwonder/System/gamepad_ctrl.h
 new file mode 100644
-index 0000000..bb64840
+index 0000000..9633c25
 --- /dev/null
 +++ b/Hiwonder/System/gamepad_ctrl.h
 @@ -0,0 +1,41 @@
@@ -329,8 +329,8 @@ index 0000000..bb64840
 +extern "C" {
 +#endif
 +
-+/* 手柄回调喂入最新一帧（lx/ly/rx/ry 为 -128..127，buttons 见 PacketReportGamepadTypeDef） */
-+void gamepad_ctrl_feed(int8_t lx, int8_t ly, int8_t rx, int8_t ry, uint16_t buttons);
++/* 手柄回调喂入最新一帧（lx/ly/rx/ry 为 -128..127，button_bits 见 PacketReportGamepadTypeDef） */
++void gamepad_ctrl_feed(int8_t lx, int8_t ly, int8_t rx, int8_t ry, uint16_t button_bits);
 +
 +/* 由 app_task_entry 周期调用，建议 20ms */
 +void gamepad_ctrl_task(void);
@@ -350,25 +350,122 @@ index 0000000..bb64840
 +
 +#endif /* __GAMEPAD_CTRL_H_ */
 diff --git a/Hiwonder/System/gampad_handle.c b/Hiwonder/System/gampad_handle.c
-index ea8013d..3865899 100644
+index ea8013d..d0bcce7 100644
 --- a/Hiwonder/System/gampad_handle.c
 +++ b/Hiwonder/System/gampad_handle.c
-@@ -6,6 +6,7 @@
- #include "packet.h"
- #include "global.h"
- #include "packet_reports.h"
+@@ -1,75 +1,37 @@
+-#include "usb_host.h"
+-#include "usbh_core.h"
+-#include "usbh_hid.h"
+-#include "usbh_hid_gamepad.h"
+-#include "cmsis_os2.h"
+-#include "packet.h"
+-#include "global.h"
+-#include "packet_reports.h"
+-
+-#define ATC_THRESHOLD 60
+-
+-static char A_T_C(int8_t analog_x, int8_t analog_y);
+-
+-
+-void USBH_HID_EventCallback(USBH_HandleTypeDef *phost)
+-{
+-    extern osMessageQueueId_t moving_ctrl_queueHandle;
+-    static HID_GAMEPAD_Info_TypeDef last_info;
+-    static char last_direction_msg = 'I';
+-    static char last_button = 'R';
+-
+-    switch(USBH_HID_GetDeviceType(phost)) {
+-        case 0xFF: {/* 手柄数据 */
+-                HID_GAMEPAD_Info_TypeDef *info = USBH_HID_GetGamepadInfo(phost);
+-                if(info == NULL) {
+-                    break;
+-                }
+-                PacketReportGamepadTypeDef report;
+-                report.buttons = info->buttons;
+-                report.hat = info->hat;
+-                report.lx = info->lx;
+-                report.ly = info->ly;
+-                report.rx = info->rx;
+-                report.ry = info->ry;
+-                packet_transmit(&packet_controller, PACKET_FUNC_GAMEPAD, &report, sizeof(PacketReportGamepadTypeDef));
+-                memcpy(&last_info, info, sizeof(HID_GAMEPAD_Info_TypeDef));
+-                break;
+-            }
+-        default:
+-            break;
+-    }
+-}
+-
+-
+-static char A_T_C(int8_t analog_x, int8_t analog_y)
+-{
+-    char result = ' ';
+-    if(analog_x < -ATC_THRESHOLD) {
+-        if(analog_y < -ATC_THRESHOLD) {
+-            result = 'D';
+-        } else if(analog_y > ATC_THRESHOLD) {
+-            result = 'B';
+-        } else {
+-            result = 'C';
+-        }
+-    } else if(analog_x > ATC_THRESHOLD) {
+-        if(analog_y < -ATC_THRESHOLD) {
+-            result = 'F';
+-        } else if(analog_y > ATC_THRESHOLD) {
+-            result = 'H';
+-        } else {
+-            result = 'G';
+-        }
+-    } else {
+-        if(analog_y < -ATC_THRESHOLD) {
+-            result = 'E';
+-        } else if(analog_y > ATC_THRESHOLD) {
+-            result = 'A';
+-        } else {
+-            result = 'I';
+-        }
+-    }
+-    return result;
+-}
+-
++#include "usb_host.h"
++#include "usbh_core.h"
++#include "usbh_hid.h"
++#include "usbh_hid_gamepad.h"
++#include "packet.h"
++#include "global.h"
++#include "packet_reports.h"
 +#include "gamepad_ctrl.h"
- 
- #define ATC_THRESHOLD 60
- 
-@@ -33,6 +34,7 @@ void USBH_HID_EventCallback(USBH_HandleTypeDef *phost)
-                 report.rx = info->rx;
-                 report.ry = info->ry;
-                 packet_transmit(&packet_controller, PACKET_FUNC_GAMEPAD, &report, sizeof(PacketReportGamepadTypeDef));
++
++/* 幻尔原装手柄（HID 类）：解析后走两路——
++ *   1) packet_transmit 上报给上位机（兼容原 ROS 链路）
++ *   2) gamepad_ctrl_feed 喂给 B2 仲裁/直控模块
++ * 方向解析和仲裁都在 gamepad_ctrl.c，这里只做转发。
++ */
++void USBH_HID_EventCallback(USBH_HandleTypeDef *phost)
++{
++    switch(USBH_HID_GetDeviceType(phost)) {
++        case 0xFF: {/* 手柄数据 */
++                HID_GAMEPAD_Info_TypeDef *info = USBH_HID_GetGamepadInfo(phost);
++                if(info == NULL) {
++                    break;
++                }
++                PacketReportGamepadTypeDef report;
++                report.buttons = info->buttons;
++                report.hat = info->hat;
++                report.lx = info->lx;
++                report.ly = info->ly;
++                report.rx = info->rx;
++                report.ry = info->ry;
++                packet_transmit(&packet_controller, PACKET_FUNC_GAMEPAD, &report, sizeof(PacketReportGamepadTypeDef));
 +                gamepad_ctrl_feed(report.lx, report.ly, report.rx, report.ry, report.buttons);
-                 memcpy(&last_info, info, sizeof(HID_GAMEPAD_Info_TypeDef));
-                 break;
-             }
++                break;
++            }
++        default:
++            break;
++    }
++}
 diff --git a/Hiwonder/System/packet_handle.c b/Hiwonder/System/packet_handle.c
 index 12a04e3..89615fc 100644
 --- a/Hiwonder/System/packet_handle.c
@@ -394,10 +491,10 @@ index 12a04e3..89615fc 100644
          case 0: {
 diff --git a/Hiwonder/USB_HOST/usbh_xinput.c b/Hiwonder/USB_HOST/usbh_xinput.c
 new file mode 100644
-index 0000000..146245d
+index 0000000..7048123
 --- /dev/null
 +++ b/Hiwonder/USB_HOST/usbh_xinput.c
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,249 @@
 +/**
 + * @file usbh_xinput.c
 + * @brief XInput 手柄接收器（class 0xFF / subclass 0x5D / protocol 0x01）
@@ -471,23 +568,23 @@ index 0000000..146245d
 +/* ---------------------------------------------------------------- 报文解析 */
 +static void XINPUT_Report(const uint8_t *b)
 +{
-+    uint16_t buttons = 0;
++    uint16_t button_bits = 0;
 +    uint8_t  hat = 0;
 +    uint8_t  b1 = b[2];
 +    uint8_t  b2 = b[3];
 +
-+    if (b1 & 0x10U) buttons |= 0x0008U;   /* Start  -> start */
-+    if (b1 & 0x20U) buttons |= 0x0004U;   /* Back   -> select */
-+    if (b1 & 0x40U) buttons |= 0x0020U;   /* L3 */
-+    if (b1 & 0x80U) buttons |= 0x0040U;   /* R3 */
-+    if (b2 & 0x01U) buttons |= 0x4000U;   /* LB -> L1 */
-+    if (b2 & 0x02U) buttons |= 0x8000U;   /* RB -> R1 */
-+    if (b2 & 0x10U) buttons |= 0x0100U;   /* A -> Cross */
-+    if (b2 & 0x20U) buttons |= 0x0200U;   /* B -> Circle */
-+    if (b2 & 0x40U) buttons |= 0x0800U;   /* X -> Square */
-+    if (b2 & 0x80U) buttons |= 0x1000U;   /* Y -> Triangle */
-+    if (b[4] > 128U) buttons |= 0x0001U;  /* LT -> L2 */
-+    if (b[5] > 128U) buttons |= 0x0002U;  /* RT -> R2 */
++    if (b1 & 0x10U) button_bits |= 0x0008U;   /* Start  -> start */
++    if (b1 & 0x20U) button_bits |= 0x0004U;   /* Back   -> select */
++    if (b1 & 0x40U) button_bits |= 0x0020U;   /* L3 */
++    if (b1 & 0x80U) button_bits |= 0x0040U;   /* R3 */
++    if (b2 & 0x01U) button_bits |= 0x4000U;   /* LB -> L1 */
++    if (b2 & 0x02U) button_bits |= 0x8000U;   /* RB -> R1 */
++    if (b2 & 0x10U) button_bits |= 0x0100U;   /* A -> Cross */
++    if (b2 & 0x20U) button_bits |= 0x0200U;   /* B -> Circle */
++    if (b2 & 0x40U) button_bits |= 0x0800U;   /* X -> Square */
++    if (b2 & 0x80U) button_bits |= 0x1000U;   /* Y -> Triangle */
++    if (b[4] > 128U) button_bits |= 0x0001U;  /* LT -> L2 */
++    if (b[5] > 128U) button_bits |= 0x0002U;  /* RT -> R2 */
 +
 +    /* 十字键：SDK 约定 9=hat_x+ 13=hat_x- 15=hat_y+ 11=hat_y- */
 +    if (b1 & 0x08U)      hat = 9;
@@ -503,7 +600,7 @@ index 0000000..146245d
 +        int16_t ry = (int16_t)((uint16_t)b[12] | ((uint16_t)b[13] << 8));
 +
 +        PacketReportGamepadTypeDef rep;
-+        rep.buttons = buttons;        rep.hat = hat;
++        rep.buttons = button_bits;    rep.hat = hat;
 +        rep.lx = (int8_t)(lx >> 8);
 +        rep.ly = (int8_t)(ly >> 8);   /* XInput Y 向上为正，与幻尔约定一致 */
 +        rep.rx = (int8_t)(rx >> 8);
@@ -600,7 +697,6 @@ index 0000000..146245d
 +{
 +    XINPUT_HandleTypeDef *h = (XINPUT_HandleTypeDef *)phost->pActiveClass->pData;
 +    USBH_URBStateTypeDef urb;
-+    uint32_t xfer;
 +
 +    if (h == NULL) {
 +        return USBH_FAIL;
@@ -621,7 +717,7 @@ index 0000000..146245d
 +            urb = USBH_LL_GetURBState(phost, h->InPipe);
 +            xinput_dbg_urb = (uint32_t)urb;
 +            if (urb == USBH_URB_DONE) {
-+                xfer = USBH_LL_GetLastXferSize(phost, h->InPipe);
++                uint32_t xfer = USBH_LL_GetLastXferSize(phost, h->InPipe);
 +                if ((xfer >= 14U) && (h->buf[1] == 0x14U) &&
 +                    ((phost->Timer - h->last_report) >= 10U)) {
 +                    h->last_report = phost->Timer;
@@ -705,10 +801,10 @@ index a0ba109..d330a09 100644
                <FileName>gui_handle.c</FileName>
                <FileType>1</FileType>
 diff --git a/USB_HOST/App/usb_host.c b/USB_HOST/App/usb_host.c
-index c6a203e..cbc8c9f 100644
+index c6a203e..aa6078a 100644
 --- a/USB_HOST/App/usb_host.c
 +++ b/USB_HOST/App/usb_host.c
-@@ -70,9 +70,13 @@ void MX_USB_HOST_Init(void)
+@@ -70,31 +70,21 @@ void MX_USB_HOST_Init(void)
    /* USER CODE BEGIN USB_HOST_Init_PreTreatment */
  
      extern USBH_ClassTypeDef  HIWONDER_HID_CLASS;
@@ -722,6 +818,28 @@ index c6a203e..cbc8c9f 100644
      if (USBH_RegisterClass(&hUsbHostHS, &HIWONDER_HID_CLASS) != USBH_OK) {
          Error_Handler();
      }
+     if (USBH_Start(&hUsbHostHS) != USBH_OK) {
+         Error_Handler();
+     }
+-    return;
+   /* USER CODE END USB_HOST_Init_PreTreatment */
+ 
+-  /* Init host Library, add supported class and start the library. */
+-  if (USBH_Init(&hUsbHostHS, USBH_UserProcess, HOST_HS) != USBH_OK)
+-  {
+-    Error_Handler();
+-  }
+-  if (USBH_RegisterClass(&hUsbHostHS, USBH_HID_CLASS) != USBH_OK)
+-  {
+-    Error_Handler();
+-  }
+-  if (USBH_Start(&hUsbHostHS) != USBH_OK)
+-  {
+-    Error_Handler();
+-  }
+   /* USER CODE BEGIN USB_HOST_Init_PostTreatment */
+   /* USER CODE END USB_HOST_Init_PostTreatment */
+ }
 diff --git a/USB_HOST/Target/usbh_conf.h b/USB_HOST/Target/usbh_conf.h
 index dcea6a6..382673d 100644
 --- a/USB_HOST/Target/usbh_conf.h
