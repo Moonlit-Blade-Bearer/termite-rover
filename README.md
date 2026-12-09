@@ -30,6 +30,7 @@
 | [docs/固件补丁B1-XInput手柄.md](docs/固件补丁B1-XInput手柄.md) | B1：飞智 XInput 直连 RRC-M4（含供电坑） |
 | [docs/固件补丁B2-手柄直控底盘.md](docs/固件补丁B2-手柄直控底盘.md) | B2：手柄直控底盘 + ROS 仲裁 |
 | [docs/固件静态分析.md](docs/固件静态分析.md) | cppcheck 2.22 对 B1/B2 文件的静态分析与修复记录 |
+| [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |

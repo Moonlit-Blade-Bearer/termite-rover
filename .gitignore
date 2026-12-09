@@ -31,3 +31,6 @@ __pycache__/
 .vscode/
 ~$*
 Thumbs.db
+
+# build/flash/debug skill 的工程级配置（工具路径、profile）
+.embedded-skills/
