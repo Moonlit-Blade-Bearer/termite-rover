@@ -4,7 +4,7 @@
 
 ## Phase 0：启动（它们可以先做）
 - [x] T0.1 ✅ 全部完成（2026-11-09）：公开仓库 https://github.com/Moonlit-Blade-Bearer/termite-rover ，main 已含骨架提交 5827633 + 53c0513
-- [x] T0.2 采购清单定稿（盘点完成：白蚁来源 D4 已落实；待下单 A8［选型已定稿 2026-11-11：12V→5V 同步整流 ×2 双轨］/B1/B3/F1/F5/F6，见 docs/盘点清单.md「盘点结论」）
+- [x] T0.2 采购清单定稿（盘点完成：白蚁来源 D4 已落实；**待下单 A8**［12V→5V 同步整流 ×2 双轨，选型已定稿 2026-11-11］/B3/F1/F5/F6；B1（K230）已到货并完成 T5.1/T5.2，见 docs/盘点清单.md「盘点结论」）
 - [ ] T0.3 上板开发环境：VS Code Remote-SSH 进 Jetson/Pi5 + Foxglove Studio 看话题 + 容器内 colcon helloworld（PC 只留 VMware 备刷机恢复）
 - [ ] T0.4 手柄 + 工具到位（PC 上能发 /teleop/cmd_vel）
 
@@ -13,7 +13,7 @@
 
 ## Phase 1：底盘（脊髓）
 - [x] T1.1 幻尔控制器上电自检（✅ 用户完成 2026-11-09，舵机/急停正常；2026-11-11 用户确认无异常）
-- [ ] T1.2 官方 ROS2 驱动栈（ros_robot_controller + controller）在 **Jetson 容器内**跑通（先完成 T2.1/T2.2）：/odom_raw 30–50Hz
+- [x] T1.2 ✅ 2026-11-23 验收：官方 ROS2 驱动栈（`ros_robot_controller` + `controller`）在 **Jetson 容器内**跑通；`/odom_raw` ≈42 Hz（要求 30–50 Hz）、IMU ≈19.5 Hz、battery ≈0.95 Hz
 - [ ] T1.3 手柄遥控：10m 往返 ×3 无碰撞，急停 < 0.2s
 - [ ] T1.4 里程计标定 + 实测最小转弯半径 R_min，出《标定记录.md》
 
@@ -41,7 +41,7 @@
 - [x] T3.0 手柄遥控链路（2026-11-25）：飞智八爪鱼5 + 2.4G 接收器插 **Jetson** USB 口。内核 xpad 是内置驱动但白名单缺飞智 `37d7:2501`，接口 0（ff/5d/01 = XInput）无人接管 → 用 `new_id` 绑定，已做持久化（`termite-xpad.service` + `99-flydigi-xpad.rules`，热插拔自动生效）。容器内无 `joy` 包，自写 `linux_joy`（读 `/dev/input/jsX` → `/joy`，50Hz）与 `joy_teleop`（`/joy` → `/cmd_vel`，死区 0.08、限速 ±0.15 m/s / ±0.4 rad/s、0.5s 超时归零、可配死手键）。实测 8 轴 11 键：axis1=左摇杆Y（上推=-1）、axis3=右摇杆X（右推=+1），四方向合成消息验证通过（前 +0.15 / 后 -0.15 / 右 -0.4 / 左 +0.4）。启动：`ros2 launch termite_bringup teleop.launch.py source:=js`。
   - 注意：**控制板固件不认该接收器**——插 RRC-M4 的 USB HOST 口时 IMU 正常但 `/ros_robot_controller/joy` 完全无数据（固件只解析幻尔自家手柄报文），故走 Jetson 路线。
 - [x] T3.0b 固件 B1：飞智 XInput 直连 RRC-M4（2026-12-09）——新增 `usbh_xinput` 主机类（认领 FF/5D/01 接口），补齐工程里缺失的 `USBH_Process` 调用，修复 UART DMA 失败死锁，10ms 限流。实测：设备 `37d7:2501` 枚举成功，GAMEPAD 帧约 34Hz，左摇杆前 ly=+127 / 后 -128 / 右 lx=+127，A→0x0100、LT→0x0001、RT→0x0002。文档 `docs/固件补丁B1-XInput手柄.md`。**注意：ST-Link 插着时接收器会把 CH9102 串口拖死，烧录后必须拔掉 ST-Link。**
-  - B2（手柄直控底盘 + ROS 仲裁）代码已完成：[x] 2026-12-09，新增 `gamepad_ctrl.c/.h`，HID/XInput 双路径共用；仲裁规则「摇杆有动作接管、松开 1 秒交还 ROS、300ms 失联停车」，手柄接管时补丁A 看门狗跳过。编译 0 Error / 0 Warning。**未上车验证**，上路后需核对后退转向符号。文档 `docs/固件补丁B2-手柄直控底盘.md`。
+- [x] T3.0c 固件 B2：手柄直控底盘 + ROS 仲裁（2026-12-09，**代码完成、未上车**）——新增 `gamepad_ctrl.c/.h`，HID/XInput 双路径共用；仲裁规则「摇杆有动作接管、松开 1 秒交还 ROS、300ms 失联停车」，手柄接管时补丁A 看门狗跳过；死手键 LB=0x4000（幻尔 L1 / 飞智 LB 均实测）。编译 0 Error / 0 Warning。上路后需核对后退转向符号。文档 `docs/固件补丁B2-手柄直控底盘.md`。
 - [x] T3.1 A1 驱动 → /scan 稳定输出（2026-11-25）：`rplidar_ros`(ros2 分支) 编译通过，`/dev/serial/by-id/...CP2102...` 稳定口，health OK、固件 1.27，Standard/Express 均 **≈6.7Hz**（A1 在 2kHz 采样下硬件上限，**未达原定 ≥8Hz 指标**，但足以建图；若必须 ≥8Hz 需换雷达或降采样角度数）。
 - [x] T3.2 slam_toolbox online_async + mapping.launch.py（2026-11-25）：源码编译成功（humble 分支，裁掉 RViz 插件依赖；补 `interactive_markers`；修 TBB CMake、rclcpp client.hpp GCC7 转换构造、头文件双层目录）。`/map` 已发布（83×69 栅格），TF 树 `map→odom→base_footprint→base_link→{imu_link,laser}` 完整。启动入口：`ros2 launch termite_bringup mapping.launch.py`。
 - [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）
@@ -86,7 +86,7 @@
 - [ ] T9.2 信号链：SVD 去静杂波→特征→CNN 已有雏形（厚度回归 MAE 5.3mm/R²0.74）；剩余：STFT 微多普勒谱 + 分类任务解耦（用户 2026-11-09 决定暂缓）
 - [x] T9.3 对照实验数据积累——✅ 厚度/湿度/木种网格已铺满（缺格 5 处、深度真值未标、140 会话时钟失效，详见 docs/白蚁数据集审计报告.md）
 - [x] T9.4 检测模型：规则版→轻量CNN——✅ **2026-11-27 完成多任务版**：`MultiTaskCNN`（共享骨干 + 板厚回归 + 白蚁二分类），测试集 **AUC 0.9418**、敏感度 0.8078、特异度 0.9240（虚警 7.6%）、深度 MAE 5.497mm；session-held-out 110 个会话/25,846 窗口。产物 `checkpoints/best_multitask.pth`，流程见 `docs/T9.4-白蚁分类模型.md`。**2026-11-29 概率校准**：温度缩放 T=3.671，test NLL 1.179→0.402、ECE 0.130→0.095；已部署到节点。**待补**：真实活体实测。
-- [ ] T9.5 /termite/detection 上车融合——🟡 **2026-11-26 管道打通**：`termite_detector` 节点（雷达→256帧窗口→CNN→自定义消息 @0.73Hz，推理 150ms），容器内 torch 1.10 装于挂载卷，随 `mapping.launch.py` 自启。**2026-11-27 接入 T9.4 多任务模型**，**2026-11-29 已部署到 Jetson（IP 改为 192.168.0.107）并实测**：模型 task=multitask（218,946 参数），`/termite/detection` 输出 `detected=false, confidence=2.0e-05, depth=17.85mm, infer_ms=177`（雷达对空房间，低置信度符合预期）。**剩余**：活体/木板实测、与视觉/激光时间对齐。
+- [ ] T9.5 /termite/detection 上车融合——🟡 **2026-11-26 管道打通**：`termite_detector` 节点（雷达→256帧窗口→CNN→自定义消息 @0.73Hz，推理 150ms），容器内 torch 1.10 装于挂载卷，随 `mapping.launch.py` 自启。**2026-11-27 接入 T9.4 多任务模型**，**2026-11-29 已部署到 Jetson（IP 改为 192.168.0.107）并实测**：模型 task=multitask（218,946 参数），`/termite/detection` 输出 `detected=false, confidence=2.0e-05, depth=17.85mm, infer_ms=177`（雷达对空房间，低置信度符合预期）。**剩余**：活体/木板实测（时间对齐已由 T10.3 完成）。
 
 ## Phase 10：对齐与融合
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
@@ -111,6 +111,7 @@
   - ✅ **断电/重启恢复验收（2026-11-26）**：`sudo reboot` 后 20s SSH 恢复、约 60s 全栈就绪，`health.sh` 全绿：`/scan` 7.09Hz、`/odom_raw` 47Hz、IMU 19.5Hz、`/map` 85×67、`map→base_link` TF 通、容器 healthy；看门狗定时器 02:02 运行无日志（未误重启）；入口时间守卫打印「系统时间正常 2026-11-25 18:00:03 UTC」后才起栈。
 - [ ] T12.2 30 分钟无人值守演示：巡检 → 白蚁探测 → 机械臂作业，成功率 ≥ 90%
 - [ ] T12.3 代码/文档提交 GitHub 公开仓库；博客同步 chaihonglei.com；接线表与故障对策归档
+  - 🟡 2026-12-10：README 状态表与文档导航已更新；接线表、上电顺序、故障对策归档到 `docs/接线与上电checklist.md`；新增纯逻辑回归测试（26 项，`ros2_ws/src/termite_bringup/test`）+ GitHub Actions（`.github/workflows/python-tests.yml`）。剩余：博客同步。
 - [ ] T12.4 下位机固件补丁A：上位机失联 500ms 停电机（2026-11-26 已烧录，待现场验收）
   - 源码：`firmware/rrc-m4-src/`（厂商第16节工程，已打补丁；不入库），补丁：`firmware/patches/0001-host-link-watchdog.patch`、`0002-enable-imu-report.patch`
   - 文档：`docs/固件补丁A-上位机失联看门狗.md`

@@ -1,0 +1,97 @@
+# 接线与上电 checklist
+
+> 把已经踩过的坑固化下来。硬件细节的来龙去脉见
+> `RRC-M4刷机与解锁排障记录.md`、`系统固化与运维.md`、`固件补丁B1-XInput手柄.md`。
+
+## 1. 固定接口一览
+
+### RRC-M4（STM32F407）
+
+| 接口 | 用途 | 参数 | 备注 |
+| --- | --- | --- | --- |
+| USB 串口 1（Type-C） | 烧录 / 调试日志 | 115200 | 开串口会复位，只打印一次 `LOG_DEBUG` 文本 |
+| USB 串口 2（CH9102） | ROS 协议口 | **1,000,000** | PC 上是 `COM12`（`1A86:55D4`，序列 `596F003600`）；Jetson 上是 `/dev/rrc` |
+| USB HOST | 手柄接收器 | — | 飞智 `37d7:2501`（XInput 类）/ 幻尔 `2563:0526`（HID 类） |
+
+> 两个串口各有一颗 CH9102，**别插错**：协议只走 UART3/串口 2。
+
+### Jetson（Nano B01）
+
+| 设备 | 固定名 | 识别方式 | 规则文件 |
+| --- | --- | --- | --- |
+| RPLIDAR A1 | `/dev/serial/by-id/usb-Silicon_Labs_CP2102_...-if00-port0` | CP2102 | `mapping.launch.py` 内置 |
+| IWR6843 配置口 | `/dev/radar_cfg` | `10c4:ea70` 接口 00 | `scripts/99-radar.rules` |
+| IWR6843 数据口 | `/dev/radar_data` | `10c4:ea70` 接口 01 | 同上 |
+| K230 | `/dev/k230` | `1209:abd1` | `scripts/99-k230.rules` |
+| RRC-M4 | `/dev/rrc` | CH9102 | 板上 `99-rrc.rules` |
+
+- 容器：`termite_ros2`，镜像 `termite-ros:humble-l4t-r32.7.1`，host 网络，`restart: unless-stopped`；
+- 网络：Jetson `192.168.0.107`，`ROS_DOMAIN_ID=42`；
+- 对时：Jetson 是 chrony 服务端（Aliyun 上游，`allow 192.168.0.0/24`）。
+
+## 2. 上电顺序
+
+1. 接好 12V 电池 → 板子；
+2. Jetson 5V 供电（台架用 5V/4A 适配器；**上车双轨 DC-DC 尚未采购**，见 `盘点清单.md` A8）；
+3. 手柄接收器**先插在 RRC-M4 的 USB HOST 口**，再给板子上电（冷启动最稳）；
+4. 等 Jetson 起容器：约 20 s 能 SSH，约 60 s 全栈就绪；
+5. `~/termite-rover/scripts/health.sh` 全绿再动车。
+
+> **不要**在板子运行中把 ST-Link 和手柄接收器同时挂着——两者会抢供电，接收器一加载串口就哑。
+
+## 3. 烧录固件
+
+```powershell
+# 1) 编译（Keil UV4；改了 usbh_conf.h 这类宏必须加 -r 全量重编）
+UV4.exe -b firmware\rrc-m4-src\MDK-ARM\RosRobotControllerM4.uvprojx -j0 -o build.log
+
+# 2) 烧录（hex 在 MDK-ARM\RosRobotControllerM4\ 下）
+pyocd flash -t stm32f407vetx <hex>
+
+# 3) 关键：拔掉 ST-Link，再插手柄接收器
+```
+
+- 烧完先不插接收器，读 3 秒串口确认 `IMU` 帧正常，再插接收器看 `GAMEPAD`；
+- 换接收器（飞智 ↔ 幻尔）**先断电**，换好再上电；
+- 固件源码不入库，改动通过 `firmware/patches/` 恢复，见下节。
+
+## 4. 故障对策
+
+| 现象 | 先查 | 处理 |
+| --- | --- | --- |
+| 串口 0 字节 | 是否插着 ST-Link | 拔掉 ST-Link 再读 |
+| 串口 0 字节（无 ST-Link） | 电池开关/电量、CH9102 是否枚举 | 断电 3 s 重上；换 USB 数据线/口；确认 `1A86:55D4` |
+| 插接收器后串口哑 | 供电冲突 | 拔接收器 → 串口恢复 → 冷启动重试；仍不行给接收器单独供电 |
+| GAMEPAD 全 0 | 手柄是否开机/配对 | 按 Home 键唤醒；幻尔接收器做一次冷启动 |
+| 容器不在 / 节点缺失 | `docker ps`、`docker logs termite_ros2` | `docker compose up -d`；看门狗 2 分钟一轮会自动拉起 |
+| `/odom_raw` 没有 | `/dev/rrc` 是否存在、UART3 是否插对 | 换到协议口；`health.sh` 看频率 |
+| 时间年份不对 | Jetson 是否联网 | 容器 entrypoint 有时间守卫，年份正常才起栈；检查 chrony |
+| 车不动但话题正常 | 固件补丁 A 是否触发 | 停发速度 0.6 s 内应停转；持续发速度 10 s 不抖 |
+
+## 5. 固件与源码恢复
+
+- 全片备份（本机，不入库）：`firmware/backup/rrc_m4_stock_20261126.bin`；
+- 回滚：`pyocd flash -t stm32f407vetx firmware/backup/rrc_m4_stock_20261126.bin`；
+- 源码重建：
+  1. 解压厂商第 16 节 rar 到 `firmware/rrc-m4-src`；
+  2. `.\firmware\apply_patches.ps1`（0001 看门狗、0002 IMU 上报、0003 B1+B2）；
+- 补丁应用必须带 `core.autocrlf=false`，脚本已处理。
+
+## 6. 日常 30 秒自检
+
+```bash
+~/termite-rover/scripts/health.sh
+```
+
+期望值（RRC-M4 + 雷达 + 激光都接着）：
+
+| 项 | 期望 |
+| --- | --- |
+| 容器 | `termite_ros2  Up (healthy)` |
+| `/scan` | ≈6.7 Hz（A1 在 2 kHz 采样下的上限） |
+| `/odom_raw` | 30–50 Hz（实测 42–47） |
+| `/ros_robot_controller/imu_raw` | ≈19.5 Hz |
+| `/map` | 有宽高（建图中） |
+| `map→base_link` | TF 能查到平移 |
+
+异常时按第 4 节排查，仍不行再看 `docs/RRC-M4刷机与解锁排障记录.md`。

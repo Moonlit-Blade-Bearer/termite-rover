@@ -4,14 +4,17 @@
 
 ![架构图](docs/架构图.png)
 
-## 当前状态（2026-11-09）
+## 当前状态（2026-12-10）
 
 | 线 | 状态 |
 | --- | --- |
-| **M9 毫米波白蚁探测** | ✅ 超前完成大半：自建 **747 会话 / 44 GB** 雷达数据集（4 木种 × 11 厚度档 0–50mm × 3 地点 × 0–60% 湿度），已通过全量审计（[docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md)）；SVD 去静杂波 + 1D-CNN **板厚回归**模型在 1100 测试窗上 MAE 5.3mm / R² 0.74；≥45mm 出现与 60GHz 穿木衰减（≈8.5 dB/cm）吻合的物理饱和——数据自证了探测的物理边界 |
-| **M1 底盘自检** | ✅ 完成（幻尔控制器上电自检，舵机/急停正常） |
-| **M2 Jetson 环境** | ⏳ 下一步：Qengineering Ubuntu 20.04 镜像刷机 → Docker 运行 `dustynv/ros:humble-ros-base-l4t-r32.7.1` |
-| **M3–M5** | ⏳ 建图 → Nav2 阿克曼导航 → 多传感器 |
+| **M1 底盘 / 固件** | ✅ RRC-M4 驱动栈在容器内跑通（`/odom_raw` ≈42 Hz、IMU ≈19.5 Hz）；固件补丁 A（上位机失联 500 ms 停电机）已烧录；**手柄 B1/B2**：飞智 XInput 与幻尔 HID 都能直连 STM32，B2 直控底盘已编译、待上车 |
+| **M2 大脑** | ✅ **不刷机**：L4T R32.7.6 + `dustynv/ros:humble-ros-base-l4t-r32.7.1` 派生镜像；容器自启、三层看门狗、断电恢复、chrony 对时全部验收 |
+| **M3 建图** | 🟡 栈就绪：RPLIDAR A1（≈6.7 Hz）+ slam_toolbox，`/map` 与 `map→base_link` TF 已验证；待车/场地绕场建图（T3.3） |
+| **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启 |
+| **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；剩余活体/木板实测 |
+| **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
+| **M4 导航** | ⏸ 等建图；Nav2 是否在镜像内待确认 |
 
 ## 文档导航
 
@@ -20,15 +23,42 @@
 | [docs/plan.md](docs/plan.md) | **核心 roadmap**：M0–M12 里程碑、架构修订表、BOM、风险 |
 | [docs/todo.md](docs/todo.md) | 可勾选执行清单（Phase 0–12） |
 | [docs/盘点清单.md](docs/盘点清单.md) | 硬件盘点结论 + 采购清单 |
+| [docs/接线与上电checklist.md](docs/接线与上电checklist.md) | 固定接口、上电顺序、烧录流程、故障对策、日常自检 |
+| [docs/系统固化与运维.md](docs/系统固化与运维.md) | 容器自启、看门狗、断电恢复、健康检查 |
+| [docs/RRC-M4刷机与解锁排障记录.md](docs/RRC-M4刷机与解锁排障记录.md) | 救砖、解锁、烧录与串口排障全记录 |
+| [docs/固件补丁A-上位机失联看门狗.md](docs/固件补丁A-上位机失联看门狗.md) | 补丁 A：500 ms 失联停电机 |
+| [docs/固件补丁B1-XInput手柄.md](docs/固件补丁B1-XInput手柄.md) | B1：飞智 XInput 直连 RRC-M4（含供电坑） |
+| [docs/固件补丁B2-手柄直控底盘.md](docs/固件补丁B2-手柄直控底盘.md) | B2：手柄直控底盘 + ROS 仲裁 |
+| [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
+| [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
+| [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
 | [docs/FAST-LIO2适配评估.md](docs/FAST-LIO2适配评估.md) | FAST-LIO2 源码收编说明 + 2D 雷达限制与三条适配路线（2D SLAM / K230 点云 / 3D 雷达升级） |
 | [docs/无人车白蚁探测系统-技术栈与硬件架构.md](docs/无人车白蚁探测系统-技术栈与硬件架构.md) | 原始架构文档（路线图的依据） |
 | [docs/原始需求笔记.txt](docs/原始需求笔记.txt) | 项目最初需求记录 |
 | [tools/](tools/) | 数据集审计与配对信号检验脚本（audit_baiyi / npz_full_check / pair_energy2 等） |
 
+## 开发与测试
+
+纯逻辑（不依赖 ROS、不依赖硬件）在 PC 上直接跑：
+
+```bash
+PYTHONPATH=ros2_ws/src/termite_bringup python -m pytest ros2_ws/src/termite_bringup/test -q
+```
+
+Windows PowerShell：
+
+```powershell
+$env:PYTHONPATH = "ros2_ws\src\termite_bringup"
+python -m pytest ros2_ws\src\termite_bringup\test -q
+```
+
+覆盖 `teleop_core`（死区/限速/死手键）与 `radar_iq`（4 天线 magic、167 列 CSV、组帧）。
+CI：`.github/workflows/python-tests.yml`，每次 push 自动跑。
+
 ## 硬件栈
 
-- 主控：Jetson Nano B01（Qengineering Ubuntu 20.04 + ROS2 Humble 容器）
+- 主控：Jetson Nano B01（L4T R32.7.6 原厂系统 + `termite-ros:humble-l4t-r32.7.1` 容器，不刷机）
 - 底盘：幻尔阿克曼套件（官方 ROS2 包 `ros_robot_controller` + `controller`）
 - 激光：RPLIDAR A1 ｜ 视觉：K230（端侧检测载荷）
 - 毫米波：TI IWR6843AOPEVM（60GHz AOP）＋ HB100 10.525GHz（厚木通道）＋ 压电声学（保底）
