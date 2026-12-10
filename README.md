@@ -66,6 +66,15 @@ $env:CPPCHECK_PATH = "C:\tools\cppcheck\cppcheck.exe"   # 或加入 PATH
 .\scripts\static_check.ps1 -Full    # 全部明细
 ```
 
+固件 B2 仲裁逻辑的主机测试（需要 gcc，不需要板子/车）：
+
+```bash
+python firmware/tests/host/run_host_test.py
+```
+
+16 个用例覆盖方向映射、死区、死手键、1 秒交还、300ms 失联停车和速度限幅，
+CI 的 `firmware-host` job 会自动跑。
+
 ## 硬件栈
 
 - 主控：Jetson Nano B01（L4T R32.7.6 原厂系统 + `termite-ros:humble-l4t-r32.7.1` 容器，不刷机）

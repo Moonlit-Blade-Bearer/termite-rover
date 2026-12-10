@@ -26,3 +26,12 @@ jobs:
         env:
           PYTHONPATH: ros2_ws/src/termite_bringup
         run: python -m pytest ros2_ws/src/termite_bringup/test -q
+
+  firmware-host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 从 0003 补丁里提取 gamepad_ctrl.c，用主机 gcc 编译
+      - name: Host test (gamepad_ctrl)
+        run: python3 firmware/tests/host/run_host_test.py
