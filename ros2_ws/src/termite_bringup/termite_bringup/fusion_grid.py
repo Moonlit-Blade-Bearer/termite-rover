@@ -19,6 +19,8 @@ from std_msgs.msg import String
 from termite_interfaces.msg import TermiteDetection
 from vision_msgs.msg import Detection2DArray
 
+from termite_bringup.fusion_core import effective_stamp, percentile
+
 
 class FusionGrid(Node):
     def __init__(self):
@@ -56,19 +58,12 @@ class FusionGrid(Node):
                                % (rate, self.max_age['vision'] * 1000,
                                   self.max_age['radar'] * 1000))
 
-    @staticmethod
-    def _stamp_of(msg):
-        return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-
     def _on(self, key, msg):
-        ts = self._stamp_of(msg)
-        if ts <= 0:
-            ts = time.time()
-        # RPLIDAR 的 header.stamp 是扫描起点，数据实际覆盖 [stamp, stamp+scan_time]
+        scan_time = 0.0
         if key == 'scan':
             scan_time = float(getattr(msg, 'scan_time', 0.0) or 0.0)
-            if 0.0 < scan_time <= 1.0:
-                ts += scan_time
+        ts = effective_stamp(msg.header.stamp.sec, msg.header.stamp.nanosec,
+                             scan_time, fallback=time.time())
         self.latest[key] = msg
         self.stamps[key] = ts
 
@@ -105,10 +100,8 @@ class FusionGrid(Node):
         el = max(time.time() - self.window_start, 1e-6)
 
         def pct(vals, q):
-            if not vals:
-                return None
-            s = sorted(vals)
-            return round(s[int(q * (len(s) - 1))], 1)
+            value = percentile(vals, q)
+            return None if value is None else round(value, 1)
 
         payload = {
             'window_s': round(el, 1),

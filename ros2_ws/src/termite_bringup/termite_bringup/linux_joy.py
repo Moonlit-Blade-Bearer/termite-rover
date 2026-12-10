@@ -8,17 +8,12 @@ js_event 结构（Linux 内核）：
     __u32 time; __s16 value; __u8 type; __u8 number;   -> 8 字节
 """
 import os
-import struct
 
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Joy
 
-EVENT_FMT = '<IhBB'
-EVENT_SIZE = struct.calcsize(EVENT_FMT)
-JS_EVENT_BUTTON = 0x01
-JS_EVENT_AXIS = 0x02
-JS_EVENT_INIT = 0x80
+from termite_bringup.joy_input_core import EVENT_SIZE, JoyEventParser, apply_event
 
 
 class LinuxJoy(Node):
@@ -37,7 +32,7 @@ class LinuxJoy(Node):
 
         self.pub = self.create_publisher(Joy, self.get_parameter('topic').value, 10)
         self.fd = None
-        self.buf = b''
+        self.parser = JoyEventParser()
 
         self.open_fails = 0
         self.create_timer(1.0 / max(rate, 1.0), self.publish)
@@ -50,6 +45,7 @@ class LinuxJoy(Node):
         try:
             self.fd = os.open(self.device, os.O_RDONLY | os.O_NONBLOCK)
             self.open_fails = 0
+            self.parser = JoyEventParser()
             self.get_logger().info('已打开手柄设备 %s' % self.device)
         except OSError as exc:
             self.open_fails += 1
@@ -77,17 +73,10 @@ class LinuxJoy(Node):
             except OSError:
                 pass
             self.fd = None
-            self.buf = b''
+            self.parser = JoyEventParser()
             return
-        self.buf += chunk
-        while len(self.buf) >= EVENT_SIZE:
-            _t, value, etype, number = struct.unpack(EVENT_FMT, self.buf[:EVENT_SIZE])
-            self.buf = self.buf[EVENT_SIZE:]
-            etype &= 0x7F  # 去掉 INIT 标志
-            if etype == JS_EVENT_AXIS and number < len(self.axes):
-                self.axes[number] = max(-1.0, value / 32767.0)
-            elif etype == JS_EVENT_BUTTON and number < len(self.buttons):
-                self.buttons[number] = 1 if value else 0
+        for etype, number, value in self.parser.feed(chunk):
+            apply_event(self.axes, self.buttons, etype, number, value)
 
     def publish(self):
         self.poll()

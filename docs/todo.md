@@ -47,6 +47,7 @@
 - [x] T3.0f 固件完整性收尾（2026-12-11）——可复现构建验证（干净源码+补丁重建 hex 一致，修复 `apply_patches.ps1` 在仓库内静默跳过补丁的 bug）；FreeRTOS 栈溢出/堆耗尽钩子；Keil map 内存分析（`scripts/analyze_keil_map.py`）；`packet_handle` 边界回归 18 项。Code 117,984 B，补丁 17 文件复验一致。
 - [x] T3.0g ROS2 节点静态审查（2026-12-11）——修复 `vision_receiver` 的 deque 并发迭代/零尺寸/非列表 detections，`termite_detector` 的 `stride=0`、cfg 文件与串口关闭、锁外读计数；新增 `rrc_protocol.py` 纯 Python 协议工具与 17 项测试。运行时验证待 Jetson。
 - [x] T3.0h 烧录脚本与节点收尾（2026-12-11）——`flash_firmware.ps1` 校验 manifest/SHA256、检测 ST-Link、支持 dry-run；`linux_joy` 补 EOF/拔出处理；`static_tf` 零偏移与 TF_REPEATED_DATA 风险记录在静态审查文档。
+- [x] T3.0i 基线冻结（2026-12-11）——`v0.9.0-firmware` tag/release，hex SHA256 `BA112EF3…3902AE`；`docs/上车测试计划.md`（烧录→架空→static_tf→路试→建图→失联→回滚）；`joy_input_core`/`fusion_core` 纯逻辑测试，pytest 共 58 项。
 - [x] T3.1 A1 驱动 → /scan 稳定输出（2026-11-25）：`rplidar_ros`(ros2 分支) 编译通过，`/dev/serial/by-id/...CP2102...` 稳定口，health OK、固件 1.27，Standard/Express 均 **≈6.7Hz**（A1 在 2kHz 采样下硬件上限，**未达原定 ≥8Hz 指标**，但足以建图；若必须 ≥8Hz 需换雷达或降采样角度数）。
 - [x] T3.2 slam_toolbox online_async + mapping.launch.py（2026-11-25）：源码编译成功（humble 分支，裁掉 RViz 插件依赖；补 `interactive_markers`；修 TBB CMake、rclcpp client.hpp GCC7 转换构造、头文件双层目录）。`/map` 已发布（83×69 栅格），TF 树 `map→odom→base_footprint→base_link→{imu_link,laser}` 完整。启动入口：`ros2 launch termite_bringup mapping.launch.py`。
 - [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）

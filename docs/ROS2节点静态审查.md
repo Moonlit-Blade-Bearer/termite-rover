@@ -42,7 +42,7 @@
 ## 验证
 
 - `python -m compileall`：通过；
-- `pytest`：43 项全过（新增 `rrc_protocol` 17 项）；
+- `pytest`：58 项全过（`rrc_protocol`、`joy_input_core`、`fusion_core` 等）；
 - 未启动 ROS 节点。
 
 ## 建议的运行时检查（Jetson 回来后）

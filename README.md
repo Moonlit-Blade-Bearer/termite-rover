@@ -16,6 +16,9 @@
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
 | **M4 导航** | ⏸ 等建图；Nav2 是否在镜像内待确认 |
 
+**当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
+详见 [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md)。
+
 ## 文档导航
 
 | 文件 | 内容 |
@@ -36,6 +39,8 @@
 | [docs/固件内存与栈分析.md](docs/固件内存与栈分析.md) | Keil map 的 Flash/RAM/任务栈占用与余量 |
 | [docs/可复现构建.md](docs/可复现构建.md) | 厂商源码 + 补丁重建固件的验证方法与结果 |
 | [docs/ROS2节点静态审查.md](docs/ROS2节点静态审查.md) | vision_receiver / termite_detector 的静态审查与运行时待办 |
+| [docs/上车测试计划.md](docs/上车测试计划.md) | 烧录、B2 架空、static_tf、低速、建图、失联、回滚的现场清单 |
+| [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md) | v0.9.0-firmware 基线、hex 哈希与已知限制 |
 | [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
@@ -61,8 +66,9 @@ $env:PYTHONPATH = "ros2_ws\src\termite_bringup"
 python -m pytest ros2_ws\src\termite_bringup\test -q
 ```
 
-覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）
-和 `rrc_protocol`（帧格式、CRC-8/MAXIM、电机/舵机命令、上报解析）。
+覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）、
+`rrc_protocol`（帧格式、CRC-8/MAXIM、电机/舵机命令、上报解析）、
+`joy_input_core`（js_event 解析）和 `fusion_core`（age/P95）。
 CI：`.github/workflows/python-tests.yml`，每次 push 自动跑。
 
 固件静态分析（需要 cppcheck）：
