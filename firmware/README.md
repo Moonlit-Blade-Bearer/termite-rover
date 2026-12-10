@@ -22,10 +22,10 @@
 | --- | --- | --- |
 | `0001-host-link-watchdog.patch` | 上位机 500ms 无合法帧 → 停电机 | `docs/固件补丁A-上位机失联看门狗.md` |
 | `0002-enable-imu-report.patch` | 第16节工程默认注释了 IMU 上报，开启它（上位机 EKF 依赖） | 同上 |
-| `0003-xinput-and-gamepad-chassis.patch` | B1 + B2：新增 XInput 主机类（飞智直连）与纯函数报文解析 `xinput_parse`、`USBH_Process` 调用、UART TX 失败恢复；新增 `gamepad_ctrl` 手柄直控底盘 + ROS 仲裁；协议入口边界检查 | `docs/固件补丁B1-XInput手柄.md`、`docs/固件补丁B2-手柄直控底盘.md`、`docs/固件协议入口加固.md` |
+| `0003-xinput-and-gamepad-chassis.patch` | B1 + B2：新增 XInput 主机类（飞智直连）与纯函数报文解析 `xinput_parse`、`USBH_Process` 调用、UART TX 失败恢复；新增 `gamepad_ctrl` 手柄直控底盘 + ROS 仲裁；`host_watchdog` 失联看门狗；协议入口边界检查与电机限幅 | `docs/固件补丁B1-XInput手柄.md`、`docs/固件补丁B2-手柄直控底盘.md`、`docs/固件协议入口加固.md`、`docs/RRC-M4串口协议.md` |
 
 > `0003` 是 B1 与 B2 的合并补丁（两个功能都改到 `app.c` / `.uvprojx`，拆开意义不大）。
-> 已在干净的厂商源码上验证：依次应用 `0001 0002 0003` 后，14 个文件与本机工作树逐字节一致。
+> 已在干净的厂商源码上验证：依次应用 `0001 0002 0003` 后，16 个文件与本机工作树逐字节一致。
 > B1/B2 文件已用 cppcheck 2.22 做过静态分析，见 `docs/固件静态分析.md`。
 
 ## 应用补丁
@@ -47,6 +47,20 @@ git -c core.autocrlf=false apply ../patches/0003-xinput-and-gamepad-chassis.patc
 > 厂商源码是 CRLF，补丁里也保留 CRLF。Windows 上 `core.autocrlf=true` 时
 > 直接 `git apply` 会给新增文件每行再补一个 CR（`\r\r\n`），虽然还能编译，
 > 但已经不是原样。脚本里已固定 `core.autocrlf=false`。
+
+## 构建与发布
+
+推荐用脚本（全量重编 + 产物 + manifest）：
+
+```powershell
+.\scripts\build_firmware.ps1              # 全量重编
+.\scripts\build_firmware.ps1 -Incremental # 增量
+```
+
+输出到 `firmware/build/<时间>_<git短哈希>/`：
+
+- `RosRobotControllerM4.hex` / `.axf` / `.map`
+- `manifest.json`：commit、patch SHA256、Code/RO/RW/ZI、文件 SHA256
 
 ## 备份（已入库）
 
