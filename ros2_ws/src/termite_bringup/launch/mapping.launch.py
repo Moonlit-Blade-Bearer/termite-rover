@@ -85,7 +85,7 @@ def generate_launch_description():
             package='termite_bringup',
             executable='time_align_monitor',
             name='time_align_monitor',
-            parameters=[{'slop': 0.2, 'report_period': 10.0}],
+            parameters=[{'slop': 3.0, 'report_period': 10.0}],
             output='screen',
             respawn=True,
             respawn_delay=3.0,

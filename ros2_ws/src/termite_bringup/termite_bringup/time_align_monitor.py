@@ -25,7 +25,9 @@ from vision_msgs.msg import Detection2DArray
 class TimeAlignMonitor(Node):
     def __init__(self):
         super().__init__('time_align_monitor')
-        self.declare_parameter('slop', 0.2)
+        # 雷达的 header.stamp 是窗口最后一帧的采集时刻，发布时已经晚了约 1.3–1.4s；
+        # slop 必须覆盖这个延迟，否则三路永远配不上（matched 恒为 0）。
+        self.declare_parameter('slop', 3.0)
         self.declare_parameter('report_period', 10.0)
 
         slop = float(self.get_parameter('slop').value)
@@ -107,6 +109,10 @@ class TimeAlignMonitor(Node):
         msg.data = json.dumps(payload)
         self.pub.publish(msg)
         self.get_logger().info(json.dumps(payload))
+        if self.matched == 0 and self.counts['radar'] > 0:
+            self.get_logger().warn(
+                '本窗口三路未配对：检查 slop 是否覆盖雷达窗口延迟（当前 %.1fs）'
+                % float(self.get_parameter('slop').value))
 
         self.counts = {'scan': 0, 'vision': 0, 'radar': 0}
         self.matched = 0

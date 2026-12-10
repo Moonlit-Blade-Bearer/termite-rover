@@ -18,6 +18,7 @@
 | `termite_detector.py` | `stride=0` 时 `frames % stride` 除零 | `max(1, int(...))` |
 | `termite_detector.py` | 雷达 cfg 文件用 `open()` 未关闭；配置异常时串口也可能不关 | `with open(...)`；串口配置包在 `try/finally` 里关闭 |
 | `termite_detector.py` | `debug_json` 在锁外读 `windows_done` | 在锁内快照后再用 |
+| `time_align_monitor.py` / `mapping.launch.py` | `slop=0.2s`，但雷达时间戳是窗口结束时刻（约 1.3s 前），三路永远配不上，`matched` 恒为 0 | 默认 `slop=3.0s`；10s 窗口无配对时打印告警 |
 
 ## 未覆盖 / 需要运行时验证
 
@@ -47,4 +48,5 @@ docker logs -f termite_ros2
 
 1. `bad_crc`/`bad_json` 是否长期为 0；
 2. `offset_jitter` 是否稳定（K230 ticks 回绕时会有一次跳变）；
-3. 推理是否跟得上窗口节拍，`win_queue` 是否长期满。
+3. 推理是否跟得上窗口节拍，`win_queue` 是否长期满；
+4. `/time_align/status` 的 `matched` 是否大于 0（为 0 说明 slop/时间戳仍有问题）。
