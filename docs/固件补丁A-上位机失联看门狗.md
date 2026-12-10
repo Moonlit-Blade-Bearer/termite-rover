@@ -136,6 +136,18 @@ pyocd flash -t stm32f407vetx backup.bin                                   # 还�
 4. 插回线，等节点重新连上，再推摇杆 → 应恢复正常，无需重启板子；
 5. 反向测试：正常行驶中不要拔线，确认不会误触发（连续跑 1 分钟不应有停顿）。
 
+## 主机测试（2026-12-11）
+
+看门狗判断已抽成纯函数 `Hiwonder/System/host_watchdog.c`，不依赖 FreeRTOS/电机对象；
+`firmware/tests/host/test_host_watchdog.c` 覆盖 8 项：
+
+- 从未收到帧、心跳正常、恰好 500ms（不触发）、501ms（触发一次）；
+- 心跳恢复后再次失联可重新触发；
+- 手柄接管期间跳过；接管前已锁定则接管期间保持；
+- 32 位 tick 回绕。
+
+运行：`python firmware/tests/host/run_host_test.py --suite watchdog`（CI 自动跑）。
+
 ## 适用范围与风险
 
 - 补丁基于 `第16节 与上位机通信` 工程（资料里最接近板上 ROS 固件的版本）。

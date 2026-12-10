@@ -81,19 +81,24 @@ index b0af306..32ef79e 100644
          osSemaphoreRelease(packet_tx_idleHandle); /* 置位发送空闲信号 */
      }
 diff --git a/Hiwonder/System/app.c b/Hiwonder/System/app.c
-index 0b8f435..b2722db 100644
+index 0b8f435..37eca8c 100644
 --- a/Hiwonder/System/app.c
 +++ b/Hiwonder/System/app.c
-@@ -21,6 +21,7 @@
+@@ -21,6 +21,8 @@
  #include "packet_reports.h"
  #include "packet_handle.h"
  #include "serial_servo.h"
 +#include "gamepad_ctrl.h"
++#include "host_watchdog.h"
  
  /* ===== 补丁A：上位机失联看门狗 =====
   * 超过 HOST_LINK_TIMEOUT_MS 收不到上位机任意合法帧，就把 4 个电机的目标速度清零。
-@@ -89,14 +90,25 @@ void app_task_entry(void *argument)
-     uint8_t motor_locked = 0;   /* 补丁A：是否已执行过失联停车 */
+@@ -86,20 +88,21 @@ void app_task_entry(void *argument)
+     chassis_init();
+     set_chassis_type(CHASSIS_TYPE_JETACKER);
+ 
+-    uint8_t motor_locked = 0;   /* 补丁A：是否已执行过失联停车 */
++    static HostWatchdogTypeDef host_watchdog;
  
      for(;;) {
 -        /* 补丁A：上位机失联看门狗 */
@@ -102,29 +107,26 @@ index 0b8f435..b2722db 100644
 -                if(!motor_locked) {
 -                    for(int i = 0; i < 4; ++i) {
 -                        motors[i]->pid_controller.set_point = 0.0f;
+-                    }
+-                    motor_locked = 1;
+-                }
+-            } else {
+-                motor_locked = 0;
 +        uint8_t gp_override;
 +
 +        /* 补丁 B2：手柄仲裁与底盘直控（HID / XInput 两条路径共用） */
 +        gamepad_ctrl_task();
 +        gp_override = gamepad_ctrl_is_override();
 +
-+        /* 补丁A：上位机失联看门狗
-+         * 手柄接管期间跳过：否则 Jetson 关机后用手柄开车会被看门狗每 20ms 清零。 */
-+        if(!gp_override) {
-+            if(packet_last_host_rx_tick != 0U) {
-+                if((osKernelGetTickCount() - packet_last_host_rx_tick) > HOST_LINK_TIMEOUT_MS) {
-+                    if(!motor_locked) {
-+                        for(int i = 0; i < 4; ++i) {
-+                            motors[i]->pid_controller.set_point = 0.0f;
-+                        }
-+                        motor_locked = 1;
-                     }
--                    motor_locked = 1;
-+                } else {
-+                    motor_locked = 0;
-                 }
-             } else {
-                 motor_locked = 0;
++        /* 补丁A：上位机失联看门狗（手柄接管期间由 host_watchdog_step 跳过） */
++        if(host_watchdog_step(&host_watchdog, osKernelGetTickCount(),
++                              packet_last_host_rx_tick, gp_override,
++                              HOST_LINK_TIMEOUT_MS)) {
++            for(int i = 0; i < 4; ++i) {
++                motors[i]->pid_controller.set_point = 0.0f;
+             }
+         }
+         osDelay(HOST_LINK_CHECK_MS);
 diff --git a/Hiwonder/System/gamepad_ctrl.c b/Hiwonder/System/gamepad_ctrl.c
 new file mode 100644
 index 0000000..f392103
@@ -466,8 +468,97 @@ index ea8013d..d0bcce7 100644
 +            break;
 +    }
 +}
+diff --git a/Hiwonder/System/host_watchdog.c b/Hiwonder/System/host_watchdog.c
+new file mode 100644
+index 0000000..ac6cf69
+--- /dev/null
++++ b/Hiwonder/System/host_watchdog.c
+@@ -0,0 +1,34 @@
++/**
++ * @file host_watchdog.c
++ * @brief 上位机失联看门狗（纯逻辑，无 FreeRTOS 依赖）。
++ */
++#include "host_watchdog.h"
++
++uint8_t host_watchdog_step(HostWatchdogTypeDef *wd,
++                           uint32_t now_ms,
++                           uint32_t last_rx_ms,
++                           uint8_t gamepad_override,
++                           uint32_t timeout_ms)
++{
++    if(gamepad_override) {
++        /* 手柄接管期间不动电机，也不改变 locked（与补丁 A 原逻辑一致） */
++        return 0;
++    }
++
++    if(last_rx_ms == 0U) {
++        /* 从未收到上位机帧：没有可保护的“最后一次速度” */
++        wd->locked = 0;
++        return 0;
++    }
++
++    if((uint32_t)(now_ms - last_rx_ms) > timeout_ms) {
++        if(!wd->locked) {
++            wd->locked = 1;
++            return 1;
++        }
++        return 0;
++    }
++
++    wd->locked = 0;
++    return 0;
++}
+diff --git a/Hiwonder/System/host_watchdog.h b/Hiwonder/System/host_watchdog.h
+new file mode 100644
+index 0000000..3f8609e
+--- /dev/null
++++ b/Hiwonder/System/host_watchdog.h
+@@ -0,0 +1,43 @@
++/**
++ * @file host_watchdog.h
++ * @brief 上位机失联看门狗（补丁 A）的纯逻辑。
++ *
++ * 从 app.c 抽出，便于在 PC 上做主机测试；不依赖 FreeRTOS / 电机对象。
++ */
++#ifndef __HOST_WATCHDOG_H_
++#define __HOST_WATCHDOG_H_
++
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++typedef struct {
++    uint8_t locked;   /* 1 = 已经执行过失联清零，等待心跳恢复 */
++} HostWatchdogTypeDef;
++
++/**
++ * @brief 看门狗单步。
++ *
++ * @param wd               看门狗状态（首次使用前清零）
++ * @param now_ms           当前系统 tick（ms）
++ * @param last_rx_ms       最近一次合法上位机帧的 tick；0 表示从未收到
++ * @param gamepad_override 1 = 手柄正在接管，跳过看门狗
++ * @param timeout_ms       失联阈值（ms）
++ * @return 1 = 本周期需要把 4 个电机目标清零；0 = 不需要
++ *
++ * 语义与补丁 A 原实现一致：手柄接管期间既不清零也不改变 locked；
++ * 超时只在“刚进入失联”的那一次返回 1。
++ */
++uint8_t host_watchdog_step(HostWatchdogTypeDef *wd,
++                           uint32_t now_ms,
++                           uint32_t last_rx_ms,
++                           uint8_t gamepad_override,
++                           uint32_t timeout_ms);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* __HOST_WATCHDOG_H_ */
 diff --git a/Hiwonder/System/packet_handle.c b/Hiwonder/System/packet_handle.c
-index 12a04e3..eb754c6 100644
+index 12a04e3..f48d708 100644
 --- a/Hiwonder/System/packet_handle.c
 +++ b/Hiwonder/System/packet_handle.c
 @@ -4,6 +4,7 @@
@@ -702,13 +793,14 @@ index 12a04e3..eb754c6 100644
      switch(frame->data_and_checksum[0]) {
          case 0: {
              MotorSingalCtrlCommandTypeDef *mscc = (MotorSingalCtrlCommandTypeDef *)frame->data_and_checksum;
+-            motors[mscc->motor_id]->pid_controller.set_point = mscc->speed;
 +            if(!FRAME_HAS(frame, sizeof(*mscc))) {
 +                return;
 +            }
 +            if(mscc->motor_id >= MOTOR_COUNT) {
 +                return;
 +            }
-             motors[mscc->motor_id]->pid_controller.set_point = mscc->speed;
++            encoder_motor_set_speed(motors[mscc->motor_id], mscc->speed);
              break;
          }
          case 1: {
@@ -727,7 +819,7 @@ index 12a04e3..eb754c6 100644
              for(int i = 0; i < mmcc->motor_num; ++i) {
 -                motors[mmcc->element[i].motor_id]->pid_controller.set_point = mmcc->element[i].speed;
 +                if(mmcc->element[i].motor_id < MOTOR_COUNT) {
-+                    motors[mmcc->element[i].motor_id]->pid_controller.set_point = mmcc->element[i].speed;
++                    encoder_motor_set_speed(motors[mmcc->element[i].motor_id], mmcc->element[i].speed);
 +                }
              }
              break;
@@ -1083,7 +1175,7 @@ index 0000000..127d819
 +
 +#endif /* __XINPUT_PARSE_H_ */
 diff --git a/MDK-ARM/RosRobotControllerM4.uvprojx b/MDK-ARM/RosRobotControllerM4.uvprojx
-index a0ba109..4ee8a48 100644
+index a0ba109..704ed82 100644
 --- a/MDK-ARM/RosRobotControllerM4.uvprojx
 +++ b/MDK-ARM/RosRobotControllerM4.uvprojx
 @@ -2362,6 +2362,26 @@
@@ -1129,6 +1221,23 @@ index a0ba109..4ee8a48 100644
 +            </File>
              <File>
                <FileName>gui_handle.c</FileName>
+               <FileType>1</FileType>
+@@ -2702,6 +2732,16 @@
+               <FileType>1</FileType>
+               <FilePath>..\Hiwonder\System\app.c</FilePath>
+             </File>
++            <File>
++              <FileName>host_watchdog.c</FileName>
++              <FileType>1</FileType>
++              <FilePath>..\Hiwonder\System\host_watchdog.c</FilePath>
++            </File>
++            <File>
++              <FileName>host_watchdog.h</FileName>
++              <FileType>5</FileType>
++              <FilePath>..\Hiwonder\System\host_watchdog.h</FilePath>
++            </File>
+             <File>
+               <FileName>packet_handle.c</FileName>
                <FileType>1</FileType>
 diff --git a/USB_HOST/App/usb_host.c b/USB_HOST/App/usb_host.c
 index c6a203e..aa6078a 100644

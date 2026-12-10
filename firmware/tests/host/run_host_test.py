@@ -29,6 +29,8 @@ PATCH = ROOT / "firmware" / "patches" / "0003-xinput-and-gamepad-chassis.patch"
 WANTED = (
     "Hiwonder/System/gamepad_ctrl.c",
     "Hiwonder/System/gamepad_ctrl.h",
+    "Hiwonder/System/host_watchdog.c",
+    "Hiwonder/System/host_watchdog.h",
     "Hiwonder/USB_HOST/xinput_parse.c",
     "Hiwonder/USB_HOST/xinput_parse.h",
 )
@@ -158,9 +160,23 @@ def run_xinput(exe: Path) -> list[str]:
     return []
 
 
+def run_watchdog(exe: Path) -> list[str]:
+    result = subprocess.run(
+        [str(exe)], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((result.stdout or "").strip() or "FAIL: watchdog (no output)")
+    if result.returncode != 0:
+        if result.stderr.strip():
+            print(result.stderr.strip())
+        return ["host_watchdog"]
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=("all", "gamepad", "xinput"), default="all")
+    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog"),
+                        default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--list", action="store_true", help="列出用例")
     args = parser.parse_args()
@@ -168,6 +184,7 @@ def main() -> int:
     if args.list:
         print("gamepad:", ", ".join(GAMEPAD_CASES))
         print("xinput: xinput_parse (9 groups)")
+        print("watchdog: host_watchdog (8 cases)")
         return 0
 
     if not PATCH.is_file():
@@ -218,6 +235,19 @@ def main() -> int:
                 failed.append("xinput(compile)")
             else:
                 failed.extend(run_xinput(exe))
+
+        if args.suite in ("all", "watchdog"):
+            exe = build(
+                cc, work, "test_host_watchdog",
+                HERE / "test_host_watchdog.c",
+                [work / "Hiwonder" / "System" / "host_watchdog.c"],
+                [work / "Hiwonder" / "System"],
+                env,
+            )
+            if exe is None:
+                failed.append("watchdog(compile)")
+            else:
+                failed.extend(run_watchdog(exe))
 
         print()
         if failed:

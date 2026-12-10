@@ -37,6 +37,8 @@ Write-Host "include dirs: $($lines.Count) -> $includeFile" -ForegroundColor Dark
 $files = @(
     'Hiwonder\System\gamepad_ctrl.c',
     'Hiwonder\USB_HOST\usbh_xinput.c',
+    'Hiwonder\USB_HOST\xinput_parse.c',
+    'Hiwonder\System\host_watchdog.c',
     'Hiwonder\System\gampad_handle.c',
     'Hiwonder\System\packet_handle.c',
     'Hiwonder\System\app.c',
