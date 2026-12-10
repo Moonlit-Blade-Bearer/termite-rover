@@ -93,6 +93,13 @@ CI 的 `firmware-host` job 会自动跑。
 产物在 `firmware\build\<时间>_<git短哈希>\`，manifest 记录 Code/RO/RW/ZI、
 SHA256、commit 和 patch 哈希。
 
+烧录（先 dry-run 校验 manifest/SHA256，再检测 ST-Link）：
+
+```powershell
+.\scripts\flash_firmware.ps1 -DryRun
+.\scripts\flash_firmware.ps1
+```
+
 ## 硬件栈
 
 - 主控：Jetson Nano B01（L4T R32.7.6 原厂系统 + `termite-ros:humble-l4t-r32.7.1` 容器，不刷机）

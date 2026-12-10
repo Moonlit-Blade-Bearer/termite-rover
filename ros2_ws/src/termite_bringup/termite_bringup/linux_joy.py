@@ -71,6 +71,13 @@ class LinuxJoy(Node):
             self.fd = None
             return
         if not chunk:
+            # 设备拔出后非阻塞 read 可能返回 0（EOF），关闭后等 ensure_open 重开
+            try:
+                os.close(self.fd)
+            except OSError:
+                pass
+            self.fd = None
+            self.buf = b''
             return
         self.buf += chunk
         while len(self.buf) >= EVENT_SIZE:

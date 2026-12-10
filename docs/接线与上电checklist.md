@@ -41,6 +41,16 @@
 
 ## 3. 烧录固件
 
+推荐用脚本（自动校验 manifest/SHA256、检测 ST-Link）：
+
+```powershell
+.\scripts\build_firmware.ps1
+.\scripts\flash_firmware.ps1 -DryRun   # 先校验
+.\scripts\flash_firmware.ps1           # 烧录
+```
+
+手工方式：
+
 ```powershell
 # 1) 编译（Keil UV4；改了 usbh_conf.h 这类宏必须加 -r 全量重编）
 UV4.exe -b firmware\rrc-m4-src\MDK-ARM\RosRobotControllerM4.uvprojx -j0 -o build.log

@@ -20,6 +20,17 @@
 | `termite_detector.py` | `debug_json` 在锁外读 `windows_done` | 在锁内快照后再用 |
 | `time_align_monitor.py` / `mapping.launch.py` | `slop=0.2s`，但雷达时间戳是窗口结束时刻（约 1.3s 前），三路永远配不上，`matched` 恒为 0 | 默认 `slop=3.0s`；10s 窗口无配对时打印告警 |
 
+## 其他节点（静态审查）
+
+| 文件 | 结论 |
+| --- | --- |
+| `fusion_grid.py` | age 计算、10Hz 栅格、P95 统计逻辑正确；用 `time.time()` 与 header 时间戳比较，`use_sim_time=false` 下没问题，回放 bag 时要改 |
+| `static_tf.py` | TF 树正确；但 `base_link→laser` / `base_link→imu_link` 全是 0 偏移，**雷达/IMU 实际安装位置未测**，会影响建图精度。周期重发 `/tf_static` 可能触发 `TF_REPEATED_DATA` 警告，需运行时观察 |
+| `linux_joy.py` | 8 字节 `js_event` 解析、轴/按键边界检查正确；已补 EOF/拔出处理（非阻塞 read 返回 0 时关闭并等待重开） |
+
+> `static_tf` 的零偏移是当前最大的“隐性误差源”：建图前应量一下雷达到 base_link 的
+> x/y/z 和 IMU 的安装位置，填进 `STATIC_TRANSFORMS`。
+
 ## 未覆盖 / 需要运行时验证
 
 - 串口热插拔、线程退出、`destroy_node` 时串口是否及时释放；
@@ -49,4 +60,5 @@ docker logs -f termite_ros2
 1. `bad_crc`/`bad_json` 是否长期为 0；
 2. `offset_jitter` 是否稳定（K230 ticks 回绕时会有一次跳变）；
 3. 推理是否跟得上窗口节拍，`win_queue` 是否长期满；
-4. `/time_align/status` 的 `matched` 是否大于 0（为 0 说明 slop/时间戳仍有问题）。
+4. `/time_align/status` 的 `matched` 是否大于 0（为 0 说明 slop/时间戳仍有问题）；
+5. `docker logs` 是否出现 `TF_REPEATED_DATA`；建图前先实测 `static_tf` 的雷达/IMU 安装偏移。

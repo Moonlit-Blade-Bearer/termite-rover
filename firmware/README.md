@@ -62,6 +62,15 @@ git -c core.autocrlf=false apply ../patches/0003-xinput-and-gamepad-chassis.patc
 - `RosRobotControllerM4.hex` / `.axf` / `.map`
 - `manifest.json`：commit、patch SHA256、Code/RO/RW/ZI、文件 SHA256
 
+烧录（校验 manifest/SHA256 + 检测 ST-Link）：
+
+```powershell
+.\scripts\flash_firmware.ps1 -DryRun   # 只校验
+.\scripts\flash_firmware.ps1           # 烧录
+```
+
+烧完拔 ST-Link，再插手柄接收器。
+
 ## 可复现构建验证
 
 在干净厂商源码上应用补丁、重建并与当前 hex 对比：
