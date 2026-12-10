@@ -1,0 +1,50 @@
+# ROS2 节点静态审查（2026-12-11）
+
+> 没有 Jetson/ROS 运行环境，本轮只做**静态审查 + 纯逻辑测试**；
+> 运行时验证（话题频率、线程/队列行为、延迟）等 Jetson 回来后补。
+
+## 范围
+
+- `termite_bringup/vision_receiver.py`（K230 串口 → `/detections`）
+- `termite_bringup/termite_detector.py`（雷达 → 窗口 → CNN → `/termite/detection`）
+
+## 发现并修复
+
+| 文件 | 问题 | 修法 |
+| --- | --- | --- |
+| `vision_receiver.py` | `offsets` deque 在 reader 线程 append、timer 线程 `min/max` 迭代；并发修改可能抛 `deque mutated during iteration` | `_handle` 的 append+min、`_report` 的 max/min 都放进 `self.lock` |
+| `vision_receiver.py` | K230 若上报 `w=0`/`h=0`，归一化坐标会 `ZeroDivisionError`，整帧被丢弃 | `w/h <= 0` 时回退到 640×360 |
+| `vision_receiver.py` | `d` 为 `null` 或非列表时 `for item in dets` 抛异常 | `dets = data.get('d') or []`，非 list 直接当空 |
+| `termite_detector.py` | `stride=0` 时 `frames % stride` 除零 | `max(1, int(...))` |
+| `termite_detector.py` | 雷达 cfg 文件用 `open()` 未关闭；配置异常时串口也可能不关 | `with open(...)`；串口配置包在 `try/finally` 里关闭 |
+| `termite_detector.py` | `debug_json` 在锁外读 `windows_done` | 在锁内快照后再用 |
+
+## 未覆盖 / 需要运行时验证
+
+- 串口热插拔、线程退出、`destroy_node` 时串口是否及时释放；
+- `termite_detector` 的 `win_queue` 满时丢窗口是否符合预期（当前静默丢弃）；
+- 推理耗时与 1.28 s 窗口节拍是否匹配；
+- 实际任务栈/堆水位（静态分析见 `docs/固件内存与栈分析.md`）；
+- 视觉/雷达时间戳在真实负载下的 age。
+
+## 验证
+
+- `python -m compileall`：通过；
+- `pytest`：43 项全过（新增 `rrc_protocol` 17 项）；
+- 未启动 ROS 节点。
+
+## 建议的运行时检查（Jetson 回来后）
+
+```bash
+ros2 topic hz /detections
+ros2 topic hz /termite/detection
+ros2 topic echo /termite/detection --once
+# 观察 vision_receiver 的 frames/bad_crc/bad_json、termite_detector 的 fps/windows
+docker logs -f termite_ros2
+```
+
+重点看：
+
+1. `bad_crc`/`bad_json` 是否长期为 0；
+2. `offset_jitter` 是否稳定（K230 ticks 回绕时会有一次跳变）；
+3. 推理是否跟得上窗口节拍，`win_queue` 是否长期满。

@@ -156,8 +156,10 @@ class VisionReceiver(Node):
         t_ms = data.get('t')
         if isinstance(t_ms, (int, float)):
             now_ns = int(time.time() * 1000000000)
-            self.offsets.append(now_ns - int(t_ms) * 1000000)
-            offset = min(self.offsets)
+            # offsets 在 reader 线程写、timer 线程读；加锁避免 deque 迭代时被修改
+            with self.lock:
+                self.offsets.append(now_ns - int(t_ms) * 1000000)
+                offset = min(self.offsets)
             stamp_ns = int(t_ms) * 1000000 + offset
 
         self._publish(data, stamp_ns)
@@ -165,7 +167,13 @@ class VisionReceiver(Node):
     def _publish(self, data, stamp_ns=None):
         w = float(data.get('w', 640))
         h = float(data.get('h', 360))
-        dets = data.get('d', [])
+        if w <= 0:
+            w = 640.0
+        if h <= 0:
+            h = 360.0
+        dets = data.get('d') or []
+        if not isinstance(dets, list):
+            dets = []
 
         msg = Detection2DArray()
         if stamp_ns:
@@ -207,11 +215,14 @@ class VisionReceiver(Node):
 
     # ---------- 诊断 ----------
     def _report(self):
-        age = time.time() - self.last_rx if self.last_rx else -1
-        jitter = (max(self.offsets) - min(self.offsets)) / 1e6 if len(self.offsets) > 1 else 0.0
+        with self.lock:
+            age = time.time() - self.last_rx if self.last_rx else -1
+            jitter = (max(self.offsets) - min(self.offsets)) / 1e6 if len(self.offsets) > 1 else 0.0
+            frames, dets = self.frames, self.dets
+            bad_crc, bad_json = self.bad_crc, self.bad_json
         self.get_logger().info(
             'frames=%d dets=%d bad_crc=%d bad_json=%d last=%.1fs offset_jitter=%.1fms' % (
-                self.frames, self.dets, self.bad_crc, self.bad_json, age, jitter))
+                frames, dets, bad_crc, bad_json, age, jitter))
 
     def _check_stale(self):
         if self.last_rx and (time.time() - self.last_rx) > self.stale_sec:

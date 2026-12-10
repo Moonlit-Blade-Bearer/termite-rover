@@ -51,7 +51,7 @@ class TermiteDetector(Node):
         self.declare_parameter('calibration', '/root/ros2_ws/ml/best_multitask.calib.json')
 
         self.pub = self.create_publisher(TermiteDetection, self.get_parameter('topic').value, 10)
-        self.stride = int(self.get_parameter('stride').value)
+        self.stride = max(1, int(self.get_parameter('stride').value))
 
         # ---- 模型 ----
         ckpt_path = self.get_parameter('ckpt').value
@@ -108,22 +108,25 @@ class TermiteDetector(Node):
     # ---------------- 雷达 ----------------
     def _configure(self):
         cfg_file = self.get_parameter('cfg_file').value
-        lines = [l.strip() for l in open(cfg_file)
-                 if l.strip() and not l.strip().startswith('%')]
+        with open(cfg_file) as f:
+            lines = [l.strip() for l in f
+                     if l.strip() and not l.strip().startswith('%')]
         s = serial.Serial(self.get_parameter('cfg_port').value, 115200, timeout=0.25)
-        time.sleep(0.3)
-        s.write(b'\r')
-        time.sleep(0.3)
-        s.read(256)
-        for line in lines:
-            s.write((line + '\r').encode())
-            time.sleep(0.05)
-            resp = s.read(512).decode(errors='replace')
-            if 'error' in resp.lower():
-                self.get_logger().warn('雷达配置报错：%s -> %s' % (line, resp.strip()[-60:]))
-            if line == 'configDataPort 921600 1':
-                time.sleep(0.3)
-        s.close()
+        try:
+            time.sleep(0.3)
+            s.write(b'\r')
+            time.sleep(0.3)
+            s.read(256)
+            for line in lines:
+                s.write((line + '\r').encode())
+                time.sleep(0.05)
+                resp = s.read(512).decode(errors='replace')
+                if 'error' in resp.lower():
+                    self.get_logger().warn('雷达配置报错：%s -> %s' % (line, resp.strip()[-60:]))
+                if line == 'configDataPort 921600 1':
+                    time.sleep(0.3)
+        finally:
+            s.close()
 
     def _read_loop(self):
         if self.get_parameter('configure_radar').value:
@@ -236,6 +239,7 @@ class TermiteDetector(Node):
                 self.windows_done += 1
                 self.last_window_time = time.time()
                 frames = self.frames
+                windows_done = self.windows_done
             msg = TermiteDetection()
             if window_end_ns > 0:
                 # 用窗口最后一帧的采集时刻，而不是推理完成时刻
@@ -253,7 +257,7 @@ class TermiteDetector(Node):
             msg.source = 'mmwave'
             msg.debug_json = json.dumps({
                 'total_frames': int(frames),
-                'windows_done': self.windows_done,
+                'windows_done': int(windows_done),
                 'window_end_ns': int(window_end_ns),
                 'publish_latency_ms': round((time.time() - window_end_ns / 1e9) * 1000.0, 1),
             })

@@ -35,6 +35,7 @@
 | [docs/FreeRTOS安全配置.md](docs/FreeRTOS安全配置.md) | 栈溢出/堆耗尽钩子与复位策略 |
 | [docs/固件内存与栈分析.md](docs/固件内存与栈分析.md) | Keil map 的 Flash/RAM/任务栈占用与余量 |
 | [docs/可复现构建.md](docs/可复现构建.md) | 厂商源码 + 补丁重建固件的验证方法与结果 |
+| [docs/ROS2节点静态审查.md](docs/ROS2节点静态审查.md) | vision_receiver / termite_detector 的静态审查与运行时待办 |
 | [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
@@ -60,7 +61,8 @@ $env:PYTHONPATH = "ros2_ws\src\termite_bringup"
 python -m pytest ros2_ws\src\termite_bringup\test -q
 ```
 
-覆盖 `teleop_core`（死区/限速/死手键）与 `radar_iq`（4 天线 magic、167 列 CSV、组帧）。
+覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）
+和 `rrc_protocol`（帧格式、CRC-8/MAXIM、电机/舵机命令、上报解析）。
 CI：`.github/workflows/python-tests.yml`，每次 push 自动跑。
 
 固件静态分析（需要 cppcheck）：
