@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""在 PC 上编译并运行 gamepad_ctrl 的主机测试。
+"""在 PC 上编译并运行固件逻辑的主机测试。
 
-源码不依赖本地固件目录：直接从 firmware/patches/0003-*.patch 里提取
-gamepad_ctrl.c / gamepad_ctrl.h，再用主机 gcc 编译。
+源码不依赖本地固件目录：直接从 firmware/patches/0003-*.patch 里提取：
+  - Hiwonder/System/gamepad_ctrl.c / .h
+  - Hiwonder/USB_HOST/xinput_parse.c / .h
 
 用法：
     python firmware/tests/host/run_host_test.py
-    python firmware/tests/host/run_host_test.py --keep
+    python firmware/tests/host/run_host_test.py --suite gamepad
+    python firmware/tests/host/run_host_test.py --suite xinput --keep
     CC=gcc python firmware/tests/host/run_host_test.py
 """
 from __future__ import annotations
@@ -27,9 +29,11 @@ PATCH = ROOT / "firmware" / "patches" / "0003-xinput-and-gamepad-chassis.patch"
 WANTED = (
     "Hiwonder/System/gamepad_ctrl.c",
     "Hiwonder/System/gamepad_ctrl.h",
+    "Hiwonder/USB_HOST/xinput_parse.c",
+    "Hiwonder/USB_HOST/xinput_parse.h",
 )
 
-CASES = (
+GAMEPAD_CASES = (
     "no_frames",
     "forward",
     "backward",
@@ -105,14 +109,65 @@ def find_cc() -> str:
     raise SystemExit("找不到 gcc：请安装 gcc 或设置环境变量 CC")
 
 
+def build(cc: str, work: Path, name: str, test_file: Path,
+          sources: list[Path], includes: list[Path], env: dict[str, str]) -> Path | None:
+    exe = work / (f"{name}.exe" if os.name == "nt" else name)
+    cmd = [cc, "-std=c11", "-Wall", "-Wextra", "-O1", "-g"]
+    for include in includes:
+        cmd.extend(["-I", str(include)])
+    cmd.extend(["-o", str(exe), str(test_file)])
+    cmd.extend(str(source) for source in sources)
+
+    print(f"\n[{name}] compile:", " ".join(cmd))
+    result = subprocess.run(cmd, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace", env=env)
+    if result.stdout.strip():
+        print(result.stdout.strip())
+    if result.stderr.strip():
+        print(result.stderr.strip())
+    if result.returncode != 0:
+        return None
+    return exe
+
+
+def run_gamepad(exe: Path) -> list[str]:
+    failed: list[str] = []
+    for case in GAMEPAD_CASES:
+        result = subprocess.run(
+            [str(exe), case], capture_output=True, text=True,
+            encoding="utf-8", errors="replace",
+        )
+        print((result.stdout or "").strip() or f"FAIL: {case} (no output)")
+        if result.returncode != 0:
+            failed.append(case)
+            if result.stderr.strip():
+                print(result.stderr.strip())
+    return failed
+
+
+def run_xinput(exe: Path) -> list[str]:
+    result = subprocess.run(
+        [str(exe)], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((result.stdout or "").strip() or "FAIL: xinput (no output)")
+    if result.returncode != 0:
+        if result.stderr.strip():
+            print(result.stderr.strip())
+        return ["xinput_parse"]
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--suite", choices=("all", "gamepad", "xinput"), default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--list", action="store_true", help="列出用例")
     args = parser.parse_args()
 
     if args.list:
-        print("\n".join(CASES))
+        print("gamepad:", ", ".join(GAMEPAD_CASES))
+        print("xinput: xinput_parse (9 groups)")
         return 0
 
     if not PATCH.is_file():
@@ -122,67 +177,53 @@ def main() -> int:
     if os.name == "nt":
         base = Path(r"C:\Windows\Temp\opencode")
         base.mkdir(parents=True, exist_ok=True)
-        work = Path(tempfile.mkdtemp(prefix="gamepad_host_", dir=str(base)))
+        work = Path(tempfile.mkdtemp(prefix="firmware_host_", dir=str(base)))
     else:
-        work = Path(tempfile.mkdtemp(prefix="gamepad_host_"))
+        work = Path(tempfile.mkdtemp(prefix="firmware_host_"))
 
     try:
         extract_from_patch(PATCH, work)
-
         cc = find_cc()
-        exe = work / ("test_gamepad_ctrl.exe" if os.name == "nt" else "test_gamepad_ctrl")
-        cmd = [
-            cc,
-            "-std=c11",
-            "-Wall",
-            "-Wextra",
-            "-O1",
-            "-g",
-            "-I",
-            str(HERE / "stubs"),
-            "-I",
-            str(work / "Hiwonder" / "System"),
-            "-o",
-            str(exe),
-            str(HERE / "test_gamepad_ctrl.c"),
-            str(work / "Hiwonder" / "System" / "gamepad_ctrl.c"),
-        ]
-        print("compile:", " ".join(cmd))
+
         env = os.environ.copy()
         if os.name == "nt":
             # gcc 的临时 .o 不能落在带中文的 %TEMP% 下
             tmp = r"C:\Windows\Temp\opencode"
             env.update(TMPDIR=tmp, TMP=tmp, TEMP=tmp)
-        build = subprocess.run(cmd, capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", env=env)
-        if build.returncode != 0:
-            print(build.stdout)
-            print(build.stderr)
-            return 1
-        if build.stderr.strip():
-            print(build.stderr)
 
         failed: list[str] = []
-        for case in CASES:
-            result = subprocess.run(
-                [str(exe), case],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+
+        if args.suite in ("all", "gamepad"):
+            exe = build(
+                cc, work, "test_gamepad_ctrl",
+                HERE / "test_gamepad_ctrl.c",
+                [work / "Hiwonder" / "System" / "gamepad_ctrl.c"],
+                [HERE / "stubs", work / "Hiwonder" / "System"],
+                env,
             )
-            output = (result.stdout or "").strip()
-            print(output or f"FAIL: {case} (no output)")
-            if result.returncode != 0:
-                failed.append(case)
-                if result.stderr.strip():
-                    print(result.stderr)
+            if exe is None:
+                failed.append("gamepad(compile)")
+            else:
+                failed.extend(run_gamepad(exe))
+
+        if args.suite in ("all", "xinput"):
+            exe = build(
+                cc, work, "test_xinput_parse",
+                HERE / "test_xinput_parse.c",
+                [work / "Hiwonder" / "USB_HOST" / "xinput_parse.c"],
+                [HERE / "stubs", work / "Hiwonder" / "USB_HOST"],
+                env,
+            )
+            if exe is None:
+                failed.append("xinput(compile)")
+            else:
+                failed.extend(run_xinput(exe))
 
         print()
         if failed:
-            print(f"{len(failed)} / {len(CASES)} 失败：{', '.join(failed)}")
+            print(f"失败：{', '.join(failed)}")
             return 1
-        print(f"all {len(CASES)} cases passed")
+        print("all host tests passed")
         return 0
     finally:
         if args.keep:

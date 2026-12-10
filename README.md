@@ -72,8 +72,8 @@ $env:CPPCHECK_PATH = "C:\tools\cppcheck\cppcheck.exe"   # 或加入 PATH
 python firmware/tests/host/run_host_test.py
 ```
 
-16 个用例覆盖方向映射、死区、死手键、1 秒交还、300ms 失联停车和速度限幅，
-CI 的 `firmware-host` job 会自动跑。
+B1 报文解析 9 组 + B2 仲裁 16 项，覆盖按键/十字键/轴映射、方向、死区、死手键、
+1 秒交还、300ms 失联停车和速度限幅；CI 的 `firmware-host` job 会自动跑。
 
 ## 硬件栈
 

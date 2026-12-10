@@ -491,10 +491,10 @@ index 12a04e3..89615fc 100644
          case 0: {
 diff --git a/Hiwonder/USB_HOST/usbh_xinput.c b/Hiwonder/USB_HOST/usbh_xinput.c
 new file mode 100644
-index 0000000..7048123
+index 0000000..1cebca0
 --- /dev/null
 +++ b/Hiwonder/USB_HOST/usbh_xinput.c
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,215 @@
 +/**
 + * @file usbh_xinput.c
 + * @brief XInput 手柄接收器（class 0xFF / subclass 0x5D / protocol 0x01）
@@ -515,8 +515,8 @@ index 0000000..7048123
 +#include "usbh_xinput.h"
 +#include "global.h"
 +#include "packet.h"
-+#include "packet_reports.h"
 +#include "gamepad_ctrl.h"
++#include "xinput_parse.h"
 +
 +#include <string.h>
 +
@@ -568,47 +568,13 @@ index 0000000..7048123
 +/* ---------------------------------------------------------------- 报文解析 */
 +static void XINPUT_Report(const uint8_t *b)
 +{
-+    uint16_t button_bits = 0;
-+    uint8_t  hat = 0;
-+    uint8_t  b1 = b[2];
-+    uint8_t  b2 = b[3];
++    PacketReportGamepadTypeDef rep;
 +
-+    if (b1 & 0x10U) button_bits |= 0x0008U;   /* Start  -> start */
-+    if (b1 & 0x20U) button_bits |= 0x0004U;   /* Back   -> select */
-+    if (b1 & 0x40U) button_bits |= 0x0020U;   /* L3 */
-+    if (b1 & 0x80U) button_bits |= 0x0040U;   /* R3 */
-+    if (b2 & 0x01U) button_bits |= 0x4000U;   /* LB -> L1 */
-+    if (b2 & 0x02U) button_bits |= 0x8000U;   /* RB -> R1 */
-+    if (b2 & 0x10U) button_bits |= 0x0100U;   /* A -> Cross */
-+    if (b2 & 0x20U) button_bits |= 0x0200U;   /* B -> Circle */
-+    if (b2 & 0x40U) button_bits |= 0x0800U;   /* X -> Square */
-+    if (b2 & 0x80U) button_bits |= 0x1000U;   /* Y -> Triangle */
-+    if (b[4] > 128U) button_bits |= 0x0001U;  /* LT -> L2 */
-+    if (b[5] > 128U) button_bits |= 0x0002U;  /* RT -> R2 */
++    xinput_parse_report(b, &rep);
 +
-+    /* 十字键：SDK 约定 9=hat_x+ 13=hat_x- 15=hat_y+ 11=hat_y- */
-+    if (b1 & 0x08U)      hat = 9;
-+    else if (b1 & 0x04U) hat = 13;
-+    else if (b1 & 0x01U) hat = 15;
-+    else if (b1 & 0x02U) hat = 11;
-+    else                 hat = 0;
-+
-+    {
-+        int16_t lx = (int16_t)((uint16_t)b[6]  | ((uint16_t)b[7]  << 8));
-+        int16_t ly = (int16_t)((uint16_t)b[8]  | ((uint16_t)b[9]  << 8));
-+        int16_t rx = (int16_t)((uint16_t)b[10] | ((uint16_t)b[11] << 8));
-+        int16_t ry = (int16_t)((uint16_t)b[12] | ((uint16_t)b[13] << 8));
-+
-+        PacketReportGamepadTypeDef rep;
-+        rep.buttons = button_bits;    rep.hat = hat;
-+        rep.lx = (int8_t)(lx >> 8);
-+        rep.ly = (int8_t)(ly >> 8);   /* XInput Y 向上为正，与幻尔约定一致 */
-+        rep.rx = (int8_t)(rx >> 8);
-+        rep.ry = (int8_t)(ry >> 8);
-+        xinput_dbg_reports++;
-+        packet_transmit(&packet_controller, PACKET_FUNC_GAMEPAD, &rep, sizeof(rep));
-+        gamepad_ctrl_feed(rep.lx, rep.ly, rep.rx, rep.ry, rep.buttons);
-+    }
++    xinput_dbg_reports++;
++    packet_transmit(&packet_controller, PACKET_FUNC_GAMEPAD, &rep, sizeof(rep));
++    gamepad_ctrl_feed(rep.lx, rep.ly, rep.rx, rep.ry, rep.buttons);
 +}
 +
 +/* ---------------------------------------------------------------- 类接口 */
@@ -762,11 +728,101 @@ index 0000000..4d5fcb5
 +extern USBH_ClassTypeDef XINPUT_CLASS;
 +
 +#endif
+diff --git a/Hiwonder/USB_HOST/xinput_parse.c b/Hiwonder/USB_HOST/xinput_parse.c
+new file mode 100644
+index 0000000..e38b92d
+--- /dev/null
++++ b/Hiwonder/USB_HOST/xinput_parse.c
+@@ -0,0 +1,47 @@
++/**
++ * @file xinput_parse.c
++ * @brief XInput 报文解析（纯函数，无 USB / RTOS 依赖）。
++ */
++#include "xinput_parse.h"
++
++void xinput_parse_report(const uint8_t *b, PacketReportGamepadTypeDef *rep)
++{
++    uint16_t button_bits = 0;
++    uint8_t  hat = 0;
++    uint8_t  b1 = b[2];
++    uint8_t  b2 = b[3];
++
++    if (b1 & 0x10U) button_bits |= 0x0008U;   /* Start  -> start */
++    if (b1 & 0x20U) button_bits |= 0x0004U;   /* Back   -> select */
++    if (b1 & 0x40U) button_bits |= 0x0020U;   /* L3 */
++    if (b1 & 0x80U) button_bits |= 0x0040U;   /* R3 */
++    if (b2 & 0x01U) button_bits |= 0x4000U;   /* LB -> L1 */
++    if (b2 & 0x02U) button_bits |= 0x8000U;   /* RB -> R1 */
++    if (b2 & 0x10U) button_bits |= 0x0100U;   /* A -> Cross */
++    if (b2 & 0x20U) button_bits |= 0x0200U;   /* B -> Circle */
++    if (b2 & 0x40U) button_bits |= 0x0800U;   /* X -> Square */
++    if (b2 & 0x80U) button_bits |= 0x1000U;   /* Y -> Triangle */
++    if (b[4] > 128U) button_bits |= 0x0001U;  /* LT -> L2 */
++    if (b[5] > 128U) button_bits |= 0x0002U;  /* RT -> R2 */
++
++    /* 十字键：SDK 约定 9=hat_x+ 13=hat_x- 15=hat_y+ 11=hat_y- */
++    if (b1 & 0x08U)      hat = 9;
++    else if (b1 & 0x04U) hat = 13;
++    else if (b1 & 0x01U) hat = 15;
++    else if (b1 & 0x02U) hat = 11;
++    else                 hat = 0;
++
++    {
++        int16_t lx = (int16_t)((uint16_t)b[6]  | ((uint16_t)b[7]  << 8));
++        int16_t ly = (int16_t)((uint16_t)b[8]  | ((uint16_t)b[9]  << 8));
++        int16_t rx = (int16_t)((uint16_t)b[10] | ((uint16_t)b[11] << 8));
++        int16_t ry = (int16_t)((uint16_t)b[12] | ((uint16_t)b[13] << 8));
++
++        rep->buttons = button_bits;
++        rep->hat = hat;
++        rep->lx = (int8_t)(lx >> 8);
++        rep->ly = (int8_t)(ly >> 8);   /* XInput Y 向上为正，与幻尔约定一致 */
++        rep->rx = (int8_t)(rx >> 8);
++        rep->ry = (int8_t)(ry >> 8);
++    }
++}
+diff --git a/Hiwonder/USB_HOST/xinput_parse.h b/Hiwonder/USB_HOST/xinput_parse.h
+new file mode 100644
+index 0000000..127d819
+--- /dev/null
++++ b/Hiwonder/USB_HOST/xinput_parse.h
+@@ -0,0 +1,31 @@
++/**
++ * @file xinput_parse.h
++ * @brief XInput 20 字节报文 → 固件统一 Gamepad 上报结构的纯解析函数。
++ *
++ * 不依赖 USB Host / FreeRTOS / 串口，方便在 PC 上做主机测试。
++ */
++#ifndef __XINPUT_PARSE_H_
++#define __XINPUT_PARSE_H_
++
++#include <stdint.h>
++
++#include "packet_reports.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/**
++ * @brief 解析 XInput 报文。
++ * @param b   至少 14 字节的报文（实际传入 20 字节）
++ * @param rep 输出：固件统一的手柄上报结构
++ *
++ * 调用方负责校验报文长度和 b[1] == 0x14。
++ */
++void xinput_parse_report(const uint8_t *b, PacketReportGamepadTypeDef *rep);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* __XINPUT_PARSE_H_ */
 diff --git a/MDK-ARM/RosRobotControllerM4.uvprojx b/MDK-ARM/RosRobotControllerM4.uvprojx
-index a0ba109..d330a09 100644
+index a0ba109..4ee8a48 100644
 --- a/MDK-ARM/RosRobotControllerM4.uvprojx
 +++ b/MDK-ARM/RosRobotControllerM4.uvprojx
-@@ -2362,6 +2362,16 @@
+@@ -2362,6 +2362,26 @@
                <FileType>5</FileType>
                <FilePath>..\Hiwonder\USB_HOST\usbh_hiwonder_hid.h</FilePath>
              </File>
@@ -776,6 +832,16 @@ index a0ba109..d330a09 100644
 +              <FilePath>..\Hiwonder\USB_HOST\usbh_xinput.c</FilePath>
 +            </File>
 +            <File>
++              <FileName>xinput_parse.c</FileName>
++              <FileType>1</FileType>
++              <FilePath>..\Hiwonder\USB_HOST\xinput_parse.c</FilePath>
++            </File>
++            <File>
++              <FileName>xinput_parse.h</FileName>
++              <FileType>5</FileType>
++              <FilePath>..\Hiwonder\USB_HOST\xinput_parse.h</FilePath>
++            </File>
++            <File>
 +              <FileName>usbh_xinput.h</FileName>
 +              <FileType>5</FileType>
 +              <FilePath>..\Hiwonder\USB_HOST\usbh_xinput.h</FilePath>
@@ -783,7 +849,7 @@ index a0ba109..d330a09 100644
            </Files>
          </Group>
          <Group>
-@@ -2692,6 +2702,16 @@
+@@ -2692,6 +2712,16 @@
                <FileType>1</FileType>
                <FilePath>..\Hiwonder\System\gampad_handle.c</FilePath>
              </File>

@@ -96,6 +96,17 @@ pyocd cmd -t stm32f407vetx --elf <axf> \
 | `xinput_dbg_urb` | 最近 URB 状态（0 IDLE / 1 DONE / 2 NOTREADY / 3 ERROR / 4 STALL） |
 | `tx_fail_count` | UART DMA 发送失败次数 |
 
+## 主机测试（2026-12-10）
+
+报文解析已拆成纯函数 `xinput_parse.c`，在 PC 上做了 9 组断言：
+
+- A/B/X/Y、LB/RB、Start/Back/L3/R3、LT/RT 阈值；
+- 十字键 9/13/15/11/0；
+- int16 轴 → int8（含 +127、-128、-1 边界）；
+- 多按键组合。
+
+运行：`python firmware/tests/host/run_host_test.py --suite xinput`（CI 也会跑）。
+
 ## B2 手柄直控底盘
 
 已单独实现（代码完成、编译通过，未上车），见 `docs/固件补丁B2-手柄直控底盘.md`。
