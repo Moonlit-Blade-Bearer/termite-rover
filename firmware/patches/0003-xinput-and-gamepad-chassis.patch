@@ -1,5 +1,18 @@
+diff --git a/Core/Inc/FreeRTOSConfig.h b/Core/Inc/FreeRTOSConfig.h
+index 2268851..074efbf 100644
+--- a/Core/Inc/FreeRTOSConfig.h
++++ b/Core/Inc/FreeRTOSConfig.h
+@@ -64,6 +64,8 @@
+ #define configSUPPORT_DYNAMIC_ALLOCATION         1
+ #define configUSE_IDLE_HOOK                      1
+ #define configUSE_TICK_HOOK                      1
++#define configCHECK_FOR_STACK_OVERFLOW           2
++#define configUSE_MALLOC_FAILED_HOOK             1
+ #define configCPU_CLOCK_HZ                       ( SystemCoreClock )
+ #define configTICK_RATE_HZ                       ((TickType_t)1000)
+ #define configMAX_PRIORITIES                     ( 56 )
 diff --git a/Core/Src/freertos.c b/Core/Src/freertos.c
-index 0b629c2..8f8167b 100644
+index 0b629c2..f3ef02f 100644
 --- a/Core/Src/freertos.c
 +++ b/Core/Src/freertos.c
 @@ -27,6 +27,8 @@
@@ -20,7 +33,34 @@ index 0b629c2..8f8167b 100644
    .priority = (osPriority_t) osPriorityBelowNormal,
  };
  /* Definitions for imu_task */
-@@ -399,13 +401,20 @@ void MX_FREERTOS_Init(void) {
+@@ -276,6 +278,26 @@ void vApplicationTickHook( void )
+ }
+ /* USER CODE END 3 */
+ 
++/* USER CODE BEGIN 4 */
++/*
++ * 致命错误兜底：栈溢出 / FreeRTOS 堆耗尽时直接复位。
++ * 复位后 motors_init() 会把 PWM 重新置零；比让异常任务继续跑更安全。
++ * 注意：这两个钩子只在 configCHECK_FOR_STACK_OVERFLOW /
++ * configUSE_MALLOC_FAILED_HOOK 打开时才会被链接。
++ */
++void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)
++{
++    (void)xTask;
++    (void)pcTaskName;
++    NVIC_SystemReset();
++}
++
++void vApplicationMallocFailedHook(void)
++{
++    NVIC_SystemReset();
++}
++/* USER CODE END 4 */
++
+ /**
+   * @brief  FreeRTOS initialization
+   * @param  None
+@@ -399,13 +421,20 @@ void MX_FREERTOS_Init(void) {
    * @retval None
    */
  /* USER CODE END Header_StartDefaultTask */
@@ -558,7 +598,7 @@ index 0000000..3f8609e
 +
 +#endif /* __HOST_WATCHDOG_H_ */
 diff --git a/Hiwonder/System/packet_handle.c b/Hiwonder/System/packet_handle.c
-index 12a04e3..f48d708 100644
+index 12a04e3..3421def 100644
 --- a/Hiwonder/System/packet_handle.c
 +++ b/Hiwonder/System/packet_handle.c
 @@ -4,6 +4,7 @@
@@ -578,9 +618,9 @@ index 12a04e3..f48d708 100644
 +#define FRAME_HAS(frame, bytes)   ((frame)->data_length >= (bytes))
 +#define ARRAY_LEN(array)          (sizeof(array) / sizeof((array)[0]))
 +
-+#define MOTOR_COUNT               ARRAY_LEN(motors)
-+#define PWM_SERVO_COUNT           ARRAY_LEN(pwm_servos)
-+#define LED_COUNT                 ARRAY_LEN(leds)
++#define MOTOR_COUNT               ((int)ARRAY_LEN(motors))
++#define PWM_SERVO_COUNT           ((int)ARRAY_LEN(pwm_servos))
++#define LED_COUNT                 ((int)ARRAY_LEN(leds))
 +
  /**
  * @brief 串口命令回调处理

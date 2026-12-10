@@ -44,6 +44,7 @@
 - [x] T3.0c 固件 B2：手柄直控底盘 + ROS 仲裁（2026-12-09，**代码完成、未上车**）——新增 `gamepad_ctrl.c/.h`，HID/XInput 双路径共用；仲裁规则「摇杆有动作接管、松开 1 秒交还 ROS、300ms 失联停车」，手柄接管时补丁A 看门狗跳过；死手键 LB=0x4000（幻尔 L1 / 飞智 LB 均实测）。编译 0 Error / 0 Warning。**2026-12-10 主机仿真 16 项全部通过**（`firmware/tests/host/`，CI 自动跑）。上路后需核对后退转向符号。文档 `docs/固件补丁B2-手柄直控底盘.md`。
 - [x] T3.0d 固件协议入口加固（2026-12-10）——`packet_handle.c` 增加 `data_length`、`motor_id`、`servo_id`、`servo_num` 边界检查，修复畸形帧越界读写风险。Keil 0 Error / 0 Warning（Code 117,752 B），cppcheck 无新增问题，`0003` 补丁 14 文件复验一致。文档 `docs/固件协议入口加固.md`。
 - [x] T3.0e 固件工程化（2026-12-11）——失联看门狗抽成纯函数并加 8 项主机测试；电机速度改走 `encoder_motor_set_speed()` 限幅；新增 `scripts/build_firmware.ps1`（全量/增量构建 + manifest/SHA256）；整理 `docs/RRC-M4串口协议.md`。Code 117,824 B，补丁 16 文件复验一致。
+- [x] T3.0f 固件完整性收尾（2026-12-11）——可复现构建验证（干净源码+补丁重建 hex 一致，修复 `apply_patches.ps1` 在仓库内静默跳过补丁的 bug）；FreeRTOS 栈溢出/堆耗尽钩子；Keil map 内存分析（`scripts/analyze_keil_map.py`）；`packet_handle` 边界回归 18 项。Code 117,984 B，补丁 17 文件复验一致。
 - [x] T3.1 A1 驱动 → /scan 稳定输出（2026-11-25）：`rplidar_ros`(ros2 分支) 编译通过，`/dev/serial/by-id/...CP2102...` 稳定口，health OK、固件 1.27，Standard/Express 均 **≈6.7Hz**（A1 在 2kHz 采样下硬件上限，**未达原定 ≥8Hz 指标**，但足以建图；若必须 ≥8Hz 需换雷达或降采样角度数）。
 - [x] T3.2 slam_toolbox online_async + mapping.launch.py（2026-11-25）：源码编译成功（humble 分支，裁掉 RViz 插件依赖；补 `interactive_markers`；修 TBB CMake、rclcpp client.hpp GCC7 转换构造、头文件双层目录）。`/map` 已发布（83×69 栅格），TF 树 `map→odom→base_footprint→base_link→{imu_link,laser}` 完整。启动入口：`ros2 launch termite_bringup mapping.launch.py`。
 - [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）

@@ -4,12 +4,14 @@
 
 - **B1 报文解析**：20 字节 XInput 报文 → 固件统一 Gamepad 结构；
 - **B2 仲裁/底盘控制**：方向、死区、死手键、交接、失联、速度；
-- **补丁 A 看门狗**：上位机失联 500ms 停电机，以及与 B2 手柄接管的交互。
+- **补丁 A 看门狗**：上位机失联 500ms 停电机，以及与 B2 手柄接管的交互；
+- **协议入口边界**：畸形帧不能越界读写 `motors[]` / `pwm_servos[]`。
 
 源码不复制进仓库：测试运行时从
 `firmware/patches/0003-xinput-and-gamepad-chassis.patch` 里提取
-`gamepad_ctrl.c/.h`、`xinput_parse.c/.h`、`host_watchdog.c/.h`，
-测的就是补丁里的真实代码。
+`gamepad_ctrl.c/.h`、`xinput_parse.c/.h`、`host_watchdog.c/.h`；
+`packet_handle.c` 是修改过的厂商文件，用 `fixtures/packet_handle.c`，
+本地存在固件源码时会先校验两者一致。
 
 ## 运行
 
@@ -18,6 +20,7 @@ python firmware/tests/host/run_host_test.py                 # 全部
 python firmware/tests/host/run_host_test.py --suite gamepad
 python firmware/tests/host/run_host_test.py --suite xinput
 python firmware/tests/host/run_host_test.py --suite watchdog
+python firmware/tests/host/run_host_test.py --suite packet
 ```
 
 Windows 下如果 `gcc` 不在 PATH，会自动尝试 `D:\MSYS2\ucrt64\bin\gcc.exe`；
@@ -71,6 +74,18 @@ python firmware/tests/host/run_host_test.py
 | `override_keeps_locked` | 接管前已锁定 → 接管期间保持，不重复清零 |
 | `tick_wraparound` | 32 位 tick 回绕时差值仍正确 |
 
+## 协议入口边界（18 项）
+
+| 用例组 | 验证点 |
+| --- | --- |
+| 电机单控 | `motor_id=200` 丢弃；合法 ID 才会调 `encoder_motor_set_speed()` |
+| 电机多控 | `motor_num>4`、`motor_num` 与 `data_length` 不符时丢弃 |
+| PWM 舵机 | `servo_id=0`、`servo_num` 超长时丢弃 |
+| 总线舵机 | `servo_num` 超长时丢弃；合法多舵机帧正常下发 |
+| LED / 蜂鸣器 | 短帧不读结构体、不调用回调 |
+| 空帧 | 电机/PWM/总线舵机 0 长度帧不崩溃 |
+| 仲裁 | 手柄接管时电机帧被丢弃 |
+
 ## 原理
 
 - `stubs/global.h`：只提供 `ChassisTypeDef` 和 `chassis` 指针；
@@ -82,5 +97,5 @@ python firmware/tests/host/run_host_test.py
 
 ## CI
 
-`.github/workflows/python-tests.yml` 的 `firmware-host` job 会在 Ubuntu 上跑三套测试，
+`.github/workflows/python-tests.yml` 的 `firmware-host` job 会在 Ubuntu 上跑四套测试，
 不需要固件源码或任何硬件。

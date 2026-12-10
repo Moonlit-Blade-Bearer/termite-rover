@@ -32,6 +32,9 @@
 | [docs/固件静态分析.md](docs/固件静态分析.md) | cppcheck 2.22 对 B1/B2 文件的静态分析与修复记录 |
 | [docs/固件协议入口加固.md](docs/固件协议入口加固.md) | 串口协议入口的 `data_length` / ID 边界检查与越界风险修复 |
 | [docs/RRC-M4串口协议.md](docs/RRC-M4串口协议.md) | 帧格式、CRC-8/MAXIM、功能号、电机/舵机/IMU/手柄报文布局 |
+| [docs/FreeRTOS安全配置.md](docs/FreeRTOS安全配置.md) | 栈溢出/堆耗尽钩子与复位策略 |
+| [docs/固件内存与栈分析.md](docs/固件内存与栈分析.md) | Keil map 的 Flash/RAM/任务栈占用与余量 |
+| [docs/可复现构建.md](docs/可复现构建.md) | 厂商源码 + 补丁重建固件的验证方法与结果 |
 | [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
@@ -74,8 +77,8 @@ $env:CPPCHECK_PATH = "C:\tools\cppcheck\cppcheck.exe"   # 或加入 PATH
 python firmware/tests/host/run_host_test.py
 ```
 
-B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项，覆盖按键/十字键/轴映射、方向、
-死区、死手键、1 秒交还、300ms 失联、500ms 看门狗和速度限幅；
+B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项，覆盖按键/十字键/轴映射、方向、
+死区、死手键、1 秒交还、300ms 失联、500ms 看门狗、速度限幅与畸形帧越界防护；
 CI 的 `firmware-host` job 会自动跑。
 
 固件构建/发布（Keil UV4，输出 hex/axf/map + manifest）：

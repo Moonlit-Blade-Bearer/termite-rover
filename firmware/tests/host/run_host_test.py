@@ -25,6 +25,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PATCH = ROOT / "firmware" / "patches" / "0003-xinput-and-gamepad-chassis.patch"
+PACKET_FIXTURE = HERE / "fixtures" / "packet_handle.c"
+PACKET_LOCAL = ROOT / "firmware" / "rrc-m4-src" / "Hiwonder" / "System" / "packet_handle.c"
 
 WANTED = (
     "Hiwonder/System/gamepad_ctrl.c",
@@ -173,9 +175,22 @@ def run_watchdog(exe: Path) -> list[str]:
     return []
 
 
+def run_packet(exe: Path) -> list[str]:
+    result = subprocess.run(
+        [str(exe)], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((result.stdout or "").strip() or "FAIL: packet (no output)")
+    if result.returncode != 0:
+        if result.stderr.strip():
+            print(result.stderr.strip())
+        return ["packet_handle"]
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog"),
+    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet"),
                         default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--list", action="store_true", help="列出用例")
@@ -185,6 +200,7 @@ def main() -> int:
         print("gamepad:", ", ".join(GAMEPAD_CASES))
         print("xinput: xinput_parse (9 groups)")
         print("watchdog: host_watchdog (8 cases)")
+        print("packet: packet_handle bounds (18 cases)")
         return 0
 
     if not PATCH.is_file():
@@ -248,6 +264,38 @@ def main() -> int:
                 failed.append("watchdog(compile)")
             else:
                 failed.extend(run_watchdog(exe))
+
+        if args.suite in ("all", "packet"):
+            source = PACKET_FIXTURE
+            if PACKET_LOCAL.is_file():
+                if PACKET_LOCAL.read_bytes() != PACKET_FIXTURE.read_bytes():
+                    print("\n[packet] fixture 与本地 packet_handle.c 不一致")
+                    print(f"  本地: {PACKET_LOCAL}")
+                    print(f"  基准: {PACKET_FIXTURE}")
+                    print("  请把本地文件复制到 fixtures/ 后重跑")
+                    failed.append("packet(fixture-out-of-date)")
+                    source = None
+                else:
+                    source = PACKET_LOCAL
+            if source is None:
+                pass
+            elif not source.is_file():
+                print(f"\n[packet] 缺少 {source}，跳过")
+            else:
+                # 复制到工作目录，避免编译器优先找到源文件同目录的真实 global.h
+                packet_src = work / "packet_handle.c"
+                shutil.copyfile(source, packet_src)
+                exe = build(
+                    cc, work, "test_packet_handle",
+                    HERE / "test_packet_handle.c",
+                    [packet_src],
+                    [HERE / "stubs" / "packet"],
+                    env,
+                )
+                if exe is None:
+                    failed.append("packet(compile)")
+                else:
+                    failed.extend(run_packet(exe))
 
         print()
         if failed:
