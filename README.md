@@ -76,7 +76,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 `joy_input_core`（js_event 解析）、`fusion_core`（age/P95）、
 `can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）和
 `can_node`（心跳、命令/应答、参数、离线监控）。
-当前 112 项，纯逻辑模块覆盖率约 95%；CI 跑 Python 3.9/3.10 矩阵 + coverage。
+当前 112 项，纯逻辑模块覆盖率约 95%；CI 跑 Python 3.10/3.12 矩阵 + coverage（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 
