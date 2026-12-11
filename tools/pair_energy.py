@@ -17,7 +17,7 @@ try:
 except Exception:
     HAVE_PD = False
 
-ROOT = r"E:\白蚁数据集"
+ROOT = r"E:\白蚁\白蚁数据集"
 GROUPS = ["有白蚁", "无白蚁"]
 
 # ---------- 建立 session 索引 ----------

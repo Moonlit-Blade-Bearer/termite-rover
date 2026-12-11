@@ -4,7 +4,7 @@
 import json, os, re, sys, io, collections
 
 sys.stdout = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "audit_out.txt"), "w", encoding="utf-8")
-ROOT = r"E:\白蚁数据集"
+ROOT = r"E:\白蚁\白蚁数据集"
 GROUPS = ["有白蚁", "无白蚁"]
 
 sessions = []

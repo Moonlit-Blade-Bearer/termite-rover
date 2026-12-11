@@ -7,9 +7,9 @@ sys.stdout = OUT
 
 import numpy as np
 
-npz_path = r"E:\白蚁数据集\模型\test_windows_full.npz"
-ckpt_path = r"E:\白蚁数据集\模型\best_full.pth"
-code_dir = r"E:\白蚁数据集\代码"
+npz_path = r"E:\白蚁\白蚁数据集\模型\test_windows_full.npz"
+ckpt_path = r"E:\白蚁\白蚁数据集\模型\best_full.pth"
+code_dir = r"E:\白蚁\白蚁数据集\代码"
 
 d = np.load(npz_path, allow_pickle=True)
 X, Y = d["x"], d["y"].astype(np.float64)

@@ -4,7 +4,7 @@
 
 ![架构图](docs/架构图.png)
 
-## 当前状态（2026-12-11）
+## 当前状态（2026-12-12）
 
 | 线 | 状态 |
 | --- | --- |
@@ -43,7 +43,7 @@
 | [docs/上车测试计划.md](docs/上车测试计划.md) | 烧录、B2 架空、static_tf、低速、建图、失联、回滚的现场清单 |
 | [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md) | v0.9.0-firmware 基线、hex 哈希与已知限制 |
 | [docs/CAN厂商资料与例程分析.md](docs/CAN厂商资料与例程分析.md) | V1.2 原理图 CAN 电路、H1 引脚、VP230/120R、例程缺口与接线 |
-| [docs/CAN协议.md](docs/CAN协议.md) | CAN 协议草案 v0.1：500 kbps、11 位 ID、心跳/命令/传感器/事件 |
+| [docs/CAN协议.md](docs/CAN协议.md) | CAN 协议 v1.0（冻结）：500 kbps、11 位 ID、心跳/命令/传感器/事件 |
 | [docs/CAN接线与上电checklist.md](docs/CAN接线与上电checklist.md) | H1 引脚、120R 测量、USB-CAN 起 `can0`、故障对策 |
 | [can/termite.dbc](can/termite.dbc) | CAN DBC：9 条报文，与 `can_protocol.py` 逐字节一致 |
 | [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
@@ -143,5 +143,5 @@ SHA256、commit 和 patch 哈希。
 
 ## 约定
 
-- **44 GB 原始数据集存于 `E:\白蚁数据集`**，不进 git；仓库只放脚本、文档与小型分析产物。
+- **44 GB 原始数据集存于 `E:\白蚁\白蚁数据集`**，不进 git；仓库只放脚本、文档与小型分析产物。
 - 所有工程改动**实时 git push**；任何人不需要也不会收到账号凭据。

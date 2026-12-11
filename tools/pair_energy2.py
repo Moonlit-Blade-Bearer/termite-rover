@@ -8,7 +8,7 @@ import numpy as np
 OUT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pair2_out.txt"), "w", encoding="utf-8")
 sys.stdout = OUT
 
-ROOT = r"E:\白蚁数据集"
+ROOT = r"E:\白蚁\白蚁数据集"
 GROUPS = ["有白蚁", "无白蚁"]
 CHUNK_ROWS = 3000
 OFFSETS = [1, 24001]          # 跳过的数据行数（即取第 0 个与第 24000 个样本窗口）
