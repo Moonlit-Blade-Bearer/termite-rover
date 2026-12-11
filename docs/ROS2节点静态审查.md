@@ -39,10 +39,19 @@
 - 实际任务栈/堆水位（静态分析见 `docs/固件内存与栈分析.md`）；
 - 视觉/雷达时间戳在真实负载下的 age。
 
+## 纯逻辑补充（2026-12-12）
+
+`vision_receiver.py` 里的 CRC、`$D` 行解析、检测框归一化、ticks offset 已抽到
+`termite_bringup/vision_core.py`，节点只留串口线程和 ROS 发布：
+
+- `test_vision_core.py`：14 项测试（CRC 已知向量、含逗号 JSON、坏 CRC/JSON、w/h 回退、
+  非 list `d`、短检测项、offset 最小值/窗口/jitter、stale 判定）；
+- `vision_core` 覆盖率 100%；节点行为保持一致，额外把非 list 检测项改成跳过而不是抛异常。
+
 ## 验证
 
 - `python -m compileall`：通过；
-- `pytest`：58 项全过（`rrc_protocol`、`joy_input_core`、`fusion_core` 等）；
+- `pytest`：137 项全过（`rrc_protocol`、`joy_input_core`、`fusion_core`、`vision_core` 等）；
 - 未启动 ROS 节点。
 
 ## 建议的运行时检查（Jetson 回来后）

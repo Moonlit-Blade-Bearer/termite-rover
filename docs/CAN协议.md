@@ -447,7 +447,7 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 - `scripts/can_virtual_smoke.py`：用 `python-can` 的 virtual 总线跑 PING→ACK，不需要 USB-CAN；
 - `can/termite.dbc` + `scripts/can_dbc_check.py`：9 条报文，`cantools` 校验与 Python 逐字节一致；
 - `firmware/tests/host/can_codec/can_protocol.c/.h`：v1.0 可移植 C 实现，10 组 gcc 主机测试，已知字节与 Python 完全一致；
-- 全量 pytest 123 项通过，纯逻辑模块覆盖率约 96%。
+- 全量 pytest 137 项通过，纯逻辑模块覆盖率约 96%。
 
 ```bash
 python scripts/can_virtual_smoke.py

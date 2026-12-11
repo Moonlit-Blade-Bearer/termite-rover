@@ -13,10 +13,8 @@ K230 端帧格式（ASCII 行）：
 - CRC 校验失败只计数、不发布
 - 检测框坐标归一化到 0..1 再发布，方便下游与分辨率解耦
 """
-import json
 import threading
 import time
-from collections import deque
 
 import rclpy
 import serial
@@ -29,18 +27,15 @@ from vision_msgs.msg import (
     ObjectHypothesisWithPose,
 )
 
-
-def crc16(data):
-    """CRC-16/CCITT-FALSE，与 K230 端一致。"""
-    crc = 0xFFFF
-    for b in data:
-        crc ^= b << 8
-        for _ in range(8):
-            if crc & 0x8000:
-                crc = ((crc << 1) ^ 0x1021) & 0xFFFF
-            else:
-                crc = (crc << 1) & 0xFFFF
-    return crc
+from termite_bringup.vision_core import (
+    LINE_BAD_CRC,
+    LINE_BAD_JSON,
+    LINE_IGNORE,
+    OffsetEstimator,
+    is_stale,
+    parse_frame,
+    parse_line,
+)
 
 
 class VisionReceiver(Node):
@@ -71,7 +66,7 @@ class VisionReceiver(Node):
         self.last_rx = 0.0
         # K230 没有 RTC：用它自带的 ticks_ms 估计采集时刻。
         # offset = 主机接收时间 - K230 ticks；取滑动窗口最小值作为"零延迟"基准。
-        self.offsets = deque(maxlen=200)
+        self.offset_estimator = OffsetEstimator(maxlen=200)
 
         self.thread = threading.Thread(target=self._reader, daemon=True)
         self.thread.start()
@@ -125,56 +120,31 @@ class VisionReceiver(Node):
         if line.startswith(b'$ERR') or line.startswith(b'$STOP'):
             self.get_logger().warn(line.decode(errors='replace'))
             return
-        if not line.startswith(b'$D,'):
+        parsed = parse_line(line)
+        if parsed.status == LINE_IGNORE:
             return
-
-        # 注意：JSON 内部含逗号，必须从右侧切 CRC，再从左侧切 tag/seq
-        try:
-            body, crc_hex = line.rsplit(b',', 1)
-            _tag, _seq, payload = body.split(b',', 2)
-        except ValueError:
-            return
-        try:
-            expect = int(crc_hex, 16)
-        except ValueError:
+        if parsed.status == LINE_BAD_CRC:
             self.bad_crc += 1
             return
-        if crc16(payload) != expect:
-            self.bad_crc += 1
-            return
-        try:
-            data = json.loads(payload.decode())
-        except Exception:
+        if parsed.status == LINE_BAD_JSON:
             self.bad_json += 1
             return
 
+        data = parsed.data
         self.frames += 1
         self.last_rx = time.time()
 
         # 用 K230 的采集时间戳换算成主机时间（最小延迟估计）
+        frame = parse_frame(data)
         stamp_ns = None
-        t_ms = data.get('t')
-        if isinstance(t_ms, (int, float)):
+        if frame.tick_ms is not None:
             now_ns = int(time.time() * 1000000000)
-            # offsets 在 reader 线程写、timer 线程读；加锁避免 deque 迭代时被修改
             with self.lock:
-                self.offsets.append(now_ns - int(t_ms) * 1000000)
-                offset = min(self.offsets)
-            stamp_ns = int(t_ms) * 1000000 + offset
+                stamp_ns = self.offset_estimator.update(frame.tick_ms, now_ns)
 
-        self._publish(data, stamp_ns)
+        self._publish(frame, stamp_ns)
 
-    def _publish(self, data, stamp_ns=None):
-        w = float(data.get('w', 640))
-        h = float(data.get('h', 360))
-        if w <= 0:
-            w = 640.0
-        if h <= 0:
-            h = 360.0
-        dets = data.get('d') or []
-        if not isinstance(dets, list):
-            dets = []
-
+    def _publish(self, frame, stamp_ns=None):
         msg = Detection2DArray()
         if stamp_ns:
             msg.header.stamp.sec = int(stamp_ns // 1000000000)
@@ -184,27 +154,21 @@ class VisionReceiver(Node):
         msg.header.frame_id = self.frame_id
 
         with self.lock:
-            for item in dets:
-                if len(item) < 5:
-                    continue
-                name = str(item[0])
-                x, y, bw, bh = [float(v) for v in item[1:5]]
-                score = float(item[5]) if len(item) > 5 else 1.0
-
+            for item in frame.detections:
                 det = Detection2D()
                 det.header = msg.header
                 box = BoundingBox2D()
                 # vision_msgs 的 Pose2D 是 position(x,y) + theta
-                box.center.position.x = (x + bw / 2.0) / w
-                box.center.position.y = (y + bh / 2.0) / h
+                box.center.position.x = item.center_x
+                box.center.position.y = item.center_y
                 box.center.theta = 0.0
-                box.size_x = bw / w
-                box.size_y = bh / h
+                box.size_x = item.size_x
+                box.size_y = item.size_y
                 det.bbox = box
 
                 hyp = ObjectHypothesis()
-                hyp.class_id = name
-                hyp.score = score
+                hyp.class_id = item.class_id
+                hyp.score = item.score
                 oh = ObjectHypothesisWithPose()
                 oh.hypothesis = hyp
                 det.results.append(oh)
@@ -217,7 +181,7 @@ class VisionReceiver(Node):
     def _report(self):
         with self.lock:
             age = time.time() - self.last_rx if self.last_rx else -1
-            jitter = (max(self.offsets) - min(self.offsets)) / 1e6 if len(self.offsets) > 1 else 0.0
+            jitter = self.offset_estimator.jitter_ms()
             frames, dets = self.frames, self.dets
             bad_crc, bad_json = self.bad_crc, self.bad_json
         self.get_logger().info(
@@ -225,8 +189,9 @@ class VisionReceiver(Node):
                 frames, dets, bad_crc, bad_json, age, jitter))
 
     def _check_stale(self):
-        if self.last_rx and (time.time() - self.last_rx) > self.stale_sec:
-            self.get_logger().warn('K230 超过 %.1fs 无有效帧' % (time.time() - self.last_rx),
+        now = time.time()
+        if is_stale(self.last_rx, now, self.stale_sec):
+            self.get_logger().warn('K230 超过 %.1fs 无有效帧' % (now - self.last_rx),
                                    throttle_duration_sec=5.0)
 
     def destroy_node(self):
