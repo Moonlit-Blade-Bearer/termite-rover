@@ -51,3 +51,14 @@ jobs:
       # 从 0003 补丁里提取主机侧源码，用 gcc 编译；附带 20 万帧 fuzz 和 -fanalyzer
       - name: Host tests + analyzer (gamepad/xinput/watchdog/packet/can)
         run: python3 firmware/tests/host/run_host_test.py --analyze
+
+  firmware-sanitize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host tests with ASan/UBSan
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: python3 firmware/tests/host/run_host_test.py --sanitize

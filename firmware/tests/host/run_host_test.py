@@ -11,6 +11,7 @@ CAN 编解码直接用 firmware/tests/host/can_codec/ 的 v1.0 源码。
     python firmware/tests/host/run_host_test.py --suite xinput --keep
     python firmware/tests/host/run_host_test.py --suite can
     python firmware/tests/host/run_host_test.py --analyze
+    python firmware/tests/host/run_host_test.py --sanitize   # Linux/CI
     CC=gcc python firmware/tests/host/run_host_test.py
 """
 from __future__ import annotations
@@ -117,9 +118,18 @@ def find_cc() -> str:
 
 
 def build(cc: str, work: Path, name: str, test_file: Path,
-          sources: list[Path], includes: list[Path], env: dict[str, str]) -> Path | None:
+          sources: list[Path], includes: list[Path], env: dict[str, str],
+          sanitize: bool = False) -> Path | None:
     exe = work / (f"{name}.exe" if os.name == "nt" else name)
     cmd = [cc, "-std=c11", "-Wall", "-Wextra", "-O1", "-g", "-pipe"]
+    if sanitize:
+        # alignment 关掉：厂商 packet_handle.c 用 packed 结构体，UBSan alignment
+        # 在 x86 上会报一堆非真实问题；ASan + 其余 UB 仍然开启。
+        cmd.extend([
+            "-fsanitize=address,undefined",
+            "-fno-sanitize=alignment",
+            "-fno-omit-frame-pointer",
+        ])
     for include in includes:
         cmd.extend(["-I", str(include)])
     cmd.extend(["-o", str(exe), str(test_file)])
@@ -271,6 +281,8 @@ def main() -> int:
                         default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--analyze", action="store_true", help="用 gcc -fanalyzer 做静态分析")
+    parser.add_argument("--sanitize", action="store_true",
+                        help="用 -fsanitize=address,undefined 编译（Linux/CI）")
     parser.add_argument("--list", action="store_true", help="列出用例")
     args = parser.parse_args()
 
@@ -281,6 +293,7 @@ def main() -> int:
         print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
         print("can: can_protocol v1.0 (10 groups)")
         print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can")
+        print("sanitize: ASan/UBSan build (Linux/CI)")
         return 0
 
     if not PATCH.is_file():
@@ -314,7 +327,7 @@ def main() -> int:
                 HERE / "test_gamepad_ctrl.c",
                 [work / "Hiwonder" / "System" / "gamepad_ctrl.c"],
                 [HERE / "stubs", work / "Hiwonder" / "System"],
-                env,
+                env, sanitize=args.sanitize,
             )
             if exe is None:
                 failed.append("gamepad(compile)")
@@ -327,7 +340,7 @@ def main() -> int:
                 HERE / "test_xinput_parse.c",
                 [work / "Hiwonder" / "USB_HOST" / "xinput_parse.c"],
                 [HERE / "stubs", work / "Hiwonder" / "USB_HOST"],
-                env,
+                env, sanitize=args.sanitize,
             )
             if exe is None:
                 failed.append("xinput(compile)")
@@ -340,7 +353,7 @@ def main() -> int:
                 HERE / "test_host_watchdog.c",
                 [work / "Hiwonder" / "System" / "host_watchdog.c"],
                 [work / "Hiwonder" / "System"],
-                env,
+                env, sanitize=args.sanitize,
             )
             if exe is None:
                 failed.append("watchdog(compile)")
@@ -372,7 +385,7 @@ def main() -> int:
                     HERE / "test_packet_handle.c",
                     [packet_src],
                     [HERE / "stubs" / "packet"],
-                    env,
+                    env, sanitize=args.sanitize,
                 )
                 if exe is None:
                     failed.append("packet(compile)")
@@ -385,7 +398,7 @@ def main() -> int:
                 HERE / "test_can_protocol.c",
                 [CAN_DIR / "can_protocol.c"],
                 [CAN_DIR],
-                env,
+                env, sanitize=args.sanitize,
             )
             if exe is None:
                 failed.append("can(compile)")

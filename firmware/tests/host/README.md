@@ -23,6 +23,7 @@ python firmware/tests/host/run_host_test.py --suite watchdog
 python firmware/tests/host/run_host_test.py --suite packet
 python firmware/tests/host/run_host_test.py --suite can
 python firmware/tests/host/run_host_test.py --analyze       # 额外跑 gcc -fanalyzer
+python firmware/tests/host/run_host_test.py --sanitize      # ASan/UBSan（Linux/CI）
 ```
 
 Windows 下如果 `gcc` 不在 PATH，会自动尝试 `D:\MSYS2\ucrt64\bin\gcc.exe`；
@@ -119,6 +120,15 @@ python firmware/tests/host/run_host_test.py
 
 有 warning 或编译失败即算失败。CI 的 `firmware-host` job 会带 `--analyze`。
 
+## ASan / UBSan
+
+`--sanitize` 用 `-fsanitize=address,undefined` 重编所有主机测试，
+并关闭 `alignment`（厂商 `packet_handle.c` 的 packed 结构体会误报）：
+
+- 覆盖越界、use-after-free、未定义行为；
+- 两套 20 万帧 fuzz 也在 sanitizer 下跑；
+- Linux/CI 专用；Windows MSYS2 默认没有 `-lasan`。
+
 ## 原理
 
 - `stubs/global.h`：只提供 `ChassisTypeDef` 和 `chassis` 指针；
@@ -130,5 +140,9 @@ python firmware/tests/host/run_host_test.py
 
 ## CI
 
-`.github/workflows/python-tests.yml` 的 `firmware-host` job 会在 Ubuntu 上跑四套测试，
-不需要固件源码或任何硬件。
+`.github/workflows/python-tests.yml`：
+
+- `firmware-host` 在 Ubuntu 上跑五套测试 + `gcc -fanalyzer`；
+- `firmware-sanitize` 用 ASan/UBSan 再跑一遍（含两套 20 万帧 fuzz）。
+
+都不需要固件源码或任何硬件。

@@ -112,7 +112,7 @@ python firmware/tests/host/run_host_test.py --analyze
 B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项 + CAN 编解码 10 组，
 再加 XInput/packet 各 20 万帧随机 fuzz 和 `gcc -fanalyzer` 静态分析；覆盖按键/十字键/轴映射、方向、
 死区、死手键、1 秒交还、300ms 失联、500ms 看门狗、速度限幅与畸形帧越界防护。
-CI 的 `firmware-host` job 会自动跑。
+CI 的 `firmware-host` 跑测试 + analyzer，`firmware-sanitize` 用 ASan/UBSan 再跑一遍。
 
 固件构建/发布（Keil UV4，输出 hex/axf/map + manifest）：
 
