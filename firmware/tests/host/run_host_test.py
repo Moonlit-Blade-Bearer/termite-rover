@@ -229,6 +229,8 @@ def run_packet(exe: Path) -> list[str]:
 
 
 def run_can(exe: Path) -> list[str]:
+    failed: list[str] = []
+
     result = subprocess.run(
         [str(exe)], capture_output=True, text=True,
         encoding="utf-8", errors="replace",
@@ -237,8 +239,19 @@ def run_can(exe: Path) -> list[str]:
     if result.returncode != 0:
         if result.stderr.strip():
             print(result.stderr.strip())
-        return ["can_protocol"]
-    return []
+        failed.append("can_protocol")
+
+    fuzz = subprocess.run(
+        [str(exe), "fuzz", "200000"], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((fuzz.stdout or "").strip() or "FAIL: can_protocol fuzz (no output)")
+    if fuzz.returncode != 0:
+        if fuzz.stderr.strip():
+            print(fuzz.stderr.strip())
+        failed.append("can_protocol(fuzz)")
+
+    return failed
 
 
 def run_bxcan(exe: Path) -> list[str]:
@@ -306,7 +319,7 @@ def main() -> int:
         print("xinput: xinput_parse (9 groups) + fuzz (200k)")
         print("watchdog: host_watchdog (8 cases)")
         print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
-        print("can: can_protocol v1.0 (10 groups)")
+        print("can: can_protocol v1.0 (10 groups) + fuzz (200k)")
         print("bxcan: 500k timing + standard-ID filters (5 groups)")
         print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can/bxcan")
         print("sanitize: ASan/UBSan build (Linux/CI)")

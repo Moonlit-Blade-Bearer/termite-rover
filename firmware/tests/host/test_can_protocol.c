@@ -6,6 +6,7 @@
  */
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "can_protocol.h"
@@ -457,8 +458,71 @@ static void test_frame_validation(void)
     CHECK_EQ(can_decode_heartbeat(&frame, &hb), CAN_ERR_DLC);
 }
 
-int main(void)
+/* ---------------- 随机帧解码 fuzz ---------------- */
+
+static uint32_t rng_state = 0x9E3779B9u;
+
+static uint32_t rng_next(void)
 {
+    uint32_t x = rng_state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    rng_state = x;
+    return x;
+}
+
+static void run_fuzz(unsigned iterations)
+{
+    CanFrame frame;
+    CanHeartbeat heartbeat;
+    CanCommand command;
+    CanAck ack;
+    CanMmwaveTarget mmwave;
+    CanEnvironment environment;
+    CanEvent event;
+    CanTimeSync time_sync;
+    unsigned i;
+
+    for(i = 0; i < iterations; ++i) {
+        size_t j;
+
+        frame.id = (uint16_t)(rng_next() & 0x7FFu);
+        if((rng_next() & 0x0Fu) == 0u) {
+            frame.id = (uint16_t)(rng_next() & 0xFFFFu);
+        }
+        frame.dlc = (uint8_t)(rng_next() % 9u);
+        for(j = 0; j < CAN_DLC; ++j) {
+            frame.data[j] = (uint8_t)rng_next();
+        }
+
+        (void)can_decode_heartbeat(&frame, &heartbeat);
+        (void)can_decode_command(&frame, &command);
+        (void)can_decode_ack(&frame, &ack);
+        (void)can_decode_mmwave(&frame, &mmwave);
+        (void)can_decode_environment(&frame, &environment);
+        (void)can_decode_event(&frame, &event);
+        (void)can_decode_time_sync(&frame, &time_sync);
+    }
+
+    printf("PASS: can_protocol fuzz (%u iterations)\n", iterations);
+}
+
+int main(int argc, char **argv)
+{
+    if(argc > 1 && strcmp(argv[1], "fuzz") == 0) {
+        unsigned iterations = 200000;
+        if(argc > 2) {
+            iterations = (unsigned)strtoul(argv[2], NULL, 0);
+        }
+        run_fuzz(iterations);
+        if(failures) {
+            printf("FAIL: %d assertion(s)\n", failures);
+            return 1;
+        }
+        return 0;
+    }
+
     test_id_layout();
     test_heartbeat();
     test_command();

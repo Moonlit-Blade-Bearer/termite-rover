@@ -87,7 +87,8 @@ CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 
 ```powershell
 python scripts\can_virtual_smoke.py
-python scripts\can_dbc_check.py   # 需要 cantools
+python scripts\can_virtual_bus.py   # 3 节点压缩时间模拟
+python scripts\can_dbc_check.py     # 需要 cantools
 ```
 
 雷达单路回放（需要数据集，不需要 Jetson）：

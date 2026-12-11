@@ -446,6 +446,7 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 - `ros2_ws/src/termite_bringup/test/test_can_protocol.py`：27 项边界测试（已知字节、往返、非法值、DLC、目标节点、序号回绕）；
 - `ros2_ws/src/termite_bringup/test/test_can_node.py`：26 项状态机测试（心跳周期、PING/ACK、参数读写、状态拒绝、上线/离线）；
 - `scripts/can_virtual_smoke.py`：用 `python-can` 的 virtual 总线跑 PING→ACK，不需要 USB-CAN；
+- `scripts/can_virtual_bus.py`：3 节点（Jetson/RRC/传感器）压缩时间模拟 600 s，覆盖心跳、PING/ACK、参数、Bus-Off 拒命令、离线/恢复；
 - `can/termite.dbc` + `scripts/can_dbc_check.py`：9 条报文，`cantools` 校验与 Python 逐字节一致；
 - `firmware/tests/host/can_codec/can_protocol.c/.h`：v1.0 可移植 C 实现，10 组 gcc 主机测试，已知字节与 Python 完全一致；
 - 全量 pytest 137 项通过，纯逻辑模块覆盖率约 96%。

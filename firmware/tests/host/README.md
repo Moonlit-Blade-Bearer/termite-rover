@@ -103,6 +103,9 @@ python firmware/tests/host/run_host_test.py
 
 已知向量与 Python `test_can_protocol.py` 完全一致。
 
+另外 `test_can_protocol fuzz 200000` 会给 7 个解码器灌随机 11 位 ID / 0–8 DLC / 随机 8 字节，
+确认没有越界；ASan/UBSan 下也跑。
+
 ## bxCAN 纯配置（5 组）
 
 `can_codec/can_bxcan.c/.h` 不依赖 HAL，只算：
