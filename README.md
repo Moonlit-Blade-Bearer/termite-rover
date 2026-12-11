@@ -80,7 +80,8 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 `can_node`（心跳、命令/应答、参数、离线监控）、
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）和
 `vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）。
-当前 137 项，纯逻辑模块覆盖率约 96%（CI 门槛 90%）；CI 跑 Python 3.10/3.12 矩阵 + coverage（3.9 本地 venv 也验证过）。
+当前 137 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 90%）；
+CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（9 个纯逻辑模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 

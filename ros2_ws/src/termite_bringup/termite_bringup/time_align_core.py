@@ -87,6 +87,8 @@ class AlignWindow:
     def report(self, now: float) -> dict:
         elapsed = max(now - self.window_start, 1e-6)
         n = len(self.spreads)
+        p50: float | None
+        p95: float | None
         if n:
             ordered = sorted(self.spreads)
             p50 = ordered[int(0.50 * (n - 1))]

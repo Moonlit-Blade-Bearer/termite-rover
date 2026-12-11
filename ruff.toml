@@ -1,0 +1,6 @@
+target-version = "py310"
+line-length = 120
+
+[lint]
+# 只查真正的语法/未定义/导入问题；格式类规则交给已有代码风格，避免大面积改动。
+select = ["E4", "E7", "E9", "F"]

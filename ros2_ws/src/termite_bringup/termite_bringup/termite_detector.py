@@ -109,8 +109,8 @@ class TermiteDetector(Node):
     def _configure(self):
         cfg_file = self.get_parameter('cfg_file').value
         with open(cfg_file) as f:
-            lines = [l.strip() for l in f
-                     if l.strip() and not l.strip().startswith('%')]
+            lines = [line.strip() for line in f
+                     if line.strip() and not line.strip().startswith('%')]
         s = serial.Serial(self.get_parameter('cfg_port').value, 115200, timeout=0.25)
         try:
             time.sleep(0.3)

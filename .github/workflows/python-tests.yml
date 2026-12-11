@@ -20,11 +20,27 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install deps
-        run: python -m pip install --upgrade pip numpy pytest pytest-cov
+        run: python -m pip install --upgrade pip numpy pytest pytest-cov ruff mypy
 
       # 只做语法编译，不 import：ROS 节点在 CI 上没有 rclpy 也能查语法错误
       - name: Syntax check
         run: python -m compileall -q ros2_ws/src/termite_bringup/termite_bringup
+
+      - name: Lint (ruff)
+        run: python -m ruff check ros2_ws/src/termite_bringup
+
+      - name: Type check (pure logic)
+        run: >
+          python -m mypy
+          ros2_ws/src/termite_bringup/termite_bringup/can_protocol.py
+          ros2_ws/src/termite_bringup/termite_bringup/can_node.py
+          ros2_ws/src/termite_bringup/termite_bringup/vision_core.py
+          ros2_ws/src/termite_bringup/termite_bringup/time_align_core.py
+          ros2_ws/src/termite_bringup/termite_bringup/fusion_core.py
+          ros2_ws/src/termite_bringup/termite_bringup/joy_input_core.py
+          ros2_ws/src/termite_bringup/termite_bringup/teleop_core.py
+          ros2_ws/src/termite_bringup/termite_bringup/rrc_protocol.py
+          ros2_ws/src/termite_bringup/termite_bringup/radar_iq.py
 
       - name: Unit tests (pure logic, no ROS)
         env:
@@ -40,6 +56,7 @@ jobs:
           --cov=termite_bringup.radar_iq
           --cov=termite_bringup.time_align_core
           --cov=termite_bringup.vision_core
+          --cov-branch
           --cov-report=term-missing
           --cov-fail-under=90
 

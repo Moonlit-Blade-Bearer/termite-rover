@@ -11,7 +11,7 @@ import struct
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import BinaryIO, Dict, List, Optional, TextIO, Tuple
+from typing import Any, BinaryIO, Dict, List, Optional, TextIO, Tuple
 
 import numpy as np
 
@@ -277,7 +277,7 @@ class WideCsvFrameWriter:
         self.flush_every_frames = max(1, flush_every_frames)
         self.rotate_every_frames = max(1, rotate_every_frames)
         self._file: Optional[TextIO] = None
-        self._writer: Optional[csv.writer] = None
+        self._writer: Optional[Any] = None
         self._part_index = -1
         self._part_frames = 0
         self.total_frames = 0
