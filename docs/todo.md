@@ -64,6 +64,7 @@
 - [x] T5.1 K230（CanMV）摄像头 + KPU YOLO demo——✅ **2026-11-26 完成**：CanMV v1.5 / GC2093，无屏方案（`Display.VIRT` + chn0 绑层），YOLOv8n 320 实测 **19.3 FPS**，COCO person 连续检出。踩坑与做法见 `docs/K230视觉链路.md`。
 - [x] T5.2 帧协议（`$D,seq,json,crc16`）+ Jetson 解析 → `/detections`——✅ **2026-11-26 链路打通并完成 30 分钟验收**：K230 约 9.4 帧/秒、Jetson 发布 `vision_msgs/Detection2DArray`；30 分钟实测 **16955 帧 / bad_crc=0 / bad_json=0，丢帧率 0.00%**（要求 <0.5%），`/detections` 稳定 8.9Hz。K230 已做开机自启（CRC 校验 main.py + 3600s 超时）。
 - [x] T5.3 K230 桌面串口冒烟（2026-12-12）——`main.py` CRC 门核对通过（detector 0x8D34）；COM13：空场景 90 帧/0 dets、人像复测 89 帧/**89 dets**、person score 0.818–0.855、主机 9.0 FPS/K230 内部 17.9 FPS、bad_crc/bad_json=0。相机→YOLO→CRC→USB CDC 全链路正常。脚本 `scripts/k230_serial_smoke.py`。
+- [x] T5.4 K230 5 分钟长稳/延迟（2026-12-12）——COM13 300s：2,639 帧、host 8.795 FPS、内部 17.7 FPS、bad_crc/bad_json=0，每分钟 527–529 帧稳定；帧间隔 P50/P95 105/207ms，age P50/P95 52.5/99.7ms。脚本 `scripts/k230_long_soak.py`。
 - [ ] T5.3 云台 2 轴 /gimbal_cmd 顺滑 + 限位保护
 - [ ] T5.4（可选）深度相机 + RTAB-Map
 
