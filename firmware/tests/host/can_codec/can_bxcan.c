@@ -1,6 +1,8 @@
 #include "can_bxcan.h"
 #include "can_protocol.h"
 
+#include <stddef.h>
+
 #define CAN_BXCAN_BITRATE 500000u
 #define CAN_BXCAN_TOTAL_TQ 12u
 #define CAN_BXCAN_BS1_TQ 8u

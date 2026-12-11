@@ -155,7 +155,7 @@ python firmware/tests/host/run_host_test.py
 
 `.github/workflows/python-tests.yml`：
 
-- `firmware-host` 在 Ubuntu 上跑五套测试 + `gcc -fanalyzer`；
+- `firmware-host` 在 Ubuntu 上跑六套测试 + `gcc -fanalyzer`；
 - `firmware-sanitize` 用 ASan/UBSan 再跑一遍（含两套 20 万帧 fuzz）。
 
 都不需要固件源码或任何硬件。
