@@ -1,7 +1,9 @@
-# CAN 协议（草案 v0.1）
+# CAN 协议 v1.0（冻结）
 
-> 状态：草案，2026-12-11。硬件前提已确认：RRC-M4 V1.2 实物与原理图一致，板载 **VP230 + 120R**。  
-> 适用范围：Jetson ↔ RRC-M4 ↔ 辅助传感器节点。**底盘运动仍走 UART，CAN 不接管底盘。**
+> 状态：**v1.0 冻结（2026-12-11）**。ID 分配、报文布局、错误码、心跳/离线语义不再改；新增字段走 v1.1。  
+> 硬件前提已确认：RRC-M4 V1.2 实物与原理图一致，板载 **VP230 + 120R**。  
+> 适用范围：Jetson ↔ RRC-M4 ↔ 辅助传感器节点。**底盘运动仍走 UART，CAN 不接管底盘。**  
+> 参考实现：Python `can_protocol.py` / `can_node.py`；C `firmware/tests/host/can_codec/`。
 
 ## 1. 物理层
 
@@ -444,6 +446,7 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 - `ros2_ws/src/termite_bringup/test/test_can_node.py`：26 项状态机测试（心跳周期、PING/ACK、参数读写、状态拒绝、上线/离线）；
 - `scripts/can_virtual_smoke.py`：用 `python-can` 的 virtual 总线跑 PING→ACK，不需要 USB-CAN；
 - `can/termite.dbc` + `scripts/can_dbc_check.py`：9 条报文，`cantools` 校验与 Python 逐字节一致；
+- `firmware/tests/host/can_codec/can_protocol.c/.h`：v1.0 可移植 C 实现，10 组 gcc 主机测试，已知字节与 Python 完全一致；
 - 全量 pytest 123 项通过，纯逻辑模块覆盖率约 96%。
 
 ```bash
@@ -484,13 +487,14 @@ ack = can.Ack(src=can.NODE_RRC, dest=can.NODE_JETSON,
 
 ### 10.3 冻结与实现顺序
 
-- **C 版编解码/固件实现的前置是协议冻结，不是 USB-CAN**；
-- 冻结前确认：ID 表、命令集、应答匹配、错误码、心跳/离线语义；
-- USB-CAN 只影响 bxCAN 驱动和真实总线联调，PC 端 C 编解码用 gcc 主机测试即可；
-- 建议顺序：协议冻结 → C 编解码 + 主机测试 → bxCAN 驱动 → USB-CAN 台架 → 24h 浸泡。
+- **2026-12-11 已冻结为 v1.0**：ID 表、命令集、应答匹配、错误码、心跳/离线语义确认完毕；
+- **C 编解码 + 10 组 gcc 主机测试已完成**：`firmware/tests/host/can_codec/`，与 Python 已知字节逐字节一致；
+- USB-CAN 只影响 bxCAN 驱动和真实总线联调，PC 端 C 编解码不需要它；
+- 剩余顺序：bxCAN 驱动集成 → USB-CAN 台架 → 3 节点 24h 浸泡。
 
 ## 11. 变更记录
 
 | 版本 | 日期 | 内容 |
 | --- | --- | --- |
+| **v1.0** | 2026-12-11 | **冻结**：经典 CAN 2.0A / 500 kbps / 11 位 ID；Python + C 编解码、DBC、10 组 C 主机测试 |
 | v0.1 | 2026-12-11 | 首版：500 kbps、经典帧、11 位 ID、心跳/命令/传感器/事件 |

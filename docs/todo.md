@@ -104,9 +104,9 @@
 
 ## Phase 11：CAN 融合与去树莓派
 - [ ] T11.1 Jetson CAN up：USB-CAN（CANable/SLCAN，SocketCAN）——🟡 2026-12-11 硬件已锁定：RRC-M4 V1.2 **板载 VP230 + 120R（实物与原理图一致）**，F407 侧无需另购收发器；Jetson 侧 USB-CAN 需用户自购，优先 **SLCAN 兼容 + 120R 跳线**（L4T 4.9 内核对 `slcan` 最稳），型号待定
-- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟡 **草案 v0.1 + 纯 Python 编解码已完成**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；`termite_bringup/can_protocol.py` + 27 项边界测试 + `termite_bringup/can_node.py`（心跳/命令/参数/离线监控，27 项测试）+ `scripts/can_virtual_smoke.py`（virtual 总线 PING→ACK）+ `can/termite.dbc`（9 条报文，cantools 逐字节校验）+ `docs/CAN接线与上电checklist.md`；全量 pytest 123 项。**3 节点已定**：Jetson `0x1` + RRC-M4 `0x2` + 辅助传感器节点 `0x3`（首版用第二路 USB-CAN/`cangen` 模拟；Pi5 不上 CAN）。待评审后冻结
+- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟢 **协议 v1.0 已冻结（2026-12-11）**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；Python `can_protocol.py`（27 项）+ `can_node.py`（27 项）+ `scripts/can_virtual_smoke.py` + `can/termite.dbc`（9 条报文，cantools 逐字节校验）+ C `firmware/tests/host/can_codec/`（10 组 gcc 主机测试）+ `docs/CAN接线与上电checklist.md`；全量 pytest 123 项。**剩余**：3 节点 24h 台架（需 USB-CAN）
 - [ ] T11.3 F407 板 CAN 节点固件（bxCAN，板载 VP230，PD0/PD1 = AF9），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）；`0x3` 传感器节点固件另做，首版用模拟节点
-  - 🟡 前置是**协议冻结**，不是 USB-CAN。C 版编解码可在 PC 上用 gcc 主机测试；USB-CAN 只影响 bxCAN 驱动和真实总线联调。
+  - 🟢 协议已冻结 v1.0；C 编解码 + 10 组 gcc 主机测试在 `firmware/tests/host/can_codec/`。**剩余**：bxCAN 驱动/滤波器/FreeRTOS 队列集成；USB-CAN 只影响真实总线联调。
 - [x] T11.4 ✅ 定案（2026-12-11 修正）：**底盘仍走 UART**；板载 CAN 只做辅助通道。V1.2 原理图第 2 页：U2 VP230（PD1→D、PD0→R、RS 接地、VREF 悬空）、R23 120R 跨接 CANH/CANL、CAN 引到 26 pin 扩展口 H1 的 **pin23=CANL / pin24=CANH**。当前固件 PD0/PD1 为 analog、未占用，加 CAN 无引脚冲突。**实物已确认与原理图一致**。
 - [ ] T11.5 臂端 Pi5 保留（ArmPi Ultra 自带主控，不摘除）；臂端官方栈随车 24h 稳定性达标
 - [x] T11.6 ❌ 关闭（2026-12-11）：板载 VP230 只支持经典 CAN 2.0（≤1 Mbps），**CAN FD 不可用**

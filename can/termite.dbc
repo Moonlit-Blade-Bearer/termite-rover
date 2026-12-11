@@ -1,4 +1,4 @@
-VERSION "termite-can 0.1"
+VERSION "termite-can 1.0"
 
 NS_ :
     NS_DESC_
@@ -134,7 +134,7 @@ BA_ "GenMsgCycleTime" BO_ 351 100;
 BA_ "GenMsgCycleTime" BO_ 337 100;
 BA_ "GenMsgCycleTime" BO_ 1407 10000;
 
-CM_ "CAN protocol draft v0.1, classic CAN 2.0A, 11-bit IDs.";
+CM_ "CAN protocol v1.0 (frozen), classic CAN 2.0A, 11-bit IDs.";
 CM_ BO_ 271 "Heartbeat broadcast every 1000 ms; timeout 3000 ms. Src/Seq header is common for all messages.";
 CM_ BO_ 562 "Command from Jetson to RRC-M4. Args are command-specific, little-endian.";
 CM_ BO_ 563 "Command from Jetson to auxiliary sensor node 0x3. Args are command-specific, little-endian.";

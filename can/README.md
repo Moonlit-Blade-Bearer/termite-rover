@@ -1,10 +1,11 @@
 # CAN DBC
 
-`termite.dbc` 对应 [docs/CAN协议.md](../docs/CAN协议.md) v0.1：
+`termite.dbc` 对应 [docs/CAN协议.md](../docs/CAN协议.md) **v1.0（冻结）**：
 
 - 经典 CAN 2.0A，11 位标准 ID；
 - 9 条报文：心跳、命令（RRC/传感器）、应答、毫米波、环境量、事件（广播/Jetson）、时间同步；
-- 与 `ros2_ws/src/termite_bringup/termite_bringup/can_protocol.py` **逐字节一致**。
+- 与 `ros2_ws/src/termite_bringup/termite_bringup/can_protocol.py` **逐字节一致**；
+- C 参考实现：`firmware/tests/host/can_codec/`（10 组 gcc 主机测试）。
 
 ## 校验
 

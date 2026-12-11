@@ -21,6 +21,7 @@ python firmware/tests/host/run_host_test.py --suite gamepad
 python firmware/tests/host/run_host_test.py --suite xinput
 python firmware/tests/host/run_host_test.py --suite watchdog
 python firmware/tests/host/run_host_test.py --suite packet
+python firmware/tests/host/run_host_test.py --suite can
 python firmware/tests/host/run_host_test.py --analyze       # 额外跑 gcc -fanalyzer
 ```
 
@@ -89,6 +90,17 @@ python firmware/tests/host/run_host_test.py
 | 空帧 | 电机/PWM/总线舵机 0 长度帧不崩溃 |
 | 仲裁 | 手柄接管时电机帧被丢弃 |
 
+## CAN 协议编解码（10 组）
+
+`can_codec/can_protocol.c/.h` 是 v1.0 的可移植 C 实现，主机测试覆盖：
+
+- 11 位 ID 拼/拆；
+- 心跳、命令、应答、毫米波、环境量、事件、时间同步的已知字节与往返；
+- DLC、目标节点、类型、角度/置信度/子毫秒等非法值；
+- 4 位发送序号回绕。
+
+已知向量与 Python `test_can_protocol.py` 完全一致。
+
 ## 随机畸形帧 fuzz
 
 `test_packet_handle fuzz 200000` 用确定性 xorshift 随机数，向五个已注册的
@@ -103,6 +115,7 @@ python firmware/tests/host/run_host_test.py
 - `xinput_parse.c`
 - `host_watchdog.c`
 - `packet_handle.c`
+- `can_protocol.c`
 
 有 warning 或编译失败即算失败。CI 的 `firmware-host` job 会带 `--analyze`。
 

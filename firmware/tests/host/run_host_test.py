@@ -27,6 +27,7 @@ ROOT = HERE.parents[2]
 PATCH = ROOT / "firmware" / "patches" / "0003-xinput-and-gamepad-chassis.patch"
 PACKET_FIXTURE = HERE / "fixtures" / "packet_handle.c"
 PACKET_LOCAL = ROOT / "firmware" / "rrc-m4-src" / "Hiwonder" / "System" / "packet_handle.c"
+CAN_DIR = HERE / "can_codec"
 
 WANTED = (
     "Hiwonder/System/gamepad_ctrl.c",
@@ -116,7 +117,7 @@ def find_cc() -> str:
 def build(cc: str, work: Path, name: str, test_file: Path,
           sources: list[Path], includes: list[Path], env: dict[str, str]) -> Path | None:
     exe = work / (f"{name}.exe" if os.name == "nt" else name)
-    cmd = [cc, "-std=c11", "-Wall", "-Wextra", "-O1", "-g"]
+    cmd = [cc, "-std=c11", "-Wall", "-Wextra", "-O1", "-g", "-pipe"]
     for include in includes:
         cmd.extend(["-I", str(include)])
     cmd.extend(["-o", str(exe), str(test_file)])
@@ -214,6 +215,19 @@ def run_packet(exe: Path) -> list[str]:
     return failed
 
 
+def run_can(exe: Path) -> list[str]:
+    result = subprocess.run(
+        [str(exe)], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((result.stdout or "").strip() or "FAIL: can_protocol (no output)")
+    if result.returncode != 0:
+        if result.stderr.strip():
+            print(result.stderr.strip())
+        return ["can_protocol"]
+    return []
+
+
 def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
     """用 gcc -fanalyzer 扫一遍主机侧源码；有 warning 就算失败。"""
     jobs = (
@@ -224,11 +238,12 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
         ("host_watchdog", work / "Hiwonder" / "System" / "host_watchdog.c",
          (HERE / "stubs", work / "Hiwonder" / "System")),
         ("packet_handle", PACKET_FIXTURE, (HERE / "stubs" / "packet",)),
+        ("can_protocol", CAN_DIR / "can_protocol.c", (CAN_DIR,)),
     )
     failed: list[str] = []
     for name, source, includes in jobs:
         cmd = [
-            cc, "-std=c11", "-Wall", "-Wextra", "-fanalyzer", "-O0", "-c",
+            cc, "-std=c11", "-Wall", "-Wextra", "-fanalyzer", "-O0", "-pipe", "-c",
             str(source), "-o", str(work / f"analyze_{name}.o"),
         ]
         for include in includes:
@@ -250,7 +265,7 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet"),
+    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet", "can"),
                         default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--analyze", action="store_true", help="用 gcc -fanalyzer 做静态分析")
@@ -262,7 +277,8 @@ def main() -> int:
         print("xinput: xinput_parse (9 groups) + fuzz (200k)")
         print("watchdog: host_watchdog (8 cases)")
         print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
-        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet")
+        print("can: can_protocol v1.0 (10 groups)")
+        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can")
         return 0
 
     if not PATCH.is_file():
@@ -282,9 +298,11 @@ def main() -> int:
 
         env = os.environ.copy()
         if os.name == "nt":
-            # gcc 的临时 .o 不能落在带中文的 %TEMP% 下
-            tmp = r"C:\Windows\Temp\opencode"
-            env.update(TMPDIR=tmp, TMP=tmp, TEMP=tmp)
+            # gcc 的临时 .s/.o 不能落在带中文的 %TEMP% 下；
+            # 放到本次 work 目录里，避免和别的编译/清理撞车。
+            tmp = work / "tmp"
+            tmp.mkdir(parents=True, exist_ok=True)
+            env.update(TMPDIR=str(tmp), TMP=str(tmp), TEMP=str(tmp))
 
         failed: list[str] = []
 
@@ -358,6 +376,19 @@ def main() -> int:
                     failed.append("packet(compile)")
                 else:
                     failed.extend(run_packet(exe))
+
+        if args.suite in ("all", "can"):
+            exe = build(
+                cc, work, "test_can_protocol",
+                HERE / "test_can_protocol.c",
+                [CAN_DIR / "can_protocol.c"],
+                [CAN_DIR],
+                env,
+            )
+            if exe is None:
+                failed.append("can(compile)")
+            else:
+                failed.extend(run_can(exe))
 
         if args.analyze:
             failed.extend(analyze(cc, work, env))
