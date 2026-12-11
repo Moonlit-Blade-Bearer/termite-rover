@@ -434,6 +434,36 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 | 0x0004 | node_id | uint8 | 只读 |
 | 0x0005 | can_bitrate | uint32 | 只读（固定 500000） |
 
+### 9.4 参考实现（PC 端，无硬件）
+
+纯 Python 编解码已经写进 `termite_bringup`：
+
+- `ros2_ws/src/termite_bringup/termite_bringup/can_protocol.py`：ID/帧/报文编解码，无 ROS、无 `python-can` 依赖；
+- `ros2_ws/src/termite_bringup/test/test_can_protocol.py`：27 项边界测试（已知字节、往返、非法值、DLC、目标节点、序号回绕）；
+- `scripts/can_virtual_smoke.py`：用 `python-can` 的 virtual 总线跑 PING→ACK，不需要 USB-CAN；
+- 全量 pytest 85 项通过。
+
+```bash
+python scripts/can_virtual_smoke.py
+# OK: PING -> ACK over python-can virtual bus
+```
+
+用法：
+
+```python
+from termite_bringup import can_protocol as can
+
+frame = can.encode_heartbeat(can.Heartbeat(src=can.NODE_RRC, uptime_s=123))
+hb = can.decode_heartbeat(frame)
+
+cmd = can.ping(dest=can.NODE_RRC, seq=0)
+ack = can.Ack(src=can.NODE_RRC, dest=can.NODE_JETSON,
+              cmd=cmd.cmd, seq=cmd.seq, result=can.RESULT_OK,
+              data=bytes([1, 0, 0, 0]))
+```
+
+后续 ROS2 `can_bridge` 和固件 C 实现都以这套常量为准，避免两边各写一份 ID 表。
+
 ## 10. 已定与待定
 
 ### 10.1 已定（2026-12-11）

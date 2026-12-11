@@ -70,8 +70,15 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 
 覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）、
 `rrc_protocol`（帧格式、CRC-8/MAXIM、电机/舵机命令、上报解析）、
-`joy_input_core`（js_event 解析）和 `fusion_core`（age/P95）。
+`joy_input_core`（js_event 解析）、`fusion_core`（age/P95）和
+`can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）。
 CI：`.github/workflows/python-tests.yml`，每次 push 自动跑。
+
+CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
+
+```powershell
+python scripts\can_virtual_smoke.py
+```
 
 固件静态分析（需要 cppcheck）：
 
