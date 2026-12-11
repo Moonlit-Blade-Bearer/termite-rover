@@ -45,6 +45,8 @@ out/radar_infer_replay.json
 out/radar_eval_replay.json
 out/radar_full_pipeline_eval.json
 out/k230_long_soak.json
+out/test_error_analysis.json
+out/test_predictions_multitask.csv
 
 # 编辑器与系统
 .vscode/
