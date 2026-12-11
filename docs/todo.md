@@ -100,13 +100,12 @@
 - [x] T10.3 时间对齐——✅ **2026-11-29 完成（指标改为 age P95）**：雷达用窗口结束帧时刻、视觉用 K230 `ticks_ms`+最小延迟估计、激光按 `scan_time` 修正到扫描结束；10Hz 公共栅格 `fusion_grid` 实测 **age P95：视觉 174–183ms、激光 152–157ms、雷达 1.34–1.35s**，全部达标。自由运行传感器下原定 10ms 严格对齐物理不可达（相位差 55–80ms），架构建议见 `docs/T10.3-时间对齐.md`。
 
 ## Phase 11：CAN 融合与去树莓派
-- [ ] T11.1 Jetson CAN up：USB-CAN（首选）或 Waveshare MCP2515 方案
-- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧
-- [ ] T11.3 F407 板 CAN 节点固件（bxCAN + SN65HVD230/USB-CAN），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）
-- [x] T11.4 ✅ 定案（2026-11-11）：底盘 RRC-M4 板载无 CAN → **底盘维持 UART**（`ros_robot_controller` ROS2 包），CAN 网络由 USB-CAN/F407 承担
-  - ⚠️ 2026-12-11 复核厂商原理图 V1.2：板上能看到 **VP230 + 120R + CAN 接口**（PD0/PD1，AF9），与“板载无 CAN”不符。需实物确认芯片/座子是否焊接；即使有 CAN，底盘控制仍走 UART，CAN 只做辅助通道。
+- [ ] T11.1 Jetson CAN up：USB-CAN（CANable/SLCAN，SocketCAN）——🟡 2026-12-11 硬件基本锁定：RRC-M4 V1.2 **板载 VP230 + 120R**，F407 侧无需另购收发器；只剩 Jetson 侧 USB-CAN 型号待定
+- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟡 可先写与硬件无关的 ID/心跳/错误码草案（经典 CAN 2.0、500 kbps 已定）
+- [ ] T11.3 F407 板 CAN 节点固件（bxCAN，板载 VP230，PD0/PD1 = AF9），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）
+- [x] T11.4 ✅ 定案（2026-12-11 修正）：**底盘仍走 UART**；板载 CAN 只做辅助通道。V1.2 原理图第 2 页：U2 VP230（PD1→D、PD0→R、RS 接地、VREF 悬空）、R23 120R 跨接 CANH/CANL、CAN 引到 26 pin 扩展口 H1 的 **pin23=CANL / pin24=CANH**。当前固件 PD0/PD1 为 analog、未占用，加 CAN 无引脚冲突。待实物确认 U2/R23 焊接。
 - [ ] T11.5 臂端 Pi5 保留（ArmPi Ultra 自带主控，不摘除）；臂端官方栈随车 24h 稳定性达标
-- [ ] T11.6（可选+真实需要）CAN FD
+- [x] T11.6 ❌ 关闭（2026-12-11）：板载 VP230 只支持经典 CAN 2.0（≤1 Mbps），**CAN FD 不可用**
 
 ### Checkpoint D（最终架构）
 - [ ] 无 Pi5 状态下全功能稳定

@@ -41,7 +41,7 @@
 | [docs/ROS2节点静态审查.md](docs/ROS2节点静态审查.md) | vision_receiver / termite_detector 的静态审查与运行时待办 |
 | [docs/上车测试计划.md](docs/上车测试计划.md) | 烧录、B2 架空、static_tf、低速、建图、失联、回滚的现场清单 |
 | [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md) | v0.9.0-firmware 基线、hex 哈希与已知限制 |
-| [docs/CAN厂商资料与例程分析.md](docs/CAN厂商资料与例程分析.md) | 第22节 CAN 例程、VP230、板载 CAN 线索与例程缺口 |
+| [docs/CAN厂商资料与例程分析.md](docs/CAN厂商资料与例程分析.md) | V1.2 原理图 CAN 电路、H1 引脚、VP230/120R、例程缺口与接线 |
 | [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |

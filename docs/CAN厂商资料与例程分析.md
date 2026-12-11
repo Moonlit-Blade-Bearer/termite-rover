@@ -7,22 +7,48 @@
 | `3.RosRobot Controller程序分析\第22节 RRC CAN总线通讯例程\RosRobotControllerM4_CAN.rar` | 厂商 CAN 例程（69 MB，已解压分析） |
 | `...\第22节 ...\RosRobotControllerM4.hex` | 例程编译产物 |
 | `附录\开发资料\CAN通信驱动芯片\VP230.pdf` | SN65HVD230（VP230）3.3V CAN 收发器手册 |
-| `1.控制板硬件学习\...\主芯片Ros Robot ControllerV1.2.pdf` | 控制板原理图 |
+| `1.控制板硬件学习\...\主芯片Ros Robot ControllerV1.2.pdf` | 控制板原理图（3 页，2024-10-31，V1.2） |
+| `1.控制板硬件学习\...\第2课 Ros Robot Controller 原理图讲解.pdf` | 原理图讲解，第 11–12 页专门讲 CAN 接口 |
 
-## 硬件：板载 CAN 可能被低估了
+## 原理图 V1.2：板载 CAN 已画全
 
-原理图 V1.2 里能明确看到：
+结合原理图第 2 页和讲解文档第 11 页，CAN 部分如下：
 
-- **VP230**（SN65HVD230，3.3V CAN 收发器）；
-- **120R** 终端电阻；
-- **CAN 接口**（CANH/CANL/GND/3V3）；
-- STM32 侧：**PD0 = CAN1_RX，PD1 = CAN1_TX，AF9**。
+```text
+STM32 PD1 (CAN1_TX) ──> U2 VP230 pin1 D
+STM32 PD0 (CAN1_RX) <── U2 VP230 pin4 R
+                        pin2 GND
+                        pin3 VCC = 3V3
+                        pin8 RS  = GND（高速模式，无斜率控制）
+                        pin5 VREF = NC（图上打叉）
+                        pin7 CANH ──┬── H1 pin24
+                        pin6 CANL ──┴── H1 pin23
+                                    R23 120R（跨接 CANH–CANL，固定终端）
+```
 
-> 这和 todo 里 T11.4 的“RRC-M4 板载无 CAN”**矛盾**。请先看实物：
-> 板上是否有 VP230 芯片、CAN 座/焊盘、120R。如果已焊接，CAN 不需要再买收发器；
-> 如果只是预留焊盘，仍需外接 VP230/TJA1050 模块。
+关键点：
 
-## 例程配置
+- 收发器 **U2 = VP230（SN65HVD230 兼容）**，3.3V 供电，最高 1 Mbps，**只支持经典 CAN 2.0，不支持 CAN FD**；
+- **R23 = 120R 直接跨接在 CANH/CANL 上**，不是可插拔终端；这块板子天然是总线的一端；
+- **没有独立 CAN 座**。CANH/CANL 引到 **26 pin 扩展接口 H1**：
+  - H1 pin 23 = CANL
+  - H1 pin 24 = CANH
+  - H1 pin 18 / 26 = GND
+- 原理图讲解原文也确认：“这个属于 CAN 的接口中间接了一个 120R 的电阻，这个电阻是 CAN 通信的终端电阻，进行阻抗匹配及减少回波发射的。”
+
+## 与当前固件是否冲突
+
+已核对 `firmware/rrc-m4-src` 当前引脚配置：
+
+- `gpio.c` 把 **PD0/PD1 设为 GPIO_MODE_ANALOG**，没有分配给其他外设；
+- 按键 KEY1/KEY2 在 **PE0/PE1**，不在 PD0/PD1；
+- 因此加 CAN 不需要改现有电机/编码器/串口引脚，只需：
+  1. 开 GPIOA/GPIOB/GPIOD 和 CAN1 时钟；
+  2. PD0/PD1 配成 `GPIO_AF9_CAN1`；
+  3. 配 CAN1 位时序、滤波器、NVIC；
+  4. 补接收回调和 FreeRTOS 队列/信号量。
+
+## 例程配置（第 22 节）
 
 ```c
 CAN1: Prescaler=16, BS1=4TQ, BS2=4TQ, SJW=2TQ
@@ -30,19 +56,19 @@ APB1 = 42 MHz（HSE 8M → PLL 168M → APB1 /4）
 ```
 
 计算：42 MHz / 16 / (1+4+4) = **291.7 kbps**，不是标准波特率。
-和普通 USB-CAN 适配器（250k/500k/1M）大概率无法直接通信。
+普通 USB-CAN 适配器（250k/500k/1M）大概率无法直接通信。
 
-若要改成标准 500 kbps（APB1 42MHz）：
+改成标准 **500 kbps**（APB1 42MHz）：
 
 - Prescaler=7 → 6 MHz，12 TQ/bit；
 - BS1=8TQ、BS2=3TQ、SJW=1TQ（采样点 75%）。
 
-> 1 Mbps：Prescaler=7、6 TQ（BS1=4、BS2=1）；
+> 1 Mbps：Prescaler=7、6 TQ（BS1=4、BS2=1，采样点 83.3%）；
 > 250 kbps：Prescaler=14、12 TQ（BS1=8、BS2=3）。
 
 ## 报文与 ID
 
-- 29 位扩展 ID，经典 CAN 2.0（VP230 最高 1 Mbps，不支持 CAN FD）；
+- 29 位扩展 ID，经典 CAN 2.0；
 - 设备 1：RX `0x15407701`，TX `0x15407702`；
 - 设备 2：RX/TX 互换（`can_config.h` 的 `#if 1/#else`）；
 - 滤波器：32 位 ID+MASK，`FilterMask=0xFFFF`，只收精确 ID，FIFO0；
@@ -77,17 +103,42 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 }
 ```
 
+## 实物核对（30 秒，断电做）
+
+原理图只代表设计，仍建议上车前确认板上实际焊接：
+
+1. **看 U2**：26 pin 扩展接口 H1 附近应有一颗 8 脚芯片，丝印 `VP230` 或 `SN65HVD230`；
+2. **量 R23**：万用表电阻档，测 **H1 pin23 与 pin24**：
+   - 约 **120Ω** → 120R 终端已焊；
+   - 开路/很大 → R23 没焊，需要外接 120Ω；
+3. **量电源**：3V3 对 GND 不应短路；上电后 U2 pin3 应为 3.3V。
+
+## 总线接线与终端
+
+两节点短总线（Jetson USB-CAN ↔ RRC-M4）：
+
+| RRC-M4 H1 | 接到 USB-CAN |
+| --- | --- |
+| pin 24 CANH | CANH |
+| pin 23 CANL | CANL |
+| pin 18 或 26 GND | GND（建议接） |
+
+- 板上已有 120R；USB-CAN 端若也有 120R（CANable 等多数板载，部分带跳线），
+  两端各 120R，总线约 **60Ω**，正确；
+- 若 USB-CAN 端没有终端，短距离台架可先跑，但正式上车应在 USB-CAN 端补一个 120R；
+- 不要再多加第三个 120R，否则总线阻抗过低。
+
 ## 对选型/协议的影响
 
-- 若板载 VP230 确认可用，**F407 侧不用再买收发器**，只差 CAN 线/端子；
-- Jetson 侧仍需 USB-CAN（CANable/SLCAN 等，SocketCAN）；
-- 波特率先定 **500 kbps 经典 CAN**（兼容性最好；VP230 不支持 FD）；
+- **F407 侧选型已定**：板载 VP230 + 120R，不需要再买收发器模块；
+- **Jetson 侧仍需 USB-CAN**（CANable/SLCAN 等，SocketCAN）；
+- 帧格式定为 **经典 CAN 2.0**（VP230 上限 1 Mbps，CAN FD 直接排除，T11.6 可关闭）；
+- 波特率先定 **500 kbps**（兼容性最好）；
 - 例程 ID/滤波/回调可以复用，但波特率、发送忙等、接收回调必须改；
 - 正式协议仍建议用简单 ID 规划（如 `0x180+node`），不要照抄 `0x15407701` 这种长 ID。
 
 ## 待确认
 
-1. 你的 RRC-M4 实物是否有 VP230/CAN 座/120R；
-2. 板子版本是否 V1.2；
-3. Jetson 侧 USB-CAN 型号（CANable/SLCAN/其他）与 Linux SocketCAN 支持；
-4. 是否只做经典 CAN 2.0（建议先不做 FD）。
+1. 实物 U2/R23 是否焊接（上面万用表三步）；
+2. Jetson 侧 USB-CAN 型号（CANable/SLCAN/其他）与 Linux SocketCAN 支持；
+3. USB-CAN 端是否自带 120R 终端。
