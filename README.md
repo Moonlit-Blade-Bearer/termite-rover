@@ -48,6 +48,7 @@
 | [can/termite.dbc](can/termite.dbc) | CAN DBC：9 条报文，与 `can_protocol.py` 逐字节一致 |
 | [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
+| [docs/雷达单路回放.md](docs/雷达单路回放.md) | raw UART → 解析器回放、CSV 对照、帧率/窗口统计 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
@@ -83,6 +84,12 @@ CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 ```powershell
 python scripts\can_virtual_smoke.py
 python scripts\can_dbc_check.py   # 需要 cantools
+```
+
+雷达单路回放（需要数据集，不需要 Jetson）：
+
+```powershell
+python scripts\radar_replay.py --session "E:\白蚁\白蚁数据集\...\<会话目录>"
 ```
 
 固件静态分析（需要 cppcheck）：

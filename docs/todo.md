@@ -94,6 +94,7 @@
 - [x] T9.3 对照实验数据积累——✅ 厚度/湿度/木种网格已铺满（缺格 5 处、深度真值未标、140 会话时钟失效，详见 docs/白蚁数据集审计报告.md）
 - [x] T9.4 检测模型：规则版→轻量CNN——✅ **2026-11-27 完成多任务版**：`MultiTaskCNN`（共享骨干 + 板厚回归 + 白蚁二分类），测试集 **AUC 0.9418**、敏感度 0.8078、特异度 0.9240（虚警 7.6%）、深度 MAE 5.497mm；session-held-out 110 个会话/25,846 窗口。产物 `checkpoints/best_multitask.pth`，流程见 `docs/T9.4-白蚁分类模型.md`。**2026-11-29 概率校准**：温度缩放 T=3.671，test NLL 1.179→0.402、ECE 0.130→0.095；已部署到节点。**待补**：真实活体实测。
 - [ ] T9.5 /termite/detection 上车融合——🟡 **2026-11-26 管道打通**：`termite_detector` 节点（雷达→256帧窗口→CNN→自定义消息 @0.73Hz，推理 150ms），容器内 torch 1.10 装于挂载卷，随 `mapping.launch.py` 自启。**2026-11-27 接入 T9.4 多任务模型**，**2026-11-29 已部署到 Jetson（IP 改为 192.168.0.107）并实测**：模型 task=multitask（218,946 参数），`/termite/detection` 输出 `detected=false, confidence=2.0e-05, depth=17.85mm, infer_ms=177`（雷达对空房间，低置信度符合预期）。**剩余**：活体/木板实测（时间对齐已由 T10.3 完成）。
+- [x] T9.6 雷达单路回放（2026-12-11）——`scripts/radar_replay.py` 把 `raw_uart_*.bin` 过 `PacketStreamParser` + `FrameAssembler`，对照同会话 167 列 CSV 的帧数/首末帧时间戳/首帧 I/Q。实测有白蚁 60,010 帧、无白蚁 59,998 帧，均 100 Hz、0 乱序/重复、CSV 完全一致，467 个 256 帧窗口。详见 `docs/雷达单路回放.md`。
 
 ## Phase 10：对齐与融合
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
