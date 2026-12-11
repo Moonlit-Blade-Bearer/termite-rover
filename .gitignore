@@ -41,6 +41,7 @@ out/dataset_manifest.csv
 out/can_virtual_bus.json
 out/radar_preprocess_replay.json
 out/radar_infer_replay.json
+out/radar_eval_replay.json
 
 # 编辑器与系统
 .vscode/
