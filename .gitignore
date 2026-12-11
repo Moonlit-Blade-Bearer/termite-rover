@@ -35,6 +35,7 @@ htmlcov/
 # 雷达批量回放运行产物
 out/radar_replay_summary.csv
 out/radar_replay_missing_raw.txt
+out/dataset_manifest.csv
 
 # 编辑器与系统
 .vscode/
