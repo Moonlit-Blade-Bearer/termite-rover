@@ -32,24 +32,15 @@ jobs:
       - name: Lint (ruff)
         run: python -m ruff check ros2_ws/src/termite_bringup
 
-      - name: Type check (pure logic)
-        run: >
-          python -m mypy
-          ros2_ws/src/termite_bringup/termite_bringup/can_protocol.py
-          ros2_ws/src/termite_bringup/termite_bringup/can_node.py
-          ros2_ws/src/termite_bringup/termite_bringup/vision_core.py
-          ros2_ws/src/termite_bringup/termite_bringup/time_align_core.py
-          ros2_ws/src/termite_bringup/termite_bringup/fusion_core.py
-          ros2_ws/src/termite_bringup/termite_bringup/joy_input_core.py
-          ros2_ws/src/termite_bringup/termite_bringup/teleop_core.py
-          ros2_ws/src/termite_bringup/termite_bringup/rrc_protocol.py
-          ros2_ws/src/termite_bringup/termite_bringup/radar_iq.py
+      - name: Type check (all package modules)
+        run: python -m mypy ros2_ws/src/termite_bringup/termite_bringup
 
       - name: Unit tests (pure logic, no ROS)
         env:
           PYTHONPATH: ros2_ws/src/termite_bringup
         run: >
           python -m pytest ros2_ws/src/termite_bringup/test -q
+          -W error --strict-markers --strict-config
           --cov=termite_bringup.can_protocol
           --cov=termite_bringup.can_node
           --cov=termite_bringup.rrc_protocol
@@ -61,7 +52,7 @@ jobs:
           --cov=termite_bringup.vision_core
           --cov-branch
           --cov-report=term-missing
-          --cov-fail-under=92
+          --cov-fail-under=93
 
   firmware-host:
     runs-on: ubuntu-latest

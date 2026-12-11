@@ -64,14 +64,14 @@
 纯逻辑（不依赖 ROS、不依赖硬件）在 PC 上直接跑：
 
 ```bash
-PYTHONPATH=ros2_ws/src/termite_bringup python -m pytest ros2_ws/src/termite_bringup/test -q
+PYTHONPATH=ros2_ws/src/termite_bringup python -m pytest ros2_ws/src/termite_bringup/test -q -W error --strict-markers --strict-config
 ```
 
 Windows PowerShell：
 
 ```powershell
 $env:PYTHONPATH = "ros2_ws\src\termite_bringup"
-python -m pytest ros2_ws\src\termite_bringup\test -q
+python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers --strict-config
 ```
 
 覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）、
@@ -81,8 +81,8 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 `can_node`（心跳、命令/应答、参数、离线监控）、
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）和
 `vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）。
-当前 137 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 92%）；
-CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（9 个纯逻辑模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
+当前 137 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 93%）；
+CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 17 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 
