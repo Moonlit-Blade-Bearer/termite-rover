@@ -63,6 +63,7 @@
 ## Phase 5：视觉（可与 Phase4 并行）
 - [x] T5.1 K230（CanMV）摄像头 + KPU YOLO demo——✅ **2026-11-26 完成**：CanMV v1.5 / GC2093，无屏方案（`Display.VIRT` + chn0 绑层），YOLOv8n 320 实测 **19.3 FPS**，COCO person 连续检出。踩坑与做法见 `docs/K230视觉链路.md`。
 - [x] T5.2 帧协议（`$D,seq,json,crc16`）+ Jetson 解析 → `/detections`——✅ **2026-11-26 链路打通并完成 30 分钟验收**：K230 约 9.4 帧/秒、Jetson 发布 `vision_msgs/Detection2DArray`；30 分钟实测 **16955 帧 / bad_crc=0 / bad_json=0，丢帧率 0.00%**（要求 <0.5%），`/detections` 稳定 8.9Hz。K230 已做开机自启（CRC 校验 main.py + 3600s 超时）。
+- [ ] T5.3 K230 桌面串口冒烟（2026-12-12）——`main.py` CRC 门核对通过（detector 0x8D34），`scripts/k230_serial_smoke.py` 已写；PC 当前 K230 是 phantom/Code 45，COM13 打不开，待 USB 重新插拔/换数据线后跑 10s。
 - [ ] T5.3 云台 2 轴 /gimbal_cmd 顺滑 + 限位保护
 - [ ] T5.4（可选）深度相机 + RTAB-Map
 
