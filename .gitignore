@@ -29,6 +29,8 @@ firmware/k230-sd-backup/
 __pycache__/
 *.pyc
 .venv/
+.coverage
+htmlcov/
 
 # 编辑器与系统
 .vscode/

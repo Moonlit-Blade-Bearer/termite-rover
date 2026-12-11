@@ -21,6 +21,7 @@ python firmware/tests/host/run_host_test.py --suite gamepad
 python firmware/tests/host/run_host_test.py --suite xinput
 python firmware/tests/host/run_host_test.py --suite watchdog
 python firmware/tests/host/run_host_test.py --suite packet
+python firmware/tests/host/run_host_test.py --analyze       # 额外跑 gcc -fanalyzer
 ```
 
 Windows 下如果 `gcc` 不在 PATH，会自动尝试 `D:\MSYS2\ucrt64\bin\gcc.exe`；
@@ -85,6 +86,23 @@ python firmware/tests/host/run_host_test.py
 | LED / 蜂鸣器 | 短帧不读结构体、不调用回调 |
 | 空帧 | 电机/PWM/总线舵机 0 长度帧不崩溃 |
 | 仲裁 | 手柄接管时电机帧被丢弃 |
+
+## 随机畸形帧 fuzz
+
+`test_packet_handle fuzz 200000` 用确定性 xorshift 随机数，向五个已注册的
+处理函数（电机/PWM/总线舵机/LED/蜂鸣器）灌 20 万帧随机长度、随机内容。
+默认随 `--suite packet` 和 `--suite all` 一起跑；崩溃或越界即失败。
+
+## gcc -fanalyzer
+
+`--analyze` 会在四份主机侧源码上跑 `gcc -fanalyzer`：
+
+- `gamepad_ctrl.c`
+- `xinput_parse.c`
+- `host_watchdog.c`
+- `packet_handle.c`
+
+有 warning 或编译失败即算失败。CI 的 `firmware-host` job 会带 `--analyze`。
 
 ## 原理
 

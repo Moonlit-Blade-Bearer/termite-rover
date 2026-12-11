@@ -8,15 +8,19 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.10']
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: ${{ matrix.python-version }}
 
       - name: Install deps
-        run: python -m pip install --upgrade pip numpy pytest
+        run: python -m pip install --upgrade pip numpy pytest pytest-cov
 
       # 只做语法编译，不 import：ROS 节点在 CI 上没有 rclpy 也能查语法错误
       - name: Syntax check
@@ -25,13 +29,22 @@ jobs:
       - name: Unit tests (pure logic, no ROS)
         env:
           PYTHONPATH: ros2_ws/src/termite_bringup
-        run: python -m pytest ros2_ws/src/termite_bringup/test -q
+        run: >
+          python -m pytest ros2_ws/src/termite_bringup/test -q
+          --cov=termite_bringup.can_protocol
+          --cov=termite_bringup.can_node
+          --cov=termite_bringup.rrc_protocol
+          --cov=termite_bringup.joy_input_core
+          --cov=termite_bringup.fusion_core
+          --cov=termite_bringup.teleop_core
+          --cov=termite_bringup.radar_iq
+          --cov-report=term-missing
 
   firmware-host:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # 从 0003 补丁里提取 gamepad_ctrl.c，用主机 gcc 编译
-      - name: Host test (gamepad_ctrl)
-        run: python3 firmware/tests/host/run_host_test.py
+      # 从 0003 补丁里提取主机侧源码，用 gcc 编译；附带 20 万帧 fuzz 和 -fanalyzer
+      - name: Host tests + analyzer (gamepad/xinput/watchdog/packet)
+        run: python3 firmware/tests/host/run_host_test.py --analyze

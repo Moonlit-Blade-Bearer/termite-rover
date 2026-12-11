@@ -176,6 +176,8 @@ def run_watchdog(exe: Path) -> list[str]:
 
 
 def run_packet(exe: Path) -> list[str]:
+    failed: list[str] = []
+
     result = subprocess.run(
         [str(exe)], capture_output=True, text=True,
         encoding="utf-8", errors="replace",
@@ -184,8 +186,53 @@ def run_packet(exe: Path) -> list[str]:
     if result.returncode != 0:
         if result.stderr.strip():
             print(result.stderr.strip())
-        return ["packet_handle"]
-    return []
+        failed.append("packet_handle")
+
+    fuzz = subprocess.run(
+        [str(exe), "fuzz", "200000"], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((fuzz.stdout or "").strip() or "FAIL: packet fuzz (no output)")
+    if fuzz.returncode != 0:
+        if fuzz.stderr.strip():
+            print(fuzz.stderr.strip())
+        failed.append("packet_handle(fuzz)")
+
+    return failed
+
+
+def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
+    """用 gcc -fanalyzer 扫一遍主机侧源码；有 warning 就算失败。"""
+    jobs = (
+        ("gamepad_ctrl", work / "Hiwonder" / "System" / "gamepad_ctrl.c",
+         (HERE / "stubs", work / "Hiwonder" / "System")),
+        ("xinput_parse", work / "Hiwonder" / "USB_HOST" / "xinput_parse.c",
+         (HERE / "stubs", work / "Hiwonder" / "USB_HOST")),
+        ("host_watchdog", work / "Hiwonder" / "System" / "host_watchdog.c",
+         (HERE / "stubs", work / "Hiwonder" / "System")),
+        ("packet_handle", PACKET_FIXTURE, (HERE / "stubs" / "packet",)),
+    )
+    failed: list[str] = []
+    for name, source, includes in jobs:
+        cmd = [
+            cc, "-std=c11", "-Wall", "-Wextra", "-fanalyzer", "-O0", "-c",
+            str(source), "-o", str(work / f"analyze_{name}.o"),
+        ]
+        for include in includes:
+            cmd.extend(["-I", str(include)])
+        print(f"\n[analyze] {name}")
+        result = subprocess.run(
+            cmd, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", env=env,
+        )
+        output = ((result.stdout or "") + (result.stderr or "")).strip()
+        if output:
+            print(output)
+        if result.returncode != 0 or "warning:" in output:
+            failed.append(f"analyze({name})")
+        else:
+            print(f"[analyze] {name}: OK")
+    return failed
 
 
 def main() -> int:
@@ -193,6 +240,7 @@ def main() -> int:
     parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet"),
                         default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
+    parser.add_argument("--analyze", action="store_true", help="用 gcc -fanalyzer 做静态分析")
     parser.add_argument("--list", action="store_true", help="列出用例")
     args = parser.parse_args()
 
@@ -200,7 +248,8 @@ def main() -> int:
         print("gamepad:", ", ".join(GAMEPAD_CASES))
         print("xinput: xinput_parse (9 groups)")
         print("watchdog: host_watchdog (8 cases)")
-        print("packet: packet_handle bounds (18 cases)")
+        print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
+        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet")
         return 0
 
     if not PATCH.is_file():
@@ -296,6 +345,9 @@ def main() -> int:
                     failed.append("packet(compile)")
                 else:
                     failed.extend(run_packet(exe))
+
+        if args.analyze:
+            failed.extend(analyze(cc, work, env))
 
         print()
         if failed:

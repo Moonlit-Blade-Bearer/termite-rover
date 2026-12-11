@@ -5,6 +5,7 @@
  * 不能触碰 motors[] / pwm_servos[] / 回调。
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "global.h"
@@ -456,9 +457,65 @@ static void test_serial_short(void)
     CHECK_EQ(serial_position_calls, 0);
 }
 
-int main(void)
+/* ---------------- 随机畸形帧 fuzz ---------------- */
+
+static uint32_t rng_state = 0x12345678u;
+
+static uint32_t rng_next(void)
+{
+    uint32_t x = rng_state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    rng_state = x;
+    return x;
+}
+
+static void run_fuzz(unsigned iterations)
+{
+    static const uint8_t funcs[] = {
+        PACKET_FUNC_MOTOR,
+        PACKET_FUNC_PWM_SERVO,
+        PACKET_FUNC_BUS_SERVO,
+        PACKET_FUNC_LED,
+        PACKET_FUNC_BUZZER,
+    };
+    uint8_t payload[256];
+    unsigned i;
+
+    for(i = 0; i < iterations; ++i) {
+        uint8_t func = funcs[rng_next() % (sizeof(funcs) / sizeof(funcs[0]))];
+        uint8_t len = (uint8_t)(rng_next() & 0xFF);
+        uint8_t j;
+
+        for(j = 0; j < len; ++j) {
+            payload[j] = (uint8_t)rng_next();
+        }
+
+        reset_counts();
+        make_frame(func, payload, len);
+        call(func);
+    }
+
+    printf("PASS: packet_handle fuzz (%u iterations)\n", iterations);
+}
+
+int main(int argc, char **argv)
 {
     packet_handle_init();
+
+    if(argc > 1 && strcmp(argv[1], "fuzz") == 0) {
+        unsigned iterations = 200000;
+        if(argc > 2) {
+            iterations = (unsigned)strtoul(argv[2], NULL, 0);
+        }
+        run_fuzz(iterations);
+        if(failures) {
+            printf("FAIL: %d assertion(s)\n", failures);
+            return 1;
+        }
+        return 0;
+    }
 
     test_motor_bad_id();
     test_motor_valid();

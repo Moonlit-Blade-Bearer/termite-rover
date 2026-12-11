@@ -14,7 +14,7 @@
 | **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启 |
 | **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；剩余活体/木板实测 |
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
-| **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；协议 v0.1 + Python 编解码/27 项测试 + virtual bus 冒烟完成；等 USB-CAN 与固件 CAN 节点 |
+| **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；协议 v0.1 + Python 编解码/节点状态机（各 27 项测试）+ virtual bus 冒烟完成；等 USB-CAN 与固件 CAN 节点 |
 | **M4 导航** | ⏸ 等建图；Nav2 是否在镜像内待确认 |
 
 **当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
@@ -73,14 +73,16 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 
 覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）、
 `rrc_protocol`（帧格式、CRC-8/MAXIM、电机/舵机命令、上报解析）、
-`joy_input_core`（js_event 解析）、`fusion_core`（age/P95）和
-`can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）。
-CI：`.github/workflows/python-tests.yml`，每次 push 自动跑。
+`joy_input_core`（js_event 解析）、`fusion_core`（age/P95）、
+`can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）和
+`can_node`（心跳、命令/应答、参数、离线监控）。
+当前 112 项，纯逻辑模块覆盖率约 95%；CI 跑 Python 3.9/3.10 矩阵 + coverage。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 
 ```powershell
 python scripts\can_virtual_smoke.py
+python scripts\can_dbc_check.py   # 需要 cantools
 ```
 
 固件静态分析（需要 cppcheck）：
@@ -94,11 +96,12 @@ $env:CPPCHECK_PATH = "C:\tools\cppcheck\cppcheck.exe"   # 或加入 PATH
 固件 B2 仲裁逻辑的主机测试（需要 gcc，不需要板子/车）：
 
 ```bash
-python firmware/tests/host/run_host_test.py
+python firmware/tests/host/run_host_test.py --analyze
 ```
 
-B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项，覆盖按键/十字键/轴映射、方向、
-死区、死手键、1 秒交还、300ms 失联、500ms 看门狗、速度限幅与畸形帧越界防护；
+B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项，
+再加 20 万帧随机畸形帧 fuzz 和 `gcc -fanalyzer` 静态分析；覆盖按键/十字键/轴映射、方向、
+死区、死手键、1 秒交还、300ms 失联、500ms 看门狗、速度限幅与畸形帧越界防护。
 CI 的 `firmware-host` job 会自动跑。
 
 固件构建/发布（Keil UV4，输出 hex/axf/map + manifest）：
