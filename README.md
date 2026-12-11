@@ -49,6 +49,7 @@
 | [docs/技能修复记录.md](docs/技能修复记录.md) | `~/.agents/skills/shared` 缺失模块的修复记录（tool_config / profile_store / idf_env） |
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
 | [docs/雷达单路回放.md](docs/雷达单路回放.md) | raw UART → 解析器回放、CSV 对照、帧率/窗口统计 |
+| [docs/雷达预处理回放.md](docs/雷达预处理回放.md) | CSV → 256 帧窗口 → SVD → 特征，与 all_feats 缓存对比 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
@@ -80,7 +81,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 `can_node`（心跳、命令/应答、参数、离线监控）、
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）和
 `vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）。
-当前 137 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 90%）；
+当前 137 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 92%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（9 个纯逻辑模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
@@ -95,6 +96,7 @@ python scripts\can_dbc_check.py     # 需要 cantools
 
 ```powershell
 python scripts\radar_replay.py --session "E:\白蚁\白蚁数据集\...\<会话目录>"
+python scripts\radar_preprocess_replay.py --session "<会话目录>" --compare-cache
 ```
 
 固件静态分析（需要 cppcheck）：

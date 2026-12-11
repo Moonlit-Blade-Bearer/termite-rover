@@ -48,7 +48,7 @@
 - [x] T3.0g ROS2 节点静态审查（2026-12-11）——修复 `vision_receiver` 的 deque 并发迭代/零尺寸/非列表 detections，`termite_detector` 的 `stride=0`、cfg 文件与串口关闭、锁外读计数；新增 `rrc_protocol.py` 纯 Python 协议工具与 17 项测试。运行时验证待 Jetson。
 - [x] T3.0h 烧录脚本与节点收尾（2026-12-11）——`flash_firmware.ps1` 校验 manifest/SHA256、检测 ST-Link、支持 dry-run；`linux_joy` 补 EOF/拔出处理；`static_tf` 零偏移与 TF_REPEATED_DATA 风险记录在静态审查文档。
 - [x] T3.0i 基线冻结（2026-12-11）——`v0.9.0-firmware` tag/release，hex SHA256 `BA112EF3…3902AE`；`docs/上车测试计划.md`（烧录→架空→static_tf→路试→建图→失联→回滚）；`joy_input_core`/`fusion_core` 纯逻辑测试，pytest 共 58 项。
-- [x] T3.0j 主机侧加固（2026-12-11）——`packet_handle` 增加 20 万帧随机畸形帧 fuzz（确定性 xorshift）；`run_host_test.py --analyze` 跑 `gcc -fanalyzer`；CI `firmware-host` 带 `--analyze`，另有 `firmware-sanitize` 用 ASan/UBSan 重跑；Python CI 加 3.10/3.12 矩阵 + coverage（137 项，纯逻辑行覆盖约 96.1%、分支覆盖约 94.6%；3.9 本地 venv 也验证过）；另加 `ruff` 与 9 个纯逻辑模块的 `mypy`。
+- [x] T3.0j 主机侧加固（2026-12-11）——`packet_handle` 增加 20 万帧随机畸形帧 fuzz（确定性 xorshift）；`run_host_test.py --analyze` 跑 `gcc -fanalyzer`；CI `firmware-host` 带 `--analyze`，另有 `firmware-sanitize` 用 ASan/UBSan 重跑；Python CI 加 3.10/3.12 矩阵 + coverage（137 项，纯逻辑行覆盖约 96.1%、分支覆盖约 94.6%；3.9 本地 venv 也验证过）；另加 `ruff`、9 个纯逻辑模块的 `mypy`、`pip check`、全脚本语法检查；分支覆盖门槛 92%。
 - [x] T3.1 A1 驱动 → /scan 稳定输出（2026-11-25）：`rplidar_ros`(ros2 分支) 编译通过，`/dev/serial/by-id/...CP2102...` 稳定口，health OK、固件 1.27，Standard/Express 均 **≈6.7Hz**（A1 在 2kHz 采样下硬件上限，**未达原定 ≥8Hz 指标**，但足以建图；若必须 ≥8Hz 需换雷达或降采样角度数）。
 - [x] T3.2 slam_toolbox online_async + mapping.launch.py（2026-11-25）：源码编译成功（humble 分支，裁掉 RViz 插件依赖；补 `interactive_markers`；修 TBB CMake、rclcpp client.hpp GCC7 转换构造、头文件双层目录）。`/map` 已发布（83×69 栅格），TF 树 `map→odom→base_footprint→base_link→{imu_link,laser}` 完整。启动入口：`ros2 launch termite_bringup mapping.launch.py`。
 - [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）
@@ -98,6 +98,7 @@
 - [x] T9.7 数据集 manifest（2026-12-11）——747 行：604 `ok_raw` + 140 `csv_only_ok`（167 列/行数全过）+ 3 `empty_raw`（`exclude=1`）；生成 `E:\白蚁\白蚁数据集\manifest.csv`。`scripts/build_dataset_manifest.py` 4 进程 19.6 秒。
 - [x] T9.8 数据集划分审计（2026-12-12）——`split.json` 会话级 521/113/110、**0 重叠**；窗口总数 122,401 / 26,545 / 25,846 与 T9.4 完全一致；3 个不在 split 的会话正好是空 raw。`windows_per_session=4` 为旧字段（实际 233–235），已在审计报告标注。详见 `docs/数据集划分审计.md`。
 - [x] T9.9 CSV-only 深检（2026-12-12）——140 会话 / 8,400,000 行：167 列、frame_id 连续、host_time_ns 单调、device_ts 可解析、IQ 抽样 int16 范围，0 错误；`scripts/audit_csv_only.py` 4 进程 45.7 秒。详见 `docs/雷达单路回放.md`。
+- [x] T9.10 雷达预处理离线回放（2026-12-12）——CSV → 256 帧窗口 → `pipeline.svd_step/feature_step` → 20×80 float32；CSV-only 与 raw 各抽 5 窗，与 `all_x.npy` / `all_feats.npy` 逐窗口完全一致（max abs diff 0）；PC SVD ≈71–73 ms/窗。详见 `docs/雷达预处理回放.md`。
 
 ## Phase 10：对齐与融合
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
