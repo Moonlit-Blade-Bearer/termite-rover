@@ -105,7 +105,10 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
 ## 实物核对（30 秒，断电做）
 
-原理图只代表设计，仍建议上车前确认板上实际焊接：
+> 2026-12-11 用户已确认：**实物与 V1.2 原理图一致**，U2/R23 按图焊接。  
+> 下面三步保留为上车前复核，尤其是换板/换车时。
+
+原理图与实物对照：
 
 1. **看 U2**：26 pin 扩展接口 H1 附近应有一颗 8 脚芯片，丝印 `VP230` 或 `SN65HVD230`；
 2. **量 R23**：万用表电阻档，测 **H1 pin23 与 pin24**：
@@ -139,6 +142,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
 ## 待确认
 
-1. 实物 U2/R23 是否焊接（上面万用表三步）；
+1. ~~实物 U2/R23 是否焊接~~ → 已确认与 V1.2 原理图一致；
 2. Jetson 侧 USB-CAN 型号（CANable/SLCAN/其他）与 Linux SocketCAN 支持；
 3. USB-CAN 端是否自带 120R 终端。
+
+协议草案见 [docs/CAN协议.md](CAN协议.md)（500 kbps、经典 CAN 2.0、11 位 ID）。
