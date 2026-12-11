@@ -16,7 +16,7 @@
 
 ### 1.1 接线
 
-RRC-M4 的 CAN 在 26 pin 扩展口 **H1** 上，没有独立 CAN 座：
+RRC-M4 的 CAN 在 26 pin 扩展口 **H1** 上，没有独立 CAN 座。接线、终端测量和上电顺序见 [CAN接线与上电checklist.md](CAN接线与上电checklist.md)：
 
 | H1 引脚 | 信号 | 接到 USB-CAN |
 | --- | --- | --- |
@@ -441,6 +441,7 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 - `ros2_ws/src/termite_bringup/termite_bringup/can_protocol.py`：ID/帧/报文编解码，无 ROS、无 `python-can` 依赖；
 - `ros2_ws/src/termite_bringup/test/test_can_protocol.py`：27 项边界测试（已知字节、往返、非法值、DLC、目标节点、序号回绕）；
 - `scripts/can_virtual_smoke.py`：用 `python-can` 的 virtual 总线跑 PING→ACK，不需要 USB-CAN；
+- `can/termite.dbc` + `scripts/can_dbc_check.py`：9 条报文，`cantools` 校验与 Python 逐字节一致；
 - 全量 pytest 85 项通过。
 
 ```bash

@@ -1,0 +1,146 @@
+VERSION "termite-can 0.1"
+
+NS_ :
+    NS_DESC_
+    CM_
+    BA_DEF_
+    BA_
+    VAL_
+    CAT_DEF_
+    CAT_
+    FILTER
+    BA_DEF_DEF_
+    EV_DATA_
+    ENVVAR_DATA_
+    SGTYPE_
+    SGTYPE_VAL_
+    BA_DEF_SGTYPE_
+    BA_SGTYPE_
+    SIG_TYPE_REF_
+    VAL_TABLE_
+    SIG_GROUP_
+    SIG_VALTYPE_
+    SIGTYPE_VALTYPE_
+    BO_TX_BU_
+    BA_DEF_REL_
+    BA_REL_
+    BA_DEF_DEF_REL_
+    BU_SG_REL_
+    BU_EV_REL_
+    BU_BO_REL_
+    SG_MUL_VAL_
+
+BS_:
+
+BU_: Jetson RRC Sensor
+
+BA_DEF_ BO_ "GenMsgCycleTime" INT 0 60000;
+BA_DEF_DEF_ "GenMsgCycleTime" 100;
+
+BO_ 271 Heartbeat: 8 RRC
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" Jetson
+ SG_ State : 8|8@1+ (1,0) [0|4] "" Jetson
+ SG_ ErrorCode : 16|8@1+ (1,0) [0|255] "" Jetson
+ SG_ Flags : 24|8@1+ (1,0) [0|255] "" Jetson
+ SG_ Uptime : 32|16@1+ (1,0) [0|65535] "s" Jetson
+ SG_ TEC : 48|8@1+ (1,0) [0|255] "" Jetson
+ SG_ REC : 56|8@1+ (1,0) [0|255] "" Jetson
+
+BO_ 562 CommandRRC: 8 Jetson
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" RRC
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" RRC
+ SG_ Cmd : 8|8@1+ (1,0) [0|255] "" RRC
+ SG_ Arg0 : 16|8@1+ (1,0) [0|255] "" RRC
+ SG_ Arg1 : 24|8@1+ (1,0) [0|255] "" RRC
+ SG_ Arg2 : 32|8@1+ (1,0) [0|255] "" RRC
+ SG_ Arg3 : 40|8@1+ (1,0) [0|255] "" RRC
+ SG_ Arg4 : 48|8@1+ (1,0) [0|255] "" RRC
+ SG_ Arg5 : 56|8@1+ (1,0) [0|255] "" RRC
+
+BO_ 563 CommandSensor: 8 Jetson
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" Sensor
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" Sensor
+ SG_ Cmd : 8|8@1+ (1,0) [0|255] "" Sensor
+ SG_ Arg0 : 16|8@1+ (1,0) [0|255] "" Sensor
+ SG_ Arg1 : 24|8@1+ (1,0) [0|255] "" Sensor
+ SG_ Arg2 : 32|8@1+ (1,0) [0|255] "" Sensor
+ SG_ Arg3 : 40|8@1+ (1,0) [0|255] "" Sensor
+ SG_ Arg4 : 48|8@1+ (1,0) [0|255] "" Sensor
+ SG_ Arg5 : 56|8@1+ (1,0) [0|255] "" Sensor
+
+BO_ 577 Ack: 8 RRC
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Cmd : 8|8@1+ (1,0) [0|255] "" Jetson
+ SG_ Result : 16|8@1+ (1,0) [0|7] "" Jetson
+ SG_ DataLen : 24|8@1+ (1,0) [0|4] "" Jetson
+ SG_ Data : 32|32@1+ (1,0) [0|4294967295] "" Jetson
+
+BO_ 785 MmwaveTarget: 8 Sensor
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" Jetson
+ SG_ TargetId : 8|4@1+ (1,0) [0|15] "" Jetson
+ SG_ SensorId : 12|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Range : 16|16@1+ (1,0) [0|65535] "mm" Jetson
+ SG_ Velocity : 32|16@1- (1,0) [-32768|32767] "mm/s" Jetson
+ SG_ Angle : 48|8@1- (1,0) [-90|90] "deg" Jetson
+ SG_ Confidence : 56|8@1+ (1,0) [0|100] "%" Jetson
+
+BO_ 1057 Environment: 8 Sensor
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Channel : 8|4@1+ (1,0) [0|15] "" Jetson
+ SG_ SensorId : 12|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Temperature : 16|16@1- (1,0) [-32768|32767] "0.01 C" Jetson
+ SG_ Humidity : 32|16@1+ (1,0) [0|65535] "0.01 %RH" Jetson
+ SG_ Acoustic : 48|16@1+ (1,0) [0|65535] "0.1 dBA" Jetson
+
+BO_ 351 EventBroadcast: 8 RRC
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" Jetson
+ SG_ EventCode : 8|8@1+ (1,0) [0|255] "" Jetson
+ SG_ EventData : 16|16@1+ (1,0) [0|65535] "" Jetson
+ SG_ Timestamp : 32|32@1+ (1,0) [0|4294967295] "ms" Jetson
+
+BO_ 337 EventJetson: 8 RRC
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" Jetson
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" Jetson
+ SG_ EventCode : 8|8@1+ (1,0) [0|255] "" Jetson
+ SG_ EventData : 16|16@1+ (1,0) [0|65535] "" Jetson
+ SG_ Timestamp : 32|32@1+ (1,0) [0|4294967295] "ms" Jetson
+
+BO_ 1407 TimeSync: 8 Jetson
+ SG_ Src : 0|4@1+ (1,0) [0|15] "" RRC,Sensor
+ SG_ Seq : 4|4@1+ (1,0) [0|15] "" RRC,Sensor
+ SG_ Flags : 8|8@1+ (1,0) [0|255] "" RRC,Sensor
+ SG_ UnixMs : 16|32@1+ (1,0) [0|4294967295] "ms" RRC,Sensor
+ SG_ SubMs : 48|16@1+ (1,0) [0|999] "ms" RRC,Sensor
+
+VAL_ 271 State 0 "BOOT" 1 "OK" 2 "WARN" 3 "ERROR" 4 "SAFE";
+VAL_ 562 Cmd 1 "PING" 2 "SET_REPORT_PERIOD" 3 "SENSOR_START" 4 "SENSOR_STOP" 5 "SET_PARAM" 6 "GET_PARAM" 7 "CLEAR_ERROR";
+VAL_ 563 Cmd 1 "PING" 2 "SET_REPORT_PERIOD" 3 "SENSOR_START" 4 "SENSOR_STOP" 5 "SET_PARAM" 6 "GET_PARAM" 7 "CLEAR_ERROR";
+VAL_ 577 Result 0 "OK" 1 "UNKNOWN_CMD" 2 "BAD_ARG" 3 "BUSY" 4 "NOT_READY" 5 "REJECTED" 6 "TIMEOUT" 7 "INTERNAL";
+VAL_ 351 EventCode 1 "OVERCURRENT" 2 "LOW_VOLTAGE" 3 "OVER_TEMP" 4 "SENSOR_TIMEOUT" 5 "CAN_BUS_OFF" 6 "CAN_RX_OVERFLOW" 7 "COMMAND_REJECTED" 8 "WATCHDOG_RESET" 9 "ESTOP" 10 "NODE_ONLINE" 11 "NODE_OFFLINE";
+VAL_ 337 EventCode 1 "OVERCURRENT" 2 "LOW_VOLTAGE" 3 "OVER_TEMP" 4 "SENSOR_TIMEOUT" 5 "CAN_BUS_OFF" 6 "CAN_RX_OVERFLOW" 7 "COMMAND_REJECTED" 8 "WATCHDOG_RESET" 9 "ESTOP" 10 "NODE_ONLINE" 11 "NODE_OFFLINE";
+
+BA_ "GenMsgCycleTime" BO_ 271 1000;
+BA_ "GenMsgCycleTime" BO_ 562 100;
+BA_ "GenMsgCycleTime" BO_ 563 100;
+BA_ "GenMsgCycleTime" BO_ 577 100;
+BA_ "GenMsgCycleTime" BO_ 785 100;
+BA_ "GenMsgCycleTime" BO_ 1057 1000;
+BA_ "GenMsgCycleTime" BO_ 351 100;
+BA_ "GenMsgCycleTime" BO_ 337 100;
+BA_ "GenMsgCycleTime" BO_ 1407 10000;
+
+CM_ "CAN protocol draft v0.1, classic CAN 2.0A, 11-bit IDs.";
+CM_ BO_ 271 "Heartbeat broadcast every 1000 ms; timeout 3000 ms. Src/Seq header is common for all messages.";
+CM_ BO_ 562 "Command from Jetson to RRC-M4. Args are command-specific, little-endian.";
+CM_ BO_ 563 "Command from Jetson to auxiliary sensor node 0x3. Args are command-specific, little-endian.";
+CM_ BO_ 577 "Command ack. Seq copies the request seq. DataLen 0..4, Data is uint32 little-endian.";
+CM_ BO_ 785 "MmWave target report. Velocity positive = approaching; target_id 0xF = presence summary.";
+CM_ BO_ 1057 "Environment report. 0xFFFF means channel invalid.";
+CM_ BO_ 351 "Event broadcast to all nodes.";
+CM_ BO_ 337 "Event addressed to Jetson.";
+CM_ BO_ 1407 "Optional time sync from Jetson; first version may not implement.";

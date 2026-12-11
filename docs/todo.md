@@ -100,8 +100,8 @@
 - [x] T10.3 时间对齐——✅ **2026-11-29 完成（指标改为 age P95）**：雷达用窗口结束帧时刻、视觉用 K230 `ticks_ms`+最小延迟估计、激光按 `scan_time` 修正到扫描结束；10Hz 公共栅格 `fusion_grid` 实测 **age P95：视觉 174–183ms、激光 152–157ms、雷达 1.34–1.35s**，全部达标。自由运行传感器下原定 10ms 严格对齐物理不可达（相位差 55–80ms），架构建议见 `docs/T10.3-时间对齐.md`。
 
 ## Phase 11：CAN 融合与去树莓派
-- [ ] T11.1 Jetson CAN up：USB-CAN（CANable/SLCAN，SocketCAN）——🟡 2026-12-11 硬件已锁定：RRC-M4 V1.2 **板载 VP230 + 120R（实物与原理图一致）**，F407 侧无需另购收发器；只剩 Jetson 侧 USB-CAN 型号待定
-- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟡 **草案 v0.1 + 纯 Python 编解码已完成**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；`termite_bringup/can_protocol.py` + 27 项边界测试 + `scripts/can_virtual_smoke.py`（virtual 总线 PING→ACK）。**3 节点已定**：Jetson `0x1` + RRC-M4 `0x2` + 辅助传感器节点 `0x3`（首版用第二路 USB-CAN/`cangen` 模拟；Pi5 不上 CAN）。待评审后冻结
+- [ ] T11.1 Jetson CAN up：USB-CAN（CANable/SLCAN，SocketCAN）——🟡 2026-12-11 硬件已锁定：RRC-M4 V1.2 **板载 VP230 + 120R（实物与原理图一致）**，F407 侧无需另购收发器；Jetson 侧 USB-CAN 需用户自购，优先 **SLCAN 兼容 + 120R 跳线**（L4T 4.9 内核对 `slcan` 最稳），型号待定
+- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟡 **草案 v0.1 + 纯 Python 编解码已完成**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；`termite_bringup/can_protocol.py` + 27 项边界测试 + `scripts/can_virtual_smoke.py`（virtual 总线 PING→ACK）+ `can/termite.dbc`（9 条报文，cantools 逐字节校验）+ `docs/CAN接线与上电checklist.md`。**3 节点已定**：Jetson `0x1` + RRC-M4 `0x2` + 辅助传感器节点 `0x3`（首版用第二路 USB-CAN/`cangen` 模拟；Pi5 不上 CAN）。待评审后冻结
 - [ ] T11.3 F407 板 CAN 节点固件（bxCAN，板载 VP230，PD0/PD1 = AF9），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）；`0x3` 传感器节点固件另做，首版用模拟节点
 - [x] T11.4 ✅ 定案（2026-12-11 修正）：**底盘仍走 UART**；板载 CAN 只做辅助通道。V1.2 原理图第 2 页：U2 VP230（PD1→D、PD0→R、RS 接地、VREF 悬空）、R23 120R 跨接 CANH/CANL、CAN 引到 26 pin 扩展口 H1 的 **pin23=CANL / pin24=CANH**。当前固件 PD0/PD1 为 analog、未占用，加 CAN 无引脚冲突。**实物已确认与原理图一致**。
 - [ ] T11.5 臂端 Pi5 保留（ArmPi Ultra 自带主控，不摘除）；臂端官方栈随车 24h 稳定性达标

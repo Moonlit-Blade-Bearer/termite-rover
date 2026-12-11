@@ -29,6 +29,12 @@
 - 网络：Jetson `192.168.0.107`，`ROS_DOMAIN_ID=42`；
 - 对时：Jetson 是 chrony 服务端（Aliyun 上游，`allow 192.168.0.0/24`）。
 
+### CAN（RRC-M4 V1.2）
+
+- 板载 **VP230 + 120R**，CAN 在 26 pin 扩展口 **H1**：**pin24=CANH、pin23=CANL、pin18/26=GND**；
+- 完整接线、终端测量和 USB-CAN 起网见 [CAN接线与上电checklist.md](CAN接线与上电checklist.md)；
+- 当前固件 `v0.9.0-firmware` 还没有 CAN 节点代码，板上不会主动发心跳。
+
 ## 2. 上电顺序
 
 1. 接好 12V 电池 → 板子；
