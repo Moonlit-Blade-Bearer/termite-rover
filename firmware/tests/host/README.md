@@ -45,6 +45,8 @@ python firmware/tests/host/run_host_test.py
 | `axes` | int16 高字节 → int8，含 +127/-128/-1 |
 | `combined` | 多按键 + 十字键 + 摇杆组合 |
 
+另外 `test_xinput_parse fuzz 200000` 会给解析函数灌 20 万帧随机 20 字节报文，确认不会越界/崩溃。
+
 ## B2：仲裁与底盘控制（16 项）
 
 | 用例 | 验证点 |

@@ -3,7 +3,9 @@
  *
  * 纯函数，不需要 USB / 板子 / ROS。
  */
+#include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "xinput_parse.h"
@@ -185,8 +187,53 @@ static void test_combined(void)
     CHECK_EQ(rep.lx, 127);
 }
 
-int main(void)
+/* ---------------- 随机 20 字节报文 fuzz ---------------- */
+
+static uint32_t rng_state = 0x9E3779B9u;
+
+static uint32_t rng_next(void)
 {
+    uint32_t x = rng_state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    rng_state = x;
+    return x;
+}
+
+static void run_fuzz(unsigned iterations)
+{
+    uint8_t b[20];
+    PacketReportGamepadTypeDef rep;
+    unsigned i;
+
+    for(i = 0; i < iterations; ++i) {
+        size_t j;
+        for(j = 0; j < sizeof(b); ++j) {
+            b[j] = (uint8_t)rng_next();
+        }
+        memset(&rep, 0, sizeof(rep));
+        parse(b, &rep);
+    }
+
+    printf("PASS: xinput_parse fuzz (%u iterations)\n", iterations);
+}
+
+int main(int argc, char **argv)
+{
+    if(argc > 1 && strcmp(argv[1], "fuzz") == 0) {
+        unsigned iterations = 200000;
+        if(argc > 2) {
+            iterations = (unsigned)strtoul(argv[2], NULL, 0);
+        }
+        run_fuzz(iterations);
+        if(failures) {
+            printf("FAIL: %d assertion(s)\n", failures);
+            return 1;
+        }
+        return 0;
+    }
+
     test_zero();
     test_face_buttons();
     test_shoulders();

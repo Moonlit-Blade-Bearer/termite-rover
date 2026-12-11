@@ -77,7 +77,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 `joy_input_core`（js_event 解析）、`fusion_core`（age/P95）、
 `can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）和
 `can_node`（心跳、命令/应答、参数、离线监控）。
-当前 112 项，纯逻辑模块覆盖率约 95%；CI 跑 Python 3.10/3.12 矩阵 + coverage（3.9 本地 venv 也验证过）。
+当前 112 项，纯逻辑模块覆盖率约 95%（CI 门槛 90%）；CI 跑 Python 3.10/3.12 矩阵 + coverage（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 
@@ -107,7 +107,7 @@ python firmware/tests/host/run_host_test.py --analyze
 ```
 
 B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项，
-再加 20 万帧随机畸形帧 fuzz 和 `gcc -fanalyzer` 静态分析；覆盖按键/十字键/轴映射、方向、
+再加 XInput/packet 各 20 万帧随机 fuzz 和 `gcc -fanalyzer` 静态分析；覆盖按键/十字键/轴映射、方向、
 死区、死手键、1 秒交还、300ms 失联、500ms 看门狗、速度限幅与畸形帧越界防护。
 CI 的 `firmware-host` job 会自动跑。
 

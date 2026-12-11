@@ -39,6 +39,7 @@ jobs:
           --cov=termite_bringup.teleop_core
           --cov=termite_bringup.radar_iq
           --cov-report=term-missing
+          --cov-fail-under=90
 
   firmware-host:
     runs-on: ubuntu-latest

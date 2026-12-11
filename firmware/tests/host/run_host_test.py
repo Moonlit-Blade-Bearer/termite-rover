@@ -150,6 +150,8 @@ def run_gamepad(exe: Path) -> list[str]:
 
 
 def run_xinput(exe: Path) -> list[str]:
+    failed: list[str] = []
+
     result = subprocess.run(
         [str(exe)], capture_output=True, text=True,
         encoding="utf-8", errors="replace",
@@ -158,8 +160,19 @@ def run_xinput(exe: Path) -> list[str]:
     if result.returncode != 0:
         if result.stderr.strip():
             print(result.stderr.strip())
-        return ["xinput_parse"]
-    return []
+        failed.append("xinput_parse")
+
+    fuzz = subprocess.run(
+        [str(exe), "fuzz", "200000"], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((fuzz.stdout or "").strip() or "FAIL: xinput fuzz (no output)")
+    if fuzz.returncode != 0:
+        if fuzz.stderr.strip():
+            print(fuzz.stderr.strip())
+        failed.append("xinput_parse(fuzz)")
+
+    return failed
 
 
 def run_watchdog(exe: Path) -> list[str]:
@@ -246,7 +259,7 @@ def main() -> int:
 
     if args.list:
         print("gamepad:", ", ".join(GAMEPAD_CASES))
-        print("xinput: xinput_parse (9 groups)")
+        print("xinput: xinput_parse (9 groups) + fuzz (200k)")
         print("watchdog: host_watchdog (8 cases)")
         print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
         print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet")
