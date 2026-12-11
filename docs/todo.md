@@ -101,6 +101,7 @@
 - [x] T9.10 雷达预处理离线回放（2026-12-12）——CSV → 256 帧窗口 → `pipeline.svd_step/feature_step` → 20×80 float32；CSV-only 与 raw 各抽 5 窗，与 `all_x.npy` / `all_feats.npy` 逐窗口完全一致（max abs diff 0）；PC SVD ≈71–73 ms/窗。详见 `docs/雷达预处理回放.md`。
 - [x] T9.11 端到端离线推理回放（2026-12-12）——加载 `best_multitask.pth` + 温度缩放，CSV→SVD→特征→detected/confidence/depth；正样本 50mm 5/5 检出、负样本 5mm 0/5 误报，prob 0.94/0.03，深度 47.91/7.92mm；PC CUDA 稳态 135–161ms/窗。详见 `docs/端到端离线推理.md`。
 - [x] T9.12 全量 test split 复现（2026-12-12）——110 会话 / 25,846 窗：AUC 0.9418、acc 0.8500、sens 0.8078、spec 0.9239；depth MAE 5.498mm/RMSE 7.998/R²0.7200；温度缩放 NLL 0.4015/Brier 0.1139/ECE 0.0952，与 checkpoint 差异 ≤0.001。详见 `docs/全量测试集复现.md`。
+- [x] T9.13 全量 CSV 重算（2026-12-12）——完全不读 `all_feats` 缓存，110 会话逐个 CSV→SVD→特征→模型；4 进程 121s，指标与 T9.12 完全一致。Windows 长线程池改用进程池稳定。详见 `docs/全量测试集复现.md`。
 
 ## Phase 10：对齐与融合
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
