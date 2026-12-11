@@ -104,6 +104,7 @@
 - [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧
 - [ ] T11.3 F407 板 CAN 节点固件（bxCAN + SN65HVD230/USB-CAN），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）
 - [x] T11.4 ✅ 定案（2026-11-11）：底盘 RRC-M4 板载无 CAN → **底盘维持 UART**（`ros_robot_controller` ROS2 包），CAN 网络由 USB-CAN/F407 承担
+  - ⚠️ 2026-12-11 复核厂商原理图 V1.2：板上能看到 **VP230 + 120R + CAN 接口**（PD0/PD1，AF9），与“板载无 CAN”不符。需实物确认芯片/座子是否焊接；即使有 CAN，底盘控制仍走 UART，CAN 只做辅助通道。
 - [ ] T11.5 臂端 Pi5 保留（ArmPi Ultra 自带主控，不摘除）；臂端官方栈随车 24h 稳定性达标
 - [ ] T11.6（可选+真实需要）CAN FD
 
