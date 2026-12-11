@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -93,6 +94,7 @@ def main() -> int:
     next_clear = clear_at
 
     duration_ms = int(args.duration * 1000)
+    wall_start = time.time()
     for now in range(0, duration_ms + 1, args.step_ms):
         # 节点心跳
         for node in nodes.values():
@@ -165,6 +167,7 @@ def main() -> int:
     summary = {
         "duration_s": args.duration,
         "step_ms": args.step_ms,
+        "wall_s": round(time.time() - wall_start, 2),
         "heartbeats": stats["heartbeats"],
         "commands": stats["commands"],
         "acks": stats["acks"],
@@ -182,7 +185,8 @@ def main() -> int:
     }
 
     print("== CAN 3 节点虚拟总线 ==")
-    print(f"模拟时长: {args.duration:.0f}s  step={args.step_ms}ms")
+    print(f"模拟时长: {args.duration:.0f}s  step={args.step_ms}ms  "
+          f"wall={summary['wall_s']:.2f}s")
     print(f"心跳: {summary['heartbeats']}  命令: {summary['commands']}  应答: {summary['acks']}")
     print(f"ack OK: {ack_ok}  REJECTED: {ack_rejected}  bad: {summary['bad_responses']}")
     print(f"事件: {summary['events']}")
