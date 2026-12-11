@@ -88,6 +88,7 @@ def load_metadata(session: Path, root: Path) -> dict:
 
     rel = session.relative_to(root).parts
     return {
+        "session_rel": str(session.relative_to(root)),
         "group": rel[0] if len(rel) > 0 else "",
         "wood": rel[1] if len(rel) > 1 else "",
         "location": rel[2] if len(rel) > 2 else "",
