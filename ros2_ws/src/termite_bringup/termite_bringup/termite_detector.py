@@ -27,6 +27,7 @@ import torch
 from rclpy.node import Node
 from termite_interfaces.msg import TermiteDetection
 
+from termite_bringup.depth_calibration import correct_depth, depth_band
 from termite_bringup.radar_iq import FrameAssembler, PacketStreamParser
 
 sys.path.insert(0, '/root/ros2_ws/ml')
@@ -49,6 +50,7 @@ class TermiteDetector(Node):
         self.declare_parameter('configure_radar', True)
         self.declare_parameter('detect_threshold', 0.5)
         self.declare_parameter('calibration', '/root/ros2_ws/ml/best_multitask.calib.json')
+        self.declare_parameter('depth_calibration', True)   # 薄板偏移 + 保守区间
 
         self.pub = self.create_publisher(TermiteDetection, self.get_parameter('topic').value, 10)
         self.stride = max(1, int(self.get_parameter('stride').value))
@@ -67,6 +69,7 @@ class TermiteDetector(Node):
                       np.asarray(ck['feat_std'], dtype=np.float32),
                       float(ck['y_mean']), float(ck['y_std']))
         self.threshold = float(self.get_parameter('detect_threshold').value)
+        self.calibrate_depth = bool(self.get_parameter('depth_calibration').value)
 
         # 概率校准（温度缩放 / Platt），没有文件就用原始 sigmoid
         self.calib = None
@@ -91,6 +94,7 @@ class TermiteDetector(Node):
         self.frames = 0
         self.windows_done = 0
         self.depth = float('nan')
+        self.depth_raw = float('nan')
         self.prob = 0.0
         self.detected = False
         self.last_window_time = 0.0
@@ -231,9 +235,17 @@ class TermiteDetector(Node):
             except Exception as exc:
                 self.get_logger().warn('推理失败：%s' % exc)
                 continue
+            raw_depth = float(depth)
+            depth_low = depth_high = None
+            depth_conf = ''
+            if self.calibrate_depth and math.isfinite(raw_depth):
+                depth = correct_depth(raw_depth)
+                depth_low, depth_high, depth_conf = depth_band(raw_depth)
+
             detected = prob >= self.threshold
             with self.lock:
                 self.depth = float(depth)
+                self.depth_raw = raw_depth
                 self.prob = float(prob)
                 self.detected = bool(detected)
                 self.windows_done += 1
@@ -255,12 +267,20 @@ class TermiteDetector(Node):
             msg.infer_ms = float(times['T_total'] * 1000.0)
             msg.frames = int(C.WINDOW_LEN)
             msg.source = 'mmwave'
-            msg.debug_json = json.dumps({
+            debug = {
                 'total_frames': int(frames),
                 'windows_done': int(windows_done),
                 'window_end_ns': int(window_end_ns),
                 'publish_latency_ms': round((time.time() - window_end_ns / 1e9) * 1000.0, 1),
-            })
+                'depth_raw_mm': round(raw_depth, 2),
+            }
+            if depth_low is not None:
+                debug.update({
+                    'depth_low_mm': round(depth_low, 2),
+                    'depth_high_mm': round(depth_high, 2),
+                    'depth_confidence': depth_conf,
+                })
+            msg.debug_json = json.dumps(debug)
             self.pub.publish(msg)
 
     # ---------------- 诊断 ----------------
@@ -268,9 +288,9 @@ class TermiteDetector(Node):
         el = time.time() - self.t0
         with self.lock:
             self.get_logger().info(
-                'frames=%d fps=%.1f windows=%d depth=%.2fmm P=%.2f detected=%s'
+                'frames=%d fps=%.1f windows=%d depth=%.2fmm raw=%.2fmm P=%.2f detected=%s'
                 % (self.frames, self.frames / max(el, 1), self.windows_done,
-                   self.depth, self.prob, self.detected))
+                   self.depth, self.depth_raw, self.prob, self.detected))
 
     def destroy_node(self):
         self.stop = True

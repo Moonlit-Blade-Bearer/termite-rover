@@ -12,7 +12,7 @@
 | **M2 大脑** | ✅ **不刷机**：L4T R32.7.6 + `dustynv/ros:humble-ros-base-l4t-r32.7.1` 派生镜像；容器自启、三层看门狗、断电恢复、chrony 对时全部验收 |
 | **M3 建图** | 🟡 栈就绪：RPLIDAR A1（≈6.7 Hz）+ slam_toolbox，`/map` 与 `map→base_link` TF 已验证；待车/场地绕场建图（T3.3） |
 | **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启；**桌面 COM13：人像 89/89 dets、5 分钟 2,639 帧/0 坏帧、age P95≈100ms** |
-| **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5；全量 test 25,846 窗复现 AUC 0.9418 / MAE 5.498mm；全量 CSV 重算 110 会话指标一致；误差分析定位 45/50mm 深度饱和、35/40mm 胡桃木漏检、50mm 榉木误报**；剩余活体/木板实测 |
+| **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5；全量 test 25,846 窗复现 AUC 0.9418 / MAE 5.498mm；全量 CSV 重算 110 会话指标一致；误差分析定位 45/50mm 深度饱和、35/40mm 胡桃木漏检、50mm 榉木误报；薄板偏移+深度区间已进节点（test MAE 5.498→5.290，区间覆盖率 0.85–0.99）**；剩余活体/木板实测 |
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
 | **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机（各 27 项）+ C 编解码（10 组）+ bxCAN 配置（5 组）+ DBC；**24h 压缩模拟 PASS**；等 USB-CAN 与 HAL/IRQ 集成 |
 | **M4 导航** | ⏸ 等建图；Nav2 是否在镜像内待确认 |
@@ -52,7 +52,7 @@
 | [docs/雷达预处理回放.md](docs/雷达预处理回放.md) | CSV → 256 帧窗口 → SVD → 特征，与 all_feats 缓存对比 |
 | [docs/端到端离线推理.md](docs/端到端离线推理.md) | CSV → SVD → 权重 → detected/confidence/depth，正负样本实测 |
 | [docs/全量测试集复现.md](docs/全量测试集复现.md) | test 110 会话 / 25,846 窗：AUC/深度/校准全量复现 |
-| [docs/测试误差分析.md](docs/测试误差分析.md) | test 分组误差：厚度/木种/湿度、漏检误报、最差会话 |
+| [docs/测试误差分析.md](docs/测试误差分析.md) | test 分组误差：厚度/木种/湿度、漏检误报、薄板校正/深度区间/阈值结论 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
@@ -82,10 +82,11 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `joy_input_core`（js_event 解析）、`fusion_core`（age/P95）、
 `can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）、
 `can_node`（心跳、命令/应答、参数、离线监控）、
-`time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）和
-`vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）。
-当前 137 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 93%）；
-CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 17 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
+`time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）、
+`vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）和
+`depth_calibration`（薄板偏移、深度区间/置信度）。
+当前 146 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 93%）；
+CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 18 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 
@@ -104,6 +105,8 @@ python scripts\radar_infer_replay.py --session "<会话目录>" --limit-windows 
 python scripts\radar_eval_replay.py --device auto
 python scripts\radar_full_pipeline_eval.py --workers 4
 python scripts\analyze_test_errors.py --device auto
+python scripts\eval_depth_calibration.py
+python scripts\analyze_threshold_feasibility.py --device auto
 ```
 
 固件静态分析（需要 cppcheck）：

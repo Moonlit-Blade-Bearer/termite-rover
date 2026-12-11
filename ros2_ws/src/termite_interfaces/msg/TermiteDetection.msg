@@ -10,7 +10,8 @@ bool detected
 # 白蚁置信度 0..1（回归阶段为 0）
 float32 confidence
 
-# 回归输出：板厚/活动深度，单位 mm（模型当前输出）
+# 回归输出：板厚/活动深度，单位 mm（已做薄板偏移校正）
+# 原始值、上下界和置信度在 debug_json：depth_raw_mm/depth_low_mm/depth_high_mm/depth_confidence
 float32 depth_mm
 
 # 本次推理耗时，单位 ms

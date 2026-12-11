@@ -50,6 +50,7 @@ jobs:
           --cov=termite_bringup.radar_iq
           --cov=termite_bringup.time_align_core
           --cov=termite_bringup.vision_core
+          --cov=termite_bringup.depth_calibration
           --cov-branch
           --cov-report=term-missing
           --cov-fail-under=93

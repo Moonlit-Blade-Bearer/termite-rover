@@ -47,6 +47,8 @@ out/radar_full_pipeline_eval.json
 out/k230_long_soak.json
 out/test_error_analysis.json
 out/test_predictions_multitask.csv
+out/depth_calibration_metrics.json
+out/threshold_feasibility.json
 
 # 编辑器与系统
 .vscode/
