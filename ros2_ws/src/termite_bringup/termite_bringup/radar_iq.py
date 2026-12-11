@@ -190,7 +190,7 @@ class PacketStreamParser:
         device_timestamp = struct.unpack_from("<I", packet, 8)[0]
 
         # Firmware stores each range bin as Q(int16), I(int16).
-        interleaved_qi = np.frombuffer(
+        interleaved_qi: np.ndarray = np.frombuffer(
             packet,
             dtype="<i2",
             count=self.range_bins * 2,
