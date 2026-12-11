@@ -12,7 +12,7 @@
 | **M2 大脑** | ✅ **不刷机**：L4T R32.7.6 + `dustynv/ros:humble-ros-base-l4t-r32.7.1` 派生镜像；容器自启、三层看门狗、断电恢复、chrony 对时全部验收 |
 | **M3 建图** | 🟡 栈就绪：RPLIDAR A1（≈6.7 Hz）+ slam_toolbox，`/map` 与 `map→base_link` TF 已验证；待车/场地绕场建图（T3.3） |
 | **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启 |
-| **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；剩余活体/木板实测 |
+| **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5**；剩余活体/木板实测 |
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
 | **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机（各 27 项）+ C 编解码（10 组）+ bxCAN 配置（5 组）+ DBC；等 USB-CAN 与 HAL/IRQ 集成 |
 | **M4 导航** | ⏸ 等建图；Nav2 是否在镜像内待确认 |
@@ -50,6 +50,7 @@
 | [docs/毫米波接收器.md](docs/毫米波接收器.md) | IWR6843 接收链、167 列 CSV 格式 |
 | [docs/雷达单路回放.md](docs/雷达单路回放.md) | raw UART → 解析器回放、CSV 对照、帧率/窗口统计 |
 | [docs/雷达预处理回放.md](docs/雷达预处理回放.md) | CSV → 256 帧窗口 → SVD → 特征，与 all_feats 缓存对比 |
+| [docs/端到端离线推理.md](docs/端到端离线推理.md) | CSV → SVD → 权重 → detected/confidence/depth，正负样本实测 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
@@ -97,6 +98,7 @@ python scripts\can_dbc_check.py     # 需要 cantools
 ```powershell
 python scripts\radar_replay.py --session "E:\白蚁\白蚁数据集\...\<会话目录>"
 python scripts\radar_preprocess_replay.py --session "<会话目录>" --compare-cache
+python scripts\radar_infer_replay.py --session "<会话目录>" --limit-windows 5
 ```
 
 固件静态分析（需要 cppcheck）：
