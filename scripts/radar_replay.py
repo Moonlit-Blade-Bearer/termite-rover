@@ -191,16 +191,19 @@ def main() -> int:
     parser.add_argument("--raw", type=Path, help="raw_uart_*.bin")
     parser.add_argument("--csv", type=Path, help="range_fft_iq_*.csv")
     parser.add_argument("--limit", type=int, default=None, help="只回放前 N 帧")
+    parser.add_argument("--no-csv", action="store_true", help="只回放 raw，不解析 CSV")
     parser.add_argument("--json", type=Path, default=None, help="把汇总写到 JSON")
     args = parser.parse_args()
 
     if args.session:
         raw_path, csv_paths = find_session_files(args.session)
+        if args.no_csv:
+            csv_paths = []
     else:
         if not args.raw:
             parser.error("需要 --session 或 --raw")
         raw_path = args.raw
-        csv_paths = [args.csv] if args.csv else []
+        csv_paths = [args.csv] if args.csv and not args.no_csv else []
 
     result = replay(raw_path, args.limit)
 
