@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """在 PC 上编译并运行固件逻辑的主机测试。
 
-源码不依赖本地固件目录：直接从 firmware/patches/0003-*.patch 里提取：
-  - Hiwonder/System/gamepad_ctrl.c / .h
-  - Hiwonder/USB_HOST/xinput_parse.c / .h
+源码不依赖本地固件目录：直接从 firmware/patches/0003-*.patch 里提取
+gamepad_ctrl / xinput_parse / host_watchdog；packet_handle 用 fixtures；
+CAN 编解码直接用 firmware/tests/host/can_codec/ 的 v1.0 源码。
 
 用法：
     python firmware/tests/host/run_host_test.py
     python firmware/tests/host/run_host_test.py --suite gamepad
     python firmware/tests/host/run_host_test.py --suite xinput --keep
+    python firmware/tests/host/run_host_test.py --suite can
+    python firmware/tests/host/run_host_test.py --analyze
     CC=gcc python firmware/tests/host/run_host_test.py
 """
 from __future__ import annotations

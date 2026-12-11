@@ -48,5 +48,5 @@ jobs:
       - uses: actions/checkout@v4
 
       # 从 0003 补丁里提取主机侧源码，用 gcc 编译；附带 20 万帧 fuzz 和 -fanalyzer
-      - name: Host tests + analyzer (gamepad/xinput/watchdog/packet)
+      - name: Host tests + analyzer (gamepad/xinput/watchdog/packet/can)
         run: python3 firmware/tests/host/run_host_test.py --analyze
