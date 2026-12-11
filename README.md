@@ -75,9 +75,10 @@ python -m pytest ros2_ws\src\termite_bringup\test -q
 覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）、
 `rrc_protocol`（帧格式、CRC-8/MAXIM、电机/舵机命令、上报解析）、
 `joy_input_core`（js_event 解析）、`fusion_core`（age/P95）、
-`can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）和
-`can_node`（心跳、命令/应答、参数、离线监控）。
-当前 112 项，纯逻辑模块覆盖率约 95%（CI 门槛 90%）；CI 跑 Python 3.10/3.12 矩阵 + coverage（3.9 本地 venv 也验证过）。
+`can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）、
+`can_node`（心跳、命令/应答、参数、离线监控）和
+`time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）。
+当前 123 项，纯逻辑模块覆盖率约 96%（CI 门槛 90%）；CI 跑 Python 3.10/3.12 矩阵 + coverage（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 

@@ -48,7 +48,7 @@
 - [x] T3.0g ROS2 节点静态审查（2026-12-11）——修复 `vision_receiver` 的 deque 并发迭代/零尺寸/非列表 detections，`termite_detector` 的 `stride=0`、cfg 文件与串口关闭、锁外读计数；新增 `rrc_protocol.py` 纯 Python 协议工具与 17 项测试。运行时验证待 Jetson。
 - [x] T3.0h 烧录脚本与节点收尾（2026-12-11）——`flash_firmware.ps1` 校验 manifest/SHA256、检测 ST-Link、支持 dry-run；`linux_joy` 补 EOF/拔出处理；`static_tf` 零偏移与 TF_REPEATED_DATA 风险记录在静态审查文档。
 - [x] T3.0i 基线冻结（2026-12-11）——`v0.9.0-firmware` tag/release，hex SHA256 `BA112EF3…3902AE`；`docs/上车测试计划.md`（烧录→架空→static_tf→路试→建图→失联→回滚）；`joy_input_core`/`fusion_core` 纯逻辑测试，pytest 共 58 项。
-- [x] T3.0j 主机侧加固（2026-12-11）——`packet_handle` 增加 20 万帧随机畸形帧 fuzz（确定性 xorshift）；`run_host_test.py --analyze` 跑 `gcc -fanalyzer`；CI `firmware-host` 带 `--analyze`；Python CI 加 3.10/3.12 矩阵 + coverage（112 项，纯逻辑覆盖率约 95%；3.9 本地 venv 也验证过）。
+- [x] T3.0j 主机侧加固（2026-12-11）——`packet_handle` 增加 20 万帧随机畸形帧 fuzz（确定性 xorshift）；`run_host_test.py --analyze` 跑 `gcc -fanalyzer`；CI `firmware-host` 带 `--analyze`；Python CI 加 3.10/3.12 矩阵 + coverage（123 项，纯逻辑覆盖率约 95.7%；3.9 本地 venv 也验证过）。
 - [x] T3.1 A1 驱动 → /scan 稳定输出（2026-11-25）：`rplidar_ros`(ros2 分支) 编译通过，`/dev/serial/by-id/...CP2102...` 稳定口，health OK、固件 1.27，Standard/Express 均 **≈6.7Hz**（A1 在 2kHz 采样下硬件上限，**未达原定 ≥8Hz 指标**，但足以建图；若必须 ≥8Hz 需换雷达或降采样角度数）。
 - [x] T3.2 slam_toolbox online_async + mapping.launch.py（2026-11-25）：源码编译成功（humble 分支，裁掉 RViz 插件依赖；补 `interactive_markers`；修 TBB CMake、rclcpp client.hpp GCC7 转换构造、头文件双层目录）。`/map` 已发布（83×69 栅格），TF 树 `map→odom→base_footprint→base_link→{imu_link,laser}` 完整。启动入口：`ros2 launch termite_bringup mapping.launch.py`。
 - [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）
@@ -100,11 +100,11 @@
 ## Phase 10：对齐与融合
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
 - [ ] T10.2 每条链路延迟标定表（误差 < 20ms）
-- [x] T10.3 时间对齐——✅ **2026-11-29 完成（指标改为 age P95）**：雷达用窗口结束帧时刻、视觉用 K230 `ticks_ms`+最小延迟估计、激光按 `scan_time` 修正到扫描结束；10Hz 公共栅格 `fusion_grid` 实测 **age P95：视觉 174–183ms、激光 152–157ms、雷达 1.34–1.35s**，全部达标。自由运行传感器下原定 10ms 严格对齐物理不可达（相位差 55–80ms），架构建议见 `docs/T10.3-时间对齐.md`。
+- [x] T10.3 时间对齐——✅ **2026-11-29 完成（指标改为 age P95）**：雷达用窗口结束帧时刻、视觉用 K230 `ticks_ms`+最小延迟估计、激光按 `scan_time` 修正到扫描结束；10Hz 公共栅格 `fusion_grid` 实测 **age P95：视觉 174–183ms、激光 152–157ms、雷达 1.34–1.35s**，全部达标。自由运行传感器下原定 10ms 严格对齐物理不可达（相位差 55–80ms），架构建议见 `docs/T10.3-时间对齐.md`。**2026-12-11 纯逻辑抽取**：`time_align_core.py` + 11 项测试，节点只留订阅/发布；`slop` 文档同步为 3.0s。
 
 ## Phase 11：CAN 融合与去树莓派
 - [ ] T11.1 Jetson CAN up：USB-CAN（CANable/SLCAN，SocketCAN）——🟡 2026-12-11 硬件已锁定：RRC-M4 V1.2 **板载 VP230 + 120R（实物与原理图一致）**，F407 侧无需另购收发器；Jetson 侧 USB-CAN 需用户自购，优先 **SLCAN 兼容 + 120R 跳线**（L4T 4.9 内核对 `slcan` 最稳），型号待定
-- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟡 **草案 v0.1 + 纯 Python 编解码已完成**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；`termite_bringup/can_protocol.py` + 27 项边界测试 + `termite_bringup/can_node.py`（心跳/命令/参数/离线监控，27 项测试）+ `scripts/can_virtual_smoke.py`（virtual 总线 PING→ACK）+ `can/termite.dbc`（9 条报文，cantools 逐字节校验）+ `docs/CAN接线与上电checklist.md`；全量 pytest 112 项。**3 节点已定**：Jetson `0x1` + RRC-M4 `0x2` + 辅助传感器节点 `0x3`（首版用第二路 USB-CAN/`cangen` 模拟；Pi5 不上 CAN）。待评审后冻结
+- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟡 **草案 v0.1 + 纯 Python 编解码已完成**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；`termite_bringup/can_protocol.py` + 27 项边界测试 + `termite_bringup/can_node.py`（心跳/命令/参数/离线监控，27 项测试）+ `scripts/can_virtual_smoke.py`（virtual 总线 PING→ACK）+ `can/termite.dbc`（9 条报文，cantools 逐字节校验）+ `docs/CAN接线与上电checklist.md`；全量 pytest 123 项。**3 节点已定**：Jetson `0x1` + RRC-M4 `0x2` + 辅助传感器节点 `0x3`（首版用第二路 USB-CAN/`cangen` 模拟；Pi5 不上 CAN）。待评审后冻结
 - [ ] T11.3 F407 板 CAN 节点固件（bxCAN，板载 VP230，PD0/PD1 = AF9），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）；`0x3` 传感器节点固件另做，首版用模拟节点
   - 🟡 前置是**协议冻结**，不是 USB-CAN。C 版编解码可在 PC 上用 gcc 主机测试；USB-CAN 只影响 bxCAN 驱动和真实总线联调。
 - [x] T11.4 ✅ 定案（2026-12-11 修正）：**底盘仍走 UART**；板载 CAN 只做辅助通道。V1.2 原理图第 2 页：U2 VP230（PD1→D、PD0→R、RS 接地、VREF 悬空）、R23 120R 跨接 CANH/CANL、CAN 引到 26 pin 扩展口 H1 的 **pin23=CANL / pin24=CANH**。当前固件 PD0/PD1 为 analog、未占用，加 CAN 无引脚冲突。**实物已确认与原理图一致**。

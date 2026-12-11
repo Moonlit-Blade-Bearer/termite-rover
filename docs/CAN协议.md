@@ -444,7 +444,7 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 - `ros2_ws/src/termite_bringup/test/test_can_node.py`：26 项状态机测试（心跳周期、PING/ACK、参数读写、状态拒绝、上线/离线）；
 - `scripts/can_virtual_smoke.py`：用 `python-can` 的 virtual 总线跑 PING→ACK，不需要 USB-CAN；
 - `can/termite.dbc` + `scripts/can_dbc_check.py`：9 条报文，`cantools` 校验与 Python 逐字节一致；
-- 全量 pytest 112 项通过，纯逻辑模块覆盖率约 95%。
+- 全量 pytest 123 项通过，纯逻辑模块覆盖率约 96%。
 
 ```bash
 python scripts/can_virtual_smoke.py
