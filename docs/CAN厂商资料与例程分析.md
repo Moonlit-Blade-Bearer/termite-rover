@@ -146,4 +146,4 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 2. Jetson 侧 USB-CAN 型号（CANable/SLCAN/其他）与 Linux SocketCAN 支持；
 3. USB-CAN 端是否自带 120R 终端。
 
-协议已冻结为 [docs/CAN协议.md](CAN协议.md) v1.0（500 kbps、经典 CAN 2.0、11 位 ID）；C 编解码/ bxCAN 配置在 `firmware/tests/host/can_codec/`。
+协议已冻结为 [docs/CAN协议.md](CAN协议.md) v1.0（500 kbps、经典 CAN 2.0、11 位 ID）；C 编解码/ bxCAN 配置在 `firmware/rrc-m4-src/Hiwonder/Peripherals/`，HAL/FreeRTOS 胶水在 `Hiwonder/Portings/can_porting.c`。

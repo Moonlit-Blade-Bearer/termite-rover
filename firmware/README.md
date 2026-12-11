@@ -23,9 +23,11 @@
 | `0001-host-link-watchdog.patch` | 上位机 500ms 无合法帧 → 停电机 | `docs/固件补丁A-上位机失联看门狗.md` |
 | `0002-enable-imu-report.patch` | 第16节工程默认注释了 IMU 上报，开启它（上位机 EKF 依赖） | 同上 |
 | `0003-xinput-and-gamepad-chassis.patch` | B1 + B2：新增 XInput 主机类（飞智直连）与纯函数报文解析 `xinput_parse`、`USBH_Process` 调用、UART TX 失败恢复；新增 `gamepad_ctrl` 手柄直控底盘 + ROS 仲裁；`host_watchdog` 失联看门狗；协议入口边界检查与电机限幅；FreeRTOS 栈溢出/堆耗尽钩子 | `docs/固件补丁B1-XInput手柄.md`、`docs/固件补丁B2-手柄直控底盘.md`、`docs/固件协议入口加固.md`、`docs/RRC-M4串口协议.md`、`docs/FreeRTOS安全配置.md` |
+| `0004-can-firmware.patch` | CAN v1.0 固件节点：PD0/PD1 AF9、bxCAN 500 kbps/双 bank 滤波器、FreeRTOS RX 队列、1 Hz 心跳、命令/应答、参数、Bus-Off 恢复与事件；新增 `can_protocol`/`can_bxcan`/`can_node`/`can_porting` | `docs/CAN协议.md`、`docs/CAN接线与上电checklist.md` |
 
 > `0003` 是 B1 与 B2 的合并补丁（两个功能都改到 `app.c` / `.uvprojx`，拆开意义不大）。
-> 已在干净的厂商源码上验证：依次应用 `0001 0002 0003` 后，17 个文件与本机工作树逐字节一致。
+> `0001`–`0003` 已在干净的厂商源码上验证：17 个文件与本机工作树逐字节一致。
+> `0004` 是 CAN 集成补丁，在打完 `0001`–`0003` 的源码上应用；已用补丁基线做 `git apply --check` 和逐字节回放验证。
 > B1/B2 文件已用 cppcheck 2.22 做过静态分析，见 `docs/固件静态分析.md`。
 
 ## 应用补丁
@@ -42,6 +44,7 @@ cd firmware/rrc-m4-src
 git -c core.autocrlf=false apply ../patches/0001-host-link-watchdog.patch
 git -c core.autocrlf=false apply ../patches/0002-enable-imu-report.patch
 git -c core.autocrlf=false apply ../patches/0003-xinput-and-gamepad-chassis.patch
+git -c core.autocrlf=false apply ../patches/0004-can-firmware.patch
 ```
 
 > 厂商源码是 CRLF，补丁里也保留 CRLF。Windows 上 `core.autocrlf=true` 时
@@ -113,6 +116,6 @@ tar -xf "<厂商 rar 路径>" -C C:\Windows\Temp\opencode\rrc16
 # 2) 拷到本目录，再打补丁
 robocopy C:\Windows\Temp\opencode\rrc16\RosRobotControllerM4-armclang firmware\rrc-m4-src /E
 
-# 3) 依次应用全部补丁（0001/0002/0003）
+# 3) 依次应用全部补丁（0001/0002/0003/0004）
 .\firmware\apply_patches.ps1
 ```

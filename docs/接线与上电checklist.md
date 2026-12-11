@@ -92,7 +92,7 @@ pyocd flash -t stm32f407vetx <hex>
 - 回滚：`pyocd flash -t stm32f407vetx firmware/backup/<文件>.bin`；
 - 源码重建：
   1. 解压厂商第 16 节 rar 到 `firmware/rrc-m4-src`；
-  2. `.\firmware\apply_patches.ps1`（0001 看门狗、0002 IMU 上报、0003 B1+B2）；
+  2. `.\firmware\apply_patches.ps1`（0001 看门狗、0002 IMU 上报、0003 B1+B2、0004 CAN）；
 - 补丁应用必须带 `core.autocrlf=false`，脚本已处理。
 
 ## 6. 日常 30 秒自检

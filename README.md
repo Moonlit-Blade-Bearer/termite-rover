@@ -14,7 +14,7 @@
 | **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启；**桌面 COM13：人像 89/89 dets、5 分钟 2,639 帧/0 坏帧、age P95≈100ms** |
 | **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5；全量 test 25,846 窗复现 AUC 0.9418 / MAE 5.498mm；全量 CSV 重算 110 会话指标一致；误差分析定位 45/50mm 深度饱和、35/40mm 胡桃木漏检、50mm 榉木误报；薄板偏移+深度区间已进节点（test MAE 5.498→5.290，区间覆盖率 0.85–0.99）**；剩余活体/木板实测 |
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
-| **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机（各 27 项）+ C 编解码（10 组）+ bxCAN 配置（5 组）+ DBC；**24h 压缩模拟 PASS**；等 USB-CAN 与 HAL/IRQ 集成 |
+| **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机 + C 编解码（10 组）+ 节点状态机（8 组）+ bxCAN 配置（5 组）+ DBC；**24h 压缩模拟 PASS**；**F407 HAL/IRQ/FreeRTOS 已集成，Keil 编译 0 error / 0 warning（未烧板）**；等 USB-CAN 台架 |
 | **M4 导航** | ⏸ 等建图；Nav2 是否在镜像内待确认 |
 
 **当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
@@ -123,7 +123,7 @@ $env:CPPCHECK_PATH = "C:\tools\cppcheck\cppcheck.exe"   # 或加入 PATH
 python firmware/tests/host/run_host_test.py --analyze
 ```
 
-B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项 + CAN 编解码 10 组 + bxCAN 配置 5 组，
+B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项 + CAN 编解码 10 组 + CAN 节点状态机 8 组 + bxCAN 配置 5 组，
 再加 XInput/packet 各 20 万帧随机 fuzz 和 `gcc -fanalyzer` 静态分析；覆盖按键/十字键/轴映射、方向、
 死区、死手键、1 秒交还、300ms 失联、500ms 看门狗、速度限幅与畸形帧越界防护。
 CI 的 `firmware-host` 跑测试 + analyzer，`firmware-sanitize` 用 ASan/UBSan 再跑一遍。

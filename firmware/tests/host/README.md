@@ -94,7 +94,7 @@ python firmware/tests/host/run_host_test.py
 
 ## CAN 协议编解码（10 组）
 
-`can_codec/can_protocol.c/.h` 是 v1.0 的可移植 C 实现，主机测试覆盖：
+`can_codec/can_protocol.c/.h` 是 v1.0 的可移植 C 实现（host 跟踪副本）；`0004` 补丁会把同一份加到固件树 `Hiwonder/Peripherals/`。主机测试覆盖：
 
 - 11 位 ID 拼/拆；
 - 心跳、命令、应答、毫米波、环境量、事件、时间同步的已知字节与往返；
@@ -115,7 +115,23 @@ python firmware/tests/host/run_host_test.py
 - 11 位标准 ID 的 32 位掩码滤波器寄存器值；
 - 目标节点 + 广播两个 filter bank。
 
-以后包一层 `HAL_CAN_ConfigFilter` 即可；主机测试不需要板子。
+固件里由 `Core/Src/can.c` 包成 `HAL_CAN_ConfigFilter`；主机测试不需要板子。
+
+## CAN 节点状态机（8 组）
+
+`can_codec/can_node.c/.h`（host 跟踪副本，`0004` 补丁同步到固件树）不依赖 HAL/RTOS：
+
+- BOOT 100ms 后转 OK；心跳 seq/uptime/TEC/REC；
+- PING、SET_REPORT_PERIOD、SENSOR_START/STOP、SET/GET_PARAM、CLEAR_ERROR、未知命令；
+- BOOT/ERROR/SAFE 状态只允许 PING/GET_PARAM/CLEAR_ERROR；
+- ACK 的 seq 复制请求、data_len/data 编码；
+- 事件帧和 4 位 seq 回绕。
+
+HAL/FreeRTOS 胶水在固件树 `Hiwonder/Portings/can_porting.c`（由 `0004` 补丁加入），
+负责 RX 队列、心跳任务、Bus-Off 事件和发送邮箱；Keil 工程已包含这些文件。
+
+本地同时存在 host 副本和固件树时，`run_host_test.py` 会先比较 6 个 CAN 文件，
+不一致直接报错，避免两边漂移。
 
 ## 随机畸形帧 fuzz
 
@@ -158,7 +174,7 @@ python firmware/tests/host/run_host_test.py
 
 `.github/workflows/python-tests.yml`：
 
-- `firmware-host` 在 Ubuntu 上跑六套测试 + `gcc -fanalyzer`；
+- `firmware-host` 在 Ubuntu 上跑七套测试 + `gcc -fanalyzer`；
 - `firmware-sanitize` 用 ASan/UBSan 再跑一遍（含两套 20 万帧 fuzz）。
 
 都不需要固件源码或任何硬件。

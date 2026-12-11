@@ -65,10 +65,19 @@ try {
     $commit = 'nogit'
 }
 
-$patchPath = Join-Path $repoRoot 'firmware\patches\0003-xinput-and-gamepad-chassis.patch'
+$patchFiles = @(Get-ChildItem (Join-Path $repoRoot 'firmware\patches') -Filter '*.patch' |
+    Sort-Object Name)
+$patches = @()
+foreach($p in $patchFiles) {
+    $patches += [ordered]@{
+        file   = $p.Name
+        sha256 = (Get-FileHash $p.FullName -Algorithm SHA256).Hash
+    }
+}
 $patchHash = $null
-if(Test-Path $patchPath) {
-    $patchHash = (Get-FileHash $patchPath -Algorithm SHA256).Hash
+$p3 = $patches | Where-Object { $_.file -like '0003-*' } | Select-Object -First 1
+if($p3) {
+    $patchHash = $p3.sha256
 }
 
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
@@ -177,6 +186,7 @@ $manifest = [ordered]@{
     git_commit   = $commit
     git_dirty    = $dirty
     patch_sha256 = $patchHash
+    patches      = $patches
     project      = $Project
     uv4          = $Uv4
     rebuild      = (-not [bool]$Incremental)

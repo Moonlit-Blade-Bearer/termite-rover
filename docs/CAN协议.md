@@ -3,7 +3,7 @@
 > 状态：**v1.0 冻结（2026-12-11）**。ID 分配、报文布局、错误码、心跳/离线语义不再改；新增字段走 v1.1。  
 > 硬件前提已确认：RRC-M4 V1.2 实物与原理图一致，板载 **VP230 + 120R**。  
 > 适用范围：Jetson ↔ RRC-M4 ↔ 辅助传感器节点。**底盘运动仍走 UART，CAN 不接管底盘。**  
-> 参考实现：Python `can_protocol.py` / `can_node.py`；C `firmware/tests/host/can_codec/`。
+> 参考实现：Python `can_protocol.py` / `can_node.py`；C host 副本 `firmware/tests/host/can_codec/`；固件树 `Hiwonder/Peripherals/` + `Hiwonder/Portings/can_porting.c`（由 `0004` 补丁加入）。
 
 ## 1. 物理层
 
@@ -410,12 +410,12 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 
 - PD0/PD1 配 `GPIO_AF9_CAN1`，无上下拉；
 - 滤波器：两个 32 位掩码 bank，一个收本节点 ID（mask 低 4 位），一个收广播 `0xF`；也可以先接收全部、软件过滤；
-  - 位时序/滤波器寄存器值已做主机测试：`firmware/tests/host/can_codec/can_bxcan.c/.h`（42 MHz → 7/8/3/1；标准 ID `id<<5`；目标节点 + 广播两 bank）；
+  - 位时序/滤波器寄存器值已做主机测试：`firmware/rrc-m4-src/Hiwonder/Peripherals/can_bxcan.c/.h`（42 MHz → 7/8/3/1；标准 ID `id<<5`；目标节点 + 广播两 bank）；
 - RX FIFO0 中断优先级在**数值上不小于** `configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY`（通常 5），建议设 6；否则中断里不能调 FreeRTOS 的 FromISR API；
-- 中断里只做 `HAL_CAN_GetRxMessage` + 入环形缓冲/任务通知，解析放任务；
-- 发送用 `HAL_CAN_AddTxMessage`，检查空邮箱，最多等 10 ms，不忙等；
-- 心跳任务 1 Hz，传感器任务按配置周期；
-- Bus-Off 后读 ESR 清标志，必要时重新 `HAL_CAN_Start`。
+- 中断里只做 `HAL_CAN_GetRxMessage` + 入 FreeRTOS 队列（16 帧静态队列），解析放任务；
+- 发送用 `HAL_CAN_AddTxMessage`，检查空邮箱，最多等 10 ms（`osDelay(1)` 重试），不忙等；
+- 心跳任务 1 Hz，传感器任务按配置周期；RRC 任务栈 1 KB 静态分配，RX 队列 16 帧静态分配；
+- Bus-Off 由 `ABOM=ENABLE` 自动恢复；任务轮询 ESR，恢复后补发一次 Bus-Off 事件和上线事件，不重复 `HAL_CAN_Start`。
 
 ### 9.2 Jetson 侧
 
@@ -449,7 +449,10 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 - `scripts/can_virtual_bus.py`：3 节点（Jetson/RRC/传感器）压缩时间模拟，覆盖心跳、PING/ACK、参数、Bus-Off 拒命令、离线/恢复；
   - **24h 压缩模拟（2026-12-12）**：`--duration 86400 --step-ms 20`，协议时间 86,400 s、实际 13.38 s；172,772 心跳、17,285 命令、17,284 OK + 1 REJECTED、0 bad。注意这是逻辑时间压缩，不是真实 24h/硬件浸泡；
 - `can/termite.dbc` + `scripts/can_dbc_check.py`：9 条报文，`cantools` 校验与 Python 逐字节一致；
-- `firmware/tests/host/can_codec/can_protocol.c/.h`：v1.0 可移植 C 实现，10 组 gcc 主机测试，已知字节与 Python 完全一致；
+- `firmware/tests/host/can_codec/can_protocol.c/.h`：v1.0 可移植 C 实现（host 副本），10 组 gcc 主机测试，已知字节与 Python 完全一致；
+- `firmware/tests/host/can_codec/can_node.c/.h`：节点状态机（host 副本），8 组主机测试（心跳/命令/应答/参数/Boot 限制/事件/seq 回绕）；
+- `firmware/rrc-m4-src/Core/Src/can.c`：bxCAN 500 kbps、双 bank 滤波器、PD0/PD1 AF9、NVIC 6；
+- `firmware/rrc-m4-src/Hiwonder/Portings/can_porting.c`：FreeRTOS 任务、16 帧 RX 队列、1 Hz 心跳、ACK、Bus-Off 恢复/事件；
 - 全量 pytest 137 项通过，纯逻辑模块覆盖率约 96%。
 
 ```bash
@@ -491,9 +494,10 @@ ack = can.Ack(src=can.NODE_RRC, dest=can.NODE_JETSON,
 ### 10.3 冻结与实现顺序
 
 - **2026-12-11 已冻结为 v1.0**：ID 表、命令集、应答匹配、错误码、心跳/离线语义确认完毕；
-- **C 编解码 + 10 组 gcc 主机测试已完成**：`firmware/tests/host/can_codec/`，与 Python 已知字节逐字节一致；
-- USB-CAN 只影响 bxCAN 驱动和真实总线联调，PC 端 C 编解码不需要它；
-- 剩余顺序：bxCAN 驱动集成 → USB-CAN 台架 → 3 节点 24h 浸泡。
+- **C 编解码 + 10 组 gcc 主机测试已完成**：host 副本在 `firmware/tests/host/can_codec/`，与 Python 已知字节逐字节一致；
+- **bxCAN 驱动集成已完成（2026-12-12）**：`0004-can-firmware.patch` 新增固件树副本、HAL/IRQ/FreeRTOS 队列/1 Hz 心跳/命令应答/Bus-Off 事件；`build_firmware.ps1` 编译 **0 error / 0 warning**，尚未烧板；
+- USB-CAN 只影响真实总线联调，PC 端 C 编解码和固件编译不需要它；
+- 剩余顺序：USB-CAN 台架 → 3 节点 24h 浸泡。
 
 ## 11. 变更记录
 

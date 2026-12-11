@@ -32,6 +32,27 @@ PATCH = ROOT / "firmware" / "patches" / "0003-xinput-and-gamepad-chassis.patch"
 PACKET_FIXTURE = HERE / "fixtures" / "packet_handle.c"
 PACKET_LOCAL = ROOT / "firmware" / "rrc-m4-src" / "Hiwonder" / "System" / "packet_handle.c"
 CAN_DIR = HERE / "can_codec"
+FIRMWARE_CAN_DIR = ROOT / "firmware" / "rrc-m4-src" / "Hiwonder" / "Peripherals"
+CAN_FILES = (
+    "can_protocol.c", "can_protocol.h",
+    "can_bxcan.c", "can_bxcan.h",
+    "can_node.c", "can_node.h",
+)
+
+
+def check_can_mirror() -> list[str]:
+    """本地有固件树时，检查 host 副本与固件副本一致；CI 没有固件树则跳过。"""
+    if not FIRMWARE_CAN_DIR.is_dir():
+        return []
+    bad: list[str] = []
+    for name in CAN_FILES:
+        host = CAN_DIR / name
+        firmware = FIRMWARE_CAN_DIR / name
+        if not firmware.is_file():
+            bad.append(f"{name}: 固件树缺少")
+        elif host.read_bytes() != firmware.read_bytes():
+            bad.append(f"{name}: 两边内容不同")
+    return bad
 
 WANTED = (
     "Hiwonder/System/gamepad_ctrl.c",
@@ -254,6 +275,19 @@ def run_can(exe: Path) -> list[str]:
     return failed
 
 
+def run_can_node(exe: Path) -> list[str]:
+    result = subprocess.run(
+        [str(exe)], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((result.stdout or "").strip() or "FAIL: can_node (no output)")
+    if result.returncode != 0:
+        if result.stderr.strip():
+            print(result.stderr.strip())
+        return ["can_node"]
+    return []
+
+
 def run_bxcan(exe: Path) -> list[str]:
     result = subprocess.run(
         [str(exe)], capture_output=True, text=True,
@@ -279,6 +313,7 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
         ("packet_handle", PACKET_FIXTURE, (HERE / "stubs" / "packet",)),
         ("can_protocol", CAN_DIR / "can_protocol.c", (CAN_DIR,)),
         ("can_bxcan", CAN_DIR / "can_bxcan.c", (CAN_DIR,)),
+        ("can_node", CAN_DIR / "can_node.c", (CAN_DIR,)),
     )
     failed: list[str] = []
     for name, source, includes in jobs:
@@ -305,7 +340,7 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet", "can", "bxcan"),
+    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet", "can", "can_node", "bxcan"),
                         default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--analyze", action="store_true", help="用 gcc -fanalyzer 做静态分析")
@@ -320,13 +355,22 @@ def main() -> int:
         print("watchdog: host_watchdog (8 cases)")
         print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
         print("can: can_protocol v1.0 (10 groups) + fuzz (200k)")
+        print("can_node: heartbeat/command/ACK/params/events (8 groups)")
         print("bxcan: 500k timing + standard-ID filters (5 groups)")
-        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can/bxcan")
+        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can/can_node/bxcan")
         print("sanitize: ASan/UBSan build (Linux/CI)")
         return 0
 
     if not PATCH.is_file():
         print(f"缺少补丁：{PATCH}")
+        return 1
+
+    mirror = check_can_mirror()
+    if mirror:
+        print("CAN host 副本与固件树不一致：")
+        for item in mirror:
+            print(f"  - {item}")
+        print("请同步 firmware/tests/host/can_codec/ 与 Hiwonder/Peripherals/")
         return 1
 
     if os.name == "nt":
@@ -433,6 +477,19 @@ def main() -> int:
                 failed.append("can(compile)")
             else:
                 failed.extend(run_can(exe))
+
+        if args.suite in ("all", "can_node"):
+            exe = build(
+                cc, work, "test_can_node",
+                HERE / "test_can_node.c",
+                [CAN_DIR / "can_node.c", CAN_DIR / "can_protocol.c"],
+                [CAN_DIR],
+                env, sanitize=args.sanitize,
+            )
+            if exe is None:
+                failed.append("can_node(compile)")
+            else:
+                failed.extend(run_can_node(exe))
 
         if args.suite in ("all", "bxcan"):
             exe = build(

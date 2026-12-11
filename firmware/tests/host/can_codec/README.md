@@ -1,4 +1,4 @@
-# can_protocol v1.0（可移植 C 编解码）
+# can_protocol v1.0（host 跟踪副本）
 
 对应 [docs/CAN协议.md](../../../docs/CAN协议.md) v1.0：
 
@@ -7,24 +7,28 @@
 - 小端字节序，`CanFrame` 固定 8 字节；
 - 无 HAL / RTOS / 动态分配，只用 `stdint.h` + `string.h`。
 
-## 当前定位
+## 两处副本
 
-这是**主机测试版**，放在 `firmware/tests/host/can_codec/`，尚未接入 Keil 工程。
-等 bxCAN 驱动（T11.3）开始时，把 `can_protocol.c/.h` 复制进固件源码树即可，
-接口按 `CanFrame` + `CanXxx` 结构体设计，不依赖 STM32 HAL。
+本目录是 **host 测试的跟踪副本**，CI 直接编译这里（不依赖厂商固件树）：
 
-`can_bxcan.c/.h` 是同一目录下的纯配置模块：
+- `can_protocol.c/.h`
+- `can_bxcan.c/.h`
+- `can_node.c/.h`
 
-- APB1=42 MHz → 500 kbps：prescaler 7、BS1 8、BS2 3、SJW 1、采样点 75%；
-- 11 位标准 ID 的 32 位掩码滤波器寄存器值；
-- 目标节点 + 广播两个 filter bank。
+`0004-can-firmware.patch` 会把同样 6 个文件加到固件树：
 
-它只算寄存器值，不包含 HAL/IRQ；主机测试 `--suite bxcan` 覆盖。
+- `firmware/rrc-m4-src/Hiwonder/Peripherals/`
+
+HAL/FreeRTOS 胶水 `can_porting.c/.h` 只在固件树，由 `0004` 补丁加入。
+
+本地两处都存在时，`run_host_test.py` 会逐字节比较；不一致直接报错。
+修改协议实现时，先改本目录，再同步到 `Hiwonder/Peripherals/`。
 
 ## 主机测试
 
 ```bash
 python firmware/tests/host/run_host_test.py --suite can
+python firmware/tests/host/run_host_test.py --suite can_node
 ```
 
 已知字节向量与 `ros2_ws/src/termite_bringup/test/test_can_protocol.py` 一致：

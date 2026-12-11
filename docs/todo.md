@@ -114,9 +114,9 @@
 
 ## Phase 11：CAN 融合与去树莓派
 - [ ] T11.1 Jetson CAN up：USB-CAN（CANable/SLCAN，SocketCAN）——🟡 2026-12-11 硬件已锁定：RRC-M4 V1.2 **板载 VP230 + 120R（实物与原理图一致）**，F407 侧无需另购收发器；Jetson 侧 USB-CAN 需用户自购，优先 **SLCAN 兼容 + 120R 跳线**（L4T 4.9 内核对 `slcan` 最稳），型号待定
-- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟢 **协议 v1.0 已冻结（2026-12-11）**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；Python `can_protocol.py`（27 项）+ `can_node.py`（27 项）+ `scripts/can_virtual_smoke.py` + `scripts/can_virtual_bus.py`（3 节点 600s 压缩模拟，1172 心跳/125 命令/0 bad）+ `can/termite.dbc`（9 条报文，cantools 逐字节校验）+ C `firmware/tests/host/can_codec/`（10 组 + 20 万帧解码 fuzz）+ `docs/CAN接线与上电checklist.md`；全量 pytest 137 项。**2026-12-12 24h 压缩模拟 PASS**：协议时间 86,400s/实际 13.38s，172,772 心跳、17,285 命令、17,284 OK+1 REJECTED、0 bad；**剩余**：真 3 节点 24h 台架（需 USB-CAN）
-- [ ] T11.3 F407 板 CAN 节点固件（bxCAN，板载 VP230，PD0/PD1 = AF9），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）；`0x3` 传感器节点固件另做，首版用模拟节点
-  - 🟢 协议已冻结 v1.0；C 编解码 + 10 组 gcc 主机测试在 `firmware/tests/host/can_codec/`；bxCAN 位时序/滤波器纯配置 + 5 组主机测试也已完成（42 MHz → 7/8/3/1，标准 ID `id<<5`）。**剩余**：HAL 包装、IRQ/FreeRTOS 队列集成；USB-CAN 只影响真实总线联调。
+- [ ] T11.2 《CAN 协议.md》：ID 表、心跳、错误码；3 节点 24h 0 错帧——🟢 **协议 v1.0 已冻结（2026-12-11）**：`docs/CAN协议.md`（经典 CAN 2.0、500 kbps、11 位 ID、心跳/命令/传感器/事件/错误码）；Python `can_protocol.py`（27 项）+ `can_node.py`（27 项）+ `scripts/can_virtual_smoke.py` + `scripts/can_virtual_bus.py`（3 节点 600s 压缩模拟，1172 心跳/125 命令/0 bad）+ `can/termite.dbc`（9 条报文，cantools 逐字节校验）+ C host 副本 `firmware/tests/host/can_codec/`（编解码 10 组 + 节点 8 组 + 20 万帧解码 fuzz；`0004` 补丁同步到固件树）+ `docs/CAN接线与上电checklist.md`；全量 pytest 137 项。**2026-12-12 24h 压缩模拟 PASS**：协议时间 86,400s/实际 13.38s，172,772 心跳、17,285 命令、17,284 OK+1 REJECTED、0 bad；**剩余**：真 3 节点 24h 台架（需 USB-CAN）
+- [x] T11.3 F407 板 CAN 节点固件（bxCAN，板载 VP230，PD0/PD1 = AF9），承担 CAN 网络辅助通道（毫米波/声学等；ArmPi Ultra 臂本身不走此线）；`0x3` 传感器节点固件另做，首版用模拟节点
+  - ✅ **2026-12-12 集成完成（未烧板）**：`Core/Src/can.c`（MX_CAN1_Init/HAL_CAN_MspInit/双 bank 滤波器）、`Hiwonder/Peripherals/can_node.c`（纯逻辑状态机）、`Hiwonder/Portings/can_porting.c`（FreeRTOS 任务/16 帧 RX 队列/1 Hz 心跳/ACK/Bus-Off 事件）；CAN1_RX0/SCE 优先级 6，任务栈 1KB 静态；Keil 重编译 **0 error / 0 warning**，hex/axf 已生成。**剩余**：USB-CAN 真实总线联调、板上跑通 PING/心跳、Bus-Off 拔线测试。
 - [x] T11.4 ✅ 定案（2026-12-11 修正）：**底盘仍走 UART**；板载 CAN 只做辅助通道。V1.2 原理图第 2 页：U2 VP230（PD1→D、PD0→R、RS 接地、VREF 悬空）、R23 120R 跨接 CANH/CANL、CAN 引到 26 pin 扩展口 H1 的 **pin23=CANL / pin24=CANH**。当前固件 PD0/PD1 为 analog、未占用，加 CAN 无引脚冲突。**实物已确认与原理图一致**。
 - [ ] T11.5 臂端 Pi5 保留（ArmPi Ultra 自带主控，不摘除）；臂端官方栈随车 24h 稳定性达标
 - [x] T11.6 ❌ 关闭（2026-12-11）：板载 VP230 只支持经典 CAN 2.0（≤1 Mbps），**CAN FD 不可用**
