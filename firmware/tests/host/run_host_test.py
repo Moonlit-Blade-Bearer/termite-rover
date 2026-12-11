@@ -3,13 +3,14 @@
 
 源码不依赖本地固件目录：直接从 firmware/patches/0003-*.patch 里提取
 gamepad_ctrl / xinput_parse / host_watchdog；packet_handle 用 fixtures；
-CAN 编解码直接用 firmware/tests/host/can_codec/ 的 v1.0 源码。
+CAN 编解码与 bxCAN 配置直接用 firmware/tests/host/can_codec/ 的源码。
 
 用法：
     python firmware/tests/host/run_host_test.py
     python firmware/tests/host/run_host_test.py --suite gamepad
     python firmware/tests/host/run_host_test.py --suite xinput --keep
     python firmware/tests/host/run_host_test.py --suite can
+    python firmware/tests/host/run_host_test.py --suite bxcan
     python firmware/tests/host/run_host_test.py --analyze
     python firmware/tests/host/run_host_test.py --sanitize   # Linux/CI
     CC=gcc python firmware/tests/host/run_host_test.py
@@ -240,6 +241,19 @@ def run_can(exe: Path) -> list[str]:
     return []
 
 
+def run_bxcan(exe: Path) -> list[str]:
+    result = subprocess.run(
+        [str(exe)], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((result.stdout or "").strip() or "FAIL: can_bxcan (no output)")
+    if result.returncode != 0:
+        if result.stderr.strip():
+            print(result.stderr.strip())
+        return ["can_bxcan"]
+    return []
+
+
 def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
     """用 gcc -fanalyzer 扫一遍主机侧源码；有 warning 就算失败。"""
     jobs = (
@@ -251,6 +265,7 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
          (HERE / "stubs", work / "Hiwonder" / "System")),
         ("packet_handle", PACKET_FIXTURE, (HERE / "stubs" / "packet",)),
         ("can_protocol", CAN_DIR / "can_protocol.c", (CAN_DIR,)),
+        ("can_bxcan", CAN_DIR / "can_bxcan.c", (CAN_DIR,)),
     )
     failed: list[str] = []
     for name, source, includes in jobs:
@@ -277,7 +292,7 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet", "can"),
+    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet", "can", "bxcan"),
                         default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--analyze", action="store_true", help="用 gcc -fanalyzer 做静态分析")
@@ -292,7 +307,8 @@ def main() -> int:
         print("watchdog: host_watchdog (8 cases)")
         print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
         print("can: can_protocol v1.0 (10 groups)")
-        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can")
+        print("bxcan: 500k timing + standard-ID filters (5 groups)")
+        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can/bxcan")
         print("sanitize: ASan/UBSan build (Linux/CI)")
         return 0
 
@@ -404,6 +420,19 @@ def main() -> int:
                 failed.append("can(compile)")
             else:
                 failed.extend(run_can(exe))
+
+        if args.suite in ("all", "bxcan"):
+            exe = build(
+                cc, work, "test_can_bxcan",
+                HERE / "test_can_bxcan.c",
+                [CAN_DIR / "can_bxcan.c", CAN_DIR / "can_protocol.c"],
+                [CAN_DIR],
+                env, sanitize=args.sanitize,
+            )
+            if exe is None:
+                failed.append("bxcan(compile)")
+            else:
+                failed.extend(run_bxcan(exe))
 
         if args.analyze:
             failed.extend(analyze(cc, work, env))

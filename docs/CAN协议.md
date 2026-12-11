@@ -410,6 +410,7 @@ hcan1.Init.TransmitFifoPriority = ENABLE;
 
 - PD0/PD1 配 `GPIO_AF9_CAN1`，无上下拉；
 - 滤波器：两个 32 位掩码 bank，一个收本节点 ID（mask 低 4 位），一个收广播 `0xF`；也可以先接收全部、软件过滤；
+  - 位时序/滤波器寄存器值已做主机测试：`firmware/tests/host/can_codec/can_bxcan.c/.h`（42 MHz → 7/8/3/1；标准 ID `id<<5`；目标节点 + 广播两 bank）；
 - RX FIFO0 中断优先级在**数值上不小于** `configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY`（通常 5），建议设 6；否则中断里不能调 FreeRTOS 的 FromISR API；
 - 中断里只做 `HAL_CAN_GetRxMessage` + 入环形缓冲/任务通知，解析放任务；
 - 发送用 `HAL_CAN_AddTxMessage`，检查空邮箱，最多等 10 ms，不忙等；

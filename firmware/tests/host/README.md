@@ -22,6 +22,7 @@ python firmware/tests/host/run_host_test.py --suite xinput
 python firmware/tests/host/run_host_test.py --suite watchdog
 python firmware/tests/host/run_host_test.py --suite packet
 python firmware/tests/host/run_host_test.py --suite can
+python firmware/tests/host/run_host_test.py --suite bxcan
 python firmware/tests/host/run_host_test.py --analyze       # 额外跑 gcc -fanalyzer
 python firmware/tests/host/run_host_test.py --sanitize      # ASan/UBSan（Linux/CI）
 ```
@@ -102,6 +103,17 @@ python firmware/tests/host/run_host_test.py
 
 已知向量与 Python `test_can_protocol.py` 完全一致。
 
+## bxCAN 纯配置（5 组）
+
+`can_codec/can_bxcan.c/.h` 不依赖 HAL，只算：
+
+- **500 kbps 位时序**：APB1=42 MHz → prescaler=7、BS1=8、BS2=3、SJW=1、采样点 75%；
+- 其他 APB1（36/24/6 MHz）与非法 APB1；
+- 11 位标准 ID 的 32 位掩码滤波器寄存器值；
+- 目标节点 + 广播两个 filter bank。
+
+以后包一层 `HAL_CAN_ConfigFilter` 即可；主机测试不需要板子。
+
 ## 随机畸形帧 fuzz
 
 `test_packet_handle fuzz 200000` 用确定性 xorshift 随机数，向五个已注册的
@@ -117,6 +129,7 @@ python firmware/tests/host/run_host_test.py
 - `host_watchdog.c`
 - `packet_handle.c`
 - `can_protocol.c`
+- `can_bxcan.c`
 
 有 warning 或编译失败即算失败。CI 的 `firmware-host` job 会带 `--analyze`。
 

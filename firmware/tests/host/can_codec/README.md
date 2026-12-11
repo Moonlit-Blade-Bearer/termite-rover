@@ -13,6 +13,14 @@
 等 bxCAN 驱动（T11.3）开始时，把 `can_protocol.c/.h` 复制进固件源码树即可，
 接口按 `CanFrame` + `CanXxx` 结构体设计，不依赖 STM32 HAL。
 
+`can_bxcan.c/.h` 是同一目录下的纯配置模块：
+
+- APB1=42 MHz → 500 kbps：prescaler 7、BS1 8、BS2 3、SJW 1、采样点 75%；
+- 11 位标准 ID 的 32 位掩码滤波器寄存器值；
+- 目标节点 + 广播两个 filter bank。
+
+它只算寄存器值，不包含 HAL/IRQ；主机测试 `--suite bxcan` 覆盖。
+
 ## 主机测试
 
 ```bash
