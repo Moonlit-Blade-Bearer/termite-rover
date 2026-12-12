@@ -8,7 +8,7 @@
 
 纯逻辑，不依赖 ROS/模型。
 """
-from __future__ import annotations
+from typing import Tuple
 
 THIN_LO = 6.0
 THIN_HI = 12.0
@@ -29,7 +29,7 @@ def correct_depth(raw_mm: float) -> float:
     return raw
 
 
-def depth_band(raw_mm: float) -> tuple[float, float, str]:
+def depth_band(raw_mm: float) -> Tuple[float, float, str]:
     """返回 (low, high, confidence)。
 
     - raw < 12：±10mm，low；
