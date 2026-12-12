@@ -10,7 +10,6 @@
     /fusion/status  (std_msgs/String, JSON)  每 10s 的 age 统计
 """
 import json
-import time
 
 import rclpy
 from rclpy.node import Node
@@ -40,7 +39,7 @@ class FusionGrid(Node):
         self.latest = {'scan': None, 'vision': None, 'radar': None}
         self.stamps = {'scan': None, 'vision': None, 'radar': None}
         self.ages = {'scan': [], 'vision': [], 'radar': []}
-        self.window_start = time.time()
+        self.window_start = self._now()
 
         self.pub_state = self.create_publisher(String, '/fusion/state', 10)
         self.pub_status = self.create_publisher(String, '/fusion/status', 10)
@@ -58,17 +57,21 @@ class FusionGrid(Node):
                                % (rate, self.max_age['vision'] * 1000,
                                   self.max_age['radar'] * 1000))
 
+    def _now(self):
+        """ROS 时钟；bag replay 时配合 use_sim_time 才能算对 age。"""
+        return self.get_clock().now().nanoseconds / 1e9
+
     def _on(self, key, msg):
         scan_time = 0.0
         if key == 'scan':
             scan_time = float(getattr(msg, 'scan_time', 0.0) or 0.0)
         ts = effective_stamp(msg.header.stamp.sec, msg.header.stamp.nanosec,
-                             scan_time, fallback=time.time())
+                             scan_time, fallback=self._now())
         self.latest[key] = msg
         self.stamps[key] = ts
 
     def _tick(self):
-        now = time.time()
+        now = self._now()
         ages = {}
         for k in self.latest:
             ages[k] = None if self.stamps[k] is None else (now - self.stamps[k]) * 1000.0
@@ -97,7 +100,8 @@ class FusionGrid(Node):
                 self.ages[k].append(v)
 
     def _report(self):
-        el = max(time.time() - self.window_start, 1e-6)
+        now = self._now()
+        el = max(now - self.window_start, 1e-6)
 
         def pct(vals, q):
             value = percentile(vals, q)
@@ -116,7 +120,7 @@ class FusionGrid(Node):
         self.pub_status.publish(msg)
         self.get_logger().info(json.dumps(payload))
         self.ages = {'scan': [], 'vision': [], 'radar': []}
-        self.window_start = time.time()
+        self.window_start = now
 
 
 def main():

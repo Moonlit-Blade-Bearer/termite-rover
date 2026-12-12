@@ -27,6 +27,10 @@ RUN pip3 install --no-cache-dir pyserial==3.5 \
  || pip3 install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple pyserial==3.5 \
  || true
 
+# Python 3.6 没有标准库 dataclasses；termite_bringup 的 vision/time_align 用它。
+RUN pip3 install --no-cache-dir dataclasses==0.8 \
+ || pip3 install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple dataclasses==0.8
+
 # 非持久补丁：rclcpp 头文件（GCC7 optional<variant> 转换）
 COPY fixes.sh /tmp/fixes.sh
 RUN bash /tmp/fixes.sh && rm -f /tmp/fixes.sh
