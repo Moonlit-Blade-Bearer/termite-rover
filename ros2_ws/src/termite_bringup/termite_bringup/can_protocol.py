@@ -11,7 +11,7 @@
 本模块只做编解码和参数校验，不打开 SocketCAN、不依赖 python-can。
 可以直接用于上位机调试脚本、ROS2 can_bridge 和主机测试。
 """
-from __future__ import annotations
+from typing import Tuple
 
 import struct
 from dataclasses import dataclass
@@ -158,7 +158,7 @@ def _header(src: int, seq: int) -> int:
     return (seq << 4) | src
 
 
-def _split_header(byte0: int) -> tuple[int, int]:
+def _split_header(byte0: int) -> Tuple[int, int]:
     return byte0 & 0xF, (byte0 >> 4) & 0xF
 
 
@@ -170,7 +170,7 @@ def make_id(priority: int, msg_type: int, dest: int) -> int:
     return (priority << 8) | (msg_type << 4) | dest
 
 
-def parse_id(can_id: int) -> tuple[int, int, int]:
+def parse_id(can_id: int) -> Tuple[int, int, int]:
     """拆出 (priority, msg_type, dest)。"""
     _check_range("can_id", can_id, 0, 0x7FF)
     return (can_id >> 8) & 0x7, (can_id >> 4) & 0xF, can_id & 0xF

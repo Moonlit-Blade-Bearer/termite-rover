@@ -85,7 +85,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）、
 `vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）和
 `depth_calibration`（薄板偏移、深度区间/置信度）。
-当前 146 项，纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 93%）；
+当前 147 项（含 Python 3.6 语法兜底），纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 18 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：

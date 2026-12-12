@@ -14,7 +14,10 @@ setup(
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config', glob('config/*.yaml')),
     ],
-    install_requires=['setuptools'],
+    install_requires=[
+        'setuptools',
+        'dataclasses; python_version < "3.7"',
+    ],
     zip_safe=True,
     maintainer='chl',
     maintainer_email='chl@localhost',

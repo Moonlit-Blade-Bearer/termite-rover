@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """T10.3 融合栅格的纯数学（无 ROS / 无消息依赖）。"""
-from __future__ import annotations
+from typing import List, Optional
 
 
 def stamp_seconds(sec: int, nanosec: int) -> float:
@@ -22,13 +22,13 @@ def effective_stamp(sec: int, nanosec: int, scan_time: float = 0.0,
     return ts
 
 
-def age_ms(now: float, stamp: float | None) -> float | None:
+def age_ms(now: float, stamp: Optional[float]) -> Optional[float]:
     if stamp is None:
         return None
     return (now - stamp) * 1000.0
 
 
-def percentile(values: list[float], q: float) -> float | None:
+def percentile(values: List[float], q: float) -> Optional[float]:
     """与现有 fusion_grid 一致的 nearest-rank 取法。"""
     if not values:
         return None

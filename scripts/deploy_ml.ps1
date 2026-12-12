@@ -3,7 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\deploy_ml.ps1 -DataRoot "E:\..."
 param(
     [Parameter(Mandatory = $true)][string]$DataRoot,
-    [string]$Jetson = 'chl@192.168.0.107'
+    [string]$Jetson = 'chl@192.168.0.106'
 )
 
 $ErrorActionPreference = 'Stop'

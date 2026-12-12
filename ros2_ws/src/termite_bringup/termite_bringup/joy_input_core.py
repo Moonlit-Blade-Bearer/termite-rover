@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Linux js_event 解析与手柄状态更新（纯逻辑，无 ROS / 无设备依赖）。"""
-from __future__ import annotations
+from typing import List, Tuple
 
 import struct
 
@@ -18,10 +18,10 @@ class JoyEventParser:
     def __init__(self) -> None:
         self.buf = b""
 
-    def feed(self, data: bytes) -> list[tuple[int, int, int]]:
+    def feed(self, data: bytes) -> List[Tuple[int, int, int]]:
         """返回 [(type, number, value), ...]，type 保留 INIT 标志。"""
         self.buf += data
-        events: list[tuple[int, int, int]] = []
+        events: List[Tuple[int, int, int]] = []
         while len(self.buf) >= EVENT_SIZE:
             _t, value, etype, number = struct.unpack(EVENT_FMT, self.buf[:EVENT_SIZE])
             self.buf = self.buf[EVENT_SIZE:]
@@ -29,7 +29,7 @@ class JoyEventParser:
         return events
 
 
-def apply_event(axes: list[float], buttons: list[int],
+def apply_event(axes: List[float], buttons: List[int],
                 etype: int, number: int, value: int) -> bool:
     """把一个事件应用到 axes/buttons；返回是否发生了有效更新。"""
     etype &= 0x7F  # 去掉 INIT

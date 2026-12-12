@@ -9,7 +9,7 @@
 - P50 / P95（与原节点相同的排序取整规则）；
 - 窗口重置。
 """
-from __future__ import annotations
+from typing import Dict, List, Optional, Tuple
 
 from dataclasses import dataclass, field
 
@@ -22,7 +22,7 @@ def message_stamp(sec: int, nanosec: int) -> float:
     return sec + nanosec * 1e-9
 
 
-def percentile_ms(values: list[float], q: float) -> float | None:
+def percentile_ms(values: List[float], q: float) -> Optional[float]:
     """与节点原实现一致：排序后取 int(q*(n-1))，转毫秒并保留 1 位。"""
     if not values:
         return None
@@ -35,7 +35,7 @@ def pair_deltas(
     ts_scan: float,
     ts_vision: float,
     ts_radar: float,
-) -> tuple[float, dict[str, float]]:
+) -> Tuple[float, Dict[str, float]]:
     """返回 (三路最大 spread, 两两绝对差)。"""
     stamps = (ts_scan, ts_vision, ts_radar)
     spread = max(stamps) - min(stamps)
@@ -52,10 +52,10 @@ class AlignWindow:
     """一个统计窗口；节点每次 report 后调用 reset(now)。"""
 
     window_start: float
-    counts: dict[str, int] = field(default_factory=lambda: {k: 0 for k in COUNT_KEYS})
+    counts: Dict[str, int] = field(default_factory=lambda: {k: 0 for k in COUNT_KEYS})
     matched: int = 0
-    spreads: list[float] = field(default_factory=list)
-    pairs: dict[str, list[float]] = field(
+    spreads: List[float] = field(default_factory=list)
+    pairs: Dict[str, List[float]] = field(
         default_factory=lambda: {k: [] for k in PAIR_KEYS}
     )
 
@@ -87,8 +87,8 @@ class AlignWindow:
     def report(self, now: float) -> dict:
         elapsed = max(now - self.window_start, 1e-6)
         n = len(self.spreads)
-        p50: float | None
-        p95: float | None
+        p50: Optional[float]
+        p95: Optional[float]
         if n:
             ordered = sorted(self.spreads)
             p50 = ordered[int(0.50 * (n - 1))]

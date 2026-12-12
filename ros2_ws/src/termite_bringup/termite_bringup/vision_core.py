@@ -3,7 +3,7 @@
 
 不依赖 ROS / serial / 硬件；`vision_receiver.py` 只负责串口线程和发布。
 """
-from __future__ import annotations
+from typing import List, Optional, Tuple
 
 import json
 from collections import deque
@@ -34,8 +34,8 @@ def crc16(data: bytes) -> int:
 @dataclass(frozen=True)
 class ParsedLine:
     status: str
-    seq: bytes | None = None
-    data: dict | None = None
+    seq: Optional[bytes] = None
+    data: Optional[dict] = None
 
 
 def parse_line(line: bytes) -> ParsedLine:
@@ -90,8 +90,8 @@ class Detection:
 class DetectionFrame:
     width: float
     height: float
-    detections: tuple[Detection, ...]
-    tick_ms: float | None
+    detections: Tuple[Detection, ...]
+    tick_ms: Optional[float]
 
 
 def _positive_float(value, fallback: float) -> float:
@@ -118,7 +118,7 @@ def parse_frame(data: dict) -> DetectionFrame:
     if not isinstance(raw_dets, list):
         raw_dets = []
 
-    detections: list[Detection] = []
+    detections: List[Detection] = []
     for item in raw_dets:
         if not isinstance(item, (list, tuple)) or len(item) < 5:
             continue
@@ -166,7 +166,7 @@ class OffsetEstimator:
         self._offsets.clear()
 
     @property
-    def values(self) -> list[int]:
+    def values(self) -> List[int]:
         return list(self._offsets)
 
 

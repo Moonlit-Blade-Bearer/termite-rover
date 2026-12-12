@@ -9,7 +9,7 @@
 
 这份实现是后续固件 C 代码和 ROS2 `can_bridge` 的行为参考。
 """
-from __future__ import annotations
+from typing import Dict, FrozenSet, List, Set
 
 import struct
 from dataclasses import dataclass
@@ -101,11 +101,11 @@ class CanNode:
             can.PARAM_NODE_ID: node_id,
             can.PARAM_CAN_BITRATE: 500000,
         }
-        self._sensor_enabled: set[int] = set()
+        self._sensor_enabled: Set[int] = set()
 
     # ------------------------------------------------------------ 心跳
 
-    def tick(self, now_ms: int) -> list[can.CanFrame]:
+    def tick(self, now_ms: int) -> List[can.CanFrame]:
         """推进到 now_ms，返回本周期应发送的帧（目前只有心跳）。"""
         if now_ms < self.start_ms:
             return []
@@ -139,7 +139,7 @@ class CanNode:
 
     # ------------------------------------------------------------ 命令
 
-    def handle_frame(self, frame: can.CanFrame) -> list[can.CanFrame]:
+    def handle_frame(self, frame: can.CanFrame) -> List[can.CanFrame]:
         """处理一帧；命令返回一帧应答，其他帧返回空列表。"""
         try:
             message = can.decode_any(frame)
@@ -241,11 +241,11 @@ class CanNode:
     # ------------------------------------------------------------ 状态 / 参数
 
     @property
-    def params(self) -> dict[int, int]:
+    def params(self) -> Dict[int, int]:
         return dict(self._params)
 
     @property
-    def sensor_enabled(self) -> frozenset[int]:
+    def sensor_enabled(self) -> FrozenSet[int]:
         return frozenset(self._sensor_enabled)
 
     def set_error(self, code: int, flags: int = 0, state: int = can.STATE_ERROR) -> None:
@@ -312,10 +312,10 @@ class PeerMonitor:
             raise ValueError("timeout_ms must be > 0")
         self.local_id = local_id
         self.timeout_ms = timeout_ms
-        self._peers: dict[int, PeerStatus] = {}
+        self._peers: Dict[int, PeerStatus] = {}
         self._seq = can.SeqCounter()
 
-    def on_frame(self, frame: can.CanFrame, now_ms: int) -> list[can.CanFrame]:
+    def on_frame(self, frame: can.CanFrame, now_ms: int) -> List[can.CanFrame]:
         try:
             heartbeat = can.decode_heartbeat(frame)
         except ValueError:
@@ -323,7 +323,7 @@ class PeerMonitor:
         if heartbeat.src == self.local_id:
             return []
 
-        events: list[can.CanFrame] = []
+        events: List[can.CanFrame] = []
         old = self._peers.get(heartbeat.src)
         if old is None or not old.online:
             events.append(self._event(can.EVENT_NODE_ONLINE, heartbeat.src, now_ms))
@@ -337,8 +337,8 @@ class PeerMonitor:
         )
         return events
 
-    def poll(self, now_ms: int) -> list[can.CanFrame]:
-        events: list[can.CanFrame] = []
+    def poll(self, now_ms: int) -> List[can.CanFrame]:
+        events: List[can.CanFrame] = []
         for node_id, peer in list(self._peers.items()):
             if peer.online and now_ms - peer.last_seen_ms > self.timeout_ms:
                 self._peers[node_id] = PeerStatus(
@@ -351,10 +351,10 @@ class PeerMonitor:
                 events.append(self._event(can.EVENT_NODE_OFFLINE, node_id, now_ms))
         return events
 
-    def status(self) -> dict[int, PeerStatus]:
+    def status(self) -> Dict[int, PeerStatus]:
         return dict(self._peers)
 
-    def online_ids(self) -> list[int]:
+    def online_ids(self) -> List[int]:
         return sorted(n for n, p in self._peers.items() if p.online)
 
     def is_online(self, node_id: int) -> bool:

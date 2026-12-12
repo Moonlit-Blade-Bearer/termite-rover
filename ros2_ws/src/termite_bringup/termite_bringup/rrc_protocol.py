@@ -8,11 +8,10 @@
 
 可以直接用于上位机调试脚本、测试和 host 工具。
 """
-from __future__ import annotations
+from typing import Dict, Iterator, List, Optional, Tuple
 
 import struct
 from dataclasses import dataclass
-from typing import Iterator
 
 START = b"\xAA\x55"
 
@@ -66,9 +65,9 @@ class FrameParser:
         self.bad_crc = 0
         self.bad_frame = 0
 
-    def feed(self, data: bytes) -> list[Frame]:
+    def feed(self, data: bytes) -> List[Frame]:
         self.buf.extend(data)
-        frames: list[Frame] = []
+        frames: List[Frame] = []
 
         while True:
             start = self.buf.find(START)
@@ -113,7 +112,7 @@ def motor_single(motor_id: int, speed_rps: float) -> bytes:
     return encode_frame(FUNC_MOTOR, struct.pack("<BBf", 0, motor_id, speed_rps))
 
 
-def motor_multi(speeds: dict[int, float]) -> bytes:
+def motor_multi(speeds: Dict[int, float]) -> bytes:
     if not speeds:
         raise ValueError("speeds is empty")
     payload = bytearray(struct.pack("<BB", 1, len(speeds)))
@@ -122,7 +121,7 @@ def motor_multi(speeds: dict[int, float]) -> bytes:
     return encode_frame(FUNC_MOTOR, bytes(payload))
 
 
-def motor_stop(motor_id: int | None = None, mask: int | None = None) -> bytes:
+def motor_stop(motor_id: Optional[int] = None, mask: Optional[int] = None) -> bytes:
     if mask is not None:
         return encode_frame(FUNC_MOTOR, struct.pack("<BB", 3, mask))
     if motor_id is None:
@@ -139,14 +138,14 @@ def buzzer(freq: int, on_ms: int, off_ms: int, repeat: int) -> bytes:
 
 
 def bus_servo_set_positions(duration_ms: int,
-                            positions: dict[int, int]) -> bytes:
+                            positions: Dict[int, int]) -> bytes:
     payload = bytearray(struct.pack("<BHB", 0x01, duration_ms, len(positions)))
     for servo_id, position in positions.items():
         payload += struct.pack("<BH", servo_id, position)
     return encode_frame(FUNC_BUS_SERVO, bytes(payload))
 
 
-def bus_servo_stop(servo_ids: list[int]) -> bytes:
+def bus_servo_stop(servo_ids: List[int]) -> bytes:
     payload = struct.pack("<BB", 0x03, len(servo_ids)) + bytes(servo_ids)
     return encode_frame(FUNC_BUS_SERVO, payload)
 
@@ -184,7 +183,7 @@ def parse_gamepad(payload: bytes) -> GamepadState:
     return GamepadState(buttons, hat, lx, ly, rx, ry)
 
 
-def parse_battery(payload: bytes) -> tuple[int, int]:
+def parse_battery(payload: bytes) -> Tuple[int, int]:
     """返回 (sub_cmd, voltage_mV)。"""
     if len(payload) < 3:
         raise ValueError("battery payload < 3")
@@ -192,7 +191,7 @@ def parse_battery(payload: bytes) -> tuple[int, int]:
     return sub_cmd, voltage
 
 
-def parse_imu_raw(payload: bytes) -> tuple[float, ...]:
+def parse_imu_raw(payload: bytes) -> Tuple[float, ...]:
     """返回 (ax, ay, az, gx, gy, gz)。"""
     if len(payload) < 24:
         raise ValueError("imu payload < 24")

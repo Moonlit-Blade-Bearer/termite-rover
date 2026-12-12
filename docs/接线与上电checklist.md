@@ -26,7 +26,7 @@
 | RRC-M4 | `/dev/rrc` | CH9102 | 板上 `99-rrc.rules` |
 
 - 容器：`termite_ros2`，镜像 `termite-ros:humble-l4t-r32.7.1`，host 网络，`restart: unless-stopped`；
-- 网络：Jetson `192.168.0.107`，`ROS_DOMAIN_ID=42`；
+- 网络：Jetson 当前 `192.168.0.106`（DHCP，以 `hostname -I` 为准），`ROS_DOMAIN_ID=42`；
 - 对时：Jetson 是 chrony 服务端（Aliyun 上游，`allow 192.168.0.0/24`）。
 
 ### CAN（RRC-M4 V1.2）
