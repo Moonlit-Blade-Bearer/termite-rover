@@ -79,6 +79,7 @@ pyocd flash -t stm32f407vetx <hex>
 | 串口 0 字节（无 ST-Link） | 电池开关/电量、CH9102 是否枚举 | 断电 3 s 重上；换 USB 数据线/口；确认 `1A86:55D4` |
 | 插接收器后串口哑 | 供电冲突 | 拔接收器 → 串口恢复 → 冷启动重试；仍不行给接收器单独供电 |
 | GAMEPAD 全 0 | 手柄是否开机/配对 | 按 Home 键唤醒；幻尔接收器做一次冷启动 |
+| `/scan` 无数据，RPLIDAR 能读 S/N/health 但 `Can not start scan: 80008000/80008002` | 电机是否转、USB 供电 | 换 Jetson 直插口/有源 hub；A1 电机单独 5V；断电重插。4 个 USB 设备（RRC/毫米波雷达/K230/RPLIDAR）同挂一个总线供电 hub 时优先查供电 |
 | 容器不在 / 节点缺失 | `docker ps`、`docker logs termite_ros2` | `docker compose up -d`；看门狗 2 分钟一轮会自动拉起 |
 | `/odom_raw` 没有 | `/dev/rrc` 是否存在、UART3 是否插对 | 换到协议口；`health.sh` 看频率 |
 | 时间年份不对 | Jetson 是否联网 | 容器 entrypoint 有时间守卫，年份正常才起栈；检查 chrony |
