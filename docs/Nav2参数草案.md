@@ -1,8 +1,8 @@
 # Nav2 参数草案（Ackermann / JetAcker）
 
-> 状态：**参数草案，未在 Nav2 上实跑验证**。  
-> 当前容器没有安装 `nav2_*`，`apt` 里也没有 Humble 的 Nav2 包；本文件先把尺寸、
-> Ackermann 约束和插件选型固化下来，等 Nav2 装好后再逐项验证。
+> 状态：**参数草案；独立镜像 `termite-nav2:humble` 已构建，尚未启动 Nav2 栈实跑**。  
+> 现有 `termite_ros2` 容器没有安装 `nav2_*`，也不去改它；Nav2 放在独立容器里，
+> 只通过 host network + `ROS_DOMAIN_ID=42` 共享话题/TF。
 
 ## 1. 尺寸来源
 
@@ -38,9 +38,9 @@ footprint 按整车 0.304 × 0.268 取半宽：
 
 参数文件：`ros2_ws/src/termite_bringup/config/nav2_params.yaml`
 
-## 3. 当前安装阻塞
+## 3. 独立 Nav2 镜像（2026-12-15）
 
-容器内检查结果：
+现有 `termite_ros2` 容器内：
 
 ```text
 ros2 pkg list | grep nav2   -> 无
@@ -48,13 +48,43 @@ ros2 pkg list | grep nav2   -> 无
 apt-cache policy ros-humble-navigation2 -> 无候选
 ```
 
-也就是说，**参数可以先写，但 Nav2 还跑不起来**。要真正安装，需要解决：
+所以不去动现有容器，另建独立镜像：
 
-1. `apt` 依赖：当前容器没有 ROS Humble 的 apt 源，`nav2` 的 C++ 依赖需要
-   `bondcpp`、`behavior_tree_cpp_v3`、`ompl`、`ceres`、`opencv` 等；
-2. 源码编译：`navigation2` Humble 分支 + `nav2_msgs` 等，Jetson Nano 4 GB
-   内存需要 swap、`-j1`，耗时较长；
-3. 或者换一个自带 Nav2 的 L4T Humble 镜像。
+```dockerfile
+# docker/nav2.Dockerfile
+FROM ros:humble-ros-base
+RUN apt-get update && apt-get install -y \
+      ros-humble-navigation2 ros-humble-nav2-bringup \
+ && rm -rf /var/lib/apt/lists/*
+```
+
+Jetson 上构建结果：
+
+```text
+termite-nav2:humble   2.48 GB
+ros-humble-navigation2  1.1.20
+ros-humble-nav2-bringup 1.1.20
+```
+
+兼容性测试（官方 `ros:humble-ros-base` 跑在 Jetson 4.9 内核上）已通过：
+
+- 用 `--net host --ipc host -e ROS_DOMAIN_ID=42` 能发现现有栈的
+  `/scan`、`/tf`、`/map`、`/odometry/filtered`、`/detections`、`/termite/detection`；
+- `/scan` 约 6.29 Hz；
+- 镜像内 `nav2_amcl`、`nav2_behaviors`、`nav2_bt_navigator`、`nav2_map_server`、
+  `nav2_smac_planner`、`nav2_regulated_pure_pursuit_controller`、
+  `nav2_velocity_smoother` 等都在。
+
+运行方式（只在需要时手动起，不加入 compose 自启）：
+
+```bash
+docker run --rm -it --net host --ipc host --cpus=2 \
+  -e ROS_DOMAIN_ID=42 \
+  -v /home/chl/ros2_ws:/root/ros2_ws \
+  termite-nav2:humble
+```
+
+启动量力而行：现有整机 CPU 约 190%，Nav2 测试时建议加 `--cpus=2`，跑完即停。
 
 ## 4. 建议的验证顺序（装好后）
 
