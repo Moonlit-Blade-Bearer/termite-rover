@@ -51,12 +51,12 @@
 - [x] T3.0j 主机侧加固（2026-12-11）——`packet_handle` 增加 20 万帧随机畸形帧 fuzz（确定性 xorshift）；`run_host_test.py --analyze` 跑 `gcc -fanalyzer`；CI `firmware-host` 带 `--analyze`，另有 `firmware-sanitize` 用 ASan/UBSan 重跑；Python CI 加 3.10/3.12 矩阵 + coverage（137 项，纯逻辑行覆盖约 96.1%、分支覆盖约 94.6%；3.9 本地 venv 也验证过）；另加 `ruff`、全包 17 个模块的 `mypy`、`pip check`、全脚本语法检查；分支覆盖门槛 93%。
 - [x] T3.1 A1 驱动 → /scan 稳定输出（2026-11-25）：`rplidar_ros`(ros2 分支) 编译通过，`/dev/serial/by-id/...CP2102...` 稳定口，health OK、固件 1.27，Standard/Express 均 **≈6.7Hz**（A1 在 2kHz 采样下硬件上限，**未达原定 ≥8Hz 指标**，但足以建图；若必须 ≥8Hz 需换雷达或降采样角度数）。
 - [x] T3.2 slam_toolbox online_async + mapping.launch.py（2026-11-25）：源码编译成功（humble 分支，裁掉 RViz 插件依赖；补 `interactive_markers`；修 TBB CMake、rclcpp client.hpp GCC7 转换构造、头文件双层目录）。`/map` 已发布（83×69 栅格），TF 树 `map→odom→base_footprint→base_link→{imu_link,laser}` 完整。启动入口：`ros2 launch termite_bringup mapping.launch.py`。
-- [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）
+- [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）。🟡 2026-12-15 已保存原地小图快照 `maps/termite_map.*`（67×79，0.05m，50 占据 / 404 自由 / 4839 unknown），仅用于 Nav2 离线验证，**不能当完整导航地图**。
 - [ ] T3.4 建图全程录包
 
 ### Checkpoint B（核心：自主导航闭环）
-- [ ] T4.1 AMCL 定位误差达标
-- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）——🟡 **2026-12-15 独立镜像 + 启动验证**：`termite-nav2:humble`（2.48GB，Nav2 1.1.20）跑在 `ros:humble-ros-base` 上，现有 `termite_ros2` 未动；兼容性测试发现 `/scan` 6.29Hz 和 `/tf`/`/map`/`/odometry/filtered`。参数 `config/nav2_params.yaml` + `config/nav2_bt/*_no_spin.xml`，轴距 0.22492m、轮距 0.21333m、footprint 0.304×0.268m、R_min 0.45m、max 0.4m/s；去掉 Spin 行为。`navigation_launch.py` 已到 `Managed nodes are active`（active 前无 ERROR），未发目标/`/cmd_vel`。**剩余**：地图/AMCL、发目标、低速闭环与建图实跑。
+- [ ] T4.1 AMCL 定位误差达标——🟡 **2026-12-15 离线管道通过**：`map_server` 加载保存地图，AMCL 在隔离帧 `map_test` 下发 `/amcl_pose` + 501 粒子云（std 0.074/0.104 与协方差一致）和 `map_test→odom` TF（避免抢现有 `slam_toolbox` 的 `map→odom`）。**剩余**：行驶中定位误差/重定位，需完整地图。
+- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）——🟡 **2026-12-15 独立镜像 + 启动 + 车不动离线验证**：`termite-nav2:humble`（2.48GB，Nav2 1.1.20）；参数 `config/nav2_params.yaml` + 去 Spin BT。**规划干跑**：目标 `(0.4,0.4,-30°)` 成功，53 点/3.799m，最小半径 **0.449m**、全程前进、0 `/cmd_vel`；修掉 `smooth_path: true` 导致 R≈0.28m/改起点朝向，改 `false`。**costmap**：footprint 0.304×0.268（padding 后 0.344×0.308）、inflation 0.45m、global/local 障碍层标记 live `/scan` 正常、50/50 保存障碍进 global lethal；scan 到地图最近墙中位 0.039m（小图不完整，P90 1.2m）。**Ackermann 单测**：`ackermann_core.py` 9 项（30° 限幅、R_min 0.3896m、左右转/倒车/原地旋转拦截）。**剩余**：完整绕场地图、实车低速闭环、RPP 跟踪调参。
 - [ ] T4.3 5 航点脚本：10 次目标 ≥ 8 次全自动
 - [ ] T4.4 调参笔记 + bag 复现闭环
 
