@@ -2,7 +2,7 @@
 # Usage (repo root): powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 param(
     [switch]$SkipBuild,
-    [string]$Jetson = 'chl@192.168.0.106'
+    [string]$Jetson = 'chl@chl-desktop.local'
 )
 
 $ErrorActionPreference = 'Stop'
