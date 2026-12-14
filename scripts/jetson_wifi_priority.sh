@@ -1,5 +1,5 @@
 #!/bin/bash
-# 让 Jetson 优先连指定 WiFi，并把校园网配置设为手动。
+# 让 Jetson 优先连指定 WiFi；其他 WiFi 保留自动连接但优先级更低。
 # 用法：sudo bash jetson_wifi_priority.sh [首选SSID] [校园SSID]
 set -euo pipefail
 
@@ -24,18 +24,25 @@ fi
 
 nmcli connection modify "$WANT" connection.autoconnect yes connection.autoconnect-priority 100
 
-# 同时处理 CCSU-Student 和 CCSU-Student 1 这类重复配置
+# 保留校园网的自动连接，但优先级低于首选 WiFi：
+# LM90 可见时优先进 LM90；LM90 找不到时仍可自动回落到 CCSU。
+# 如果想彻底禁止 CCSU 自动连接，再手动执行：
+#   sudo nmcli connection modify "CCSU-Student" connection.autoconnect no
 for c in "$CAMPUS" "$CAMPUS 1"; do
     if nmcli -t -f NAME connection show | grep -Fxq "$c"; then
-        nmcli connection modify "$c" connection.autoconnect no connection.autoconnect-priority 0
-        echo "已关闭自动连接：$c"
+        nmcli connection modify "$c" connection.autoconnect yes connection.autoconnect-priority 10
+        echo "已设为低优先级自动连接：$c"
     fi
 done
 
-# 当前不在首选 WiFi 时，主动切过去
+# 当前不在首选 WiFi 时，只有它可见才主动切过去；不可见时保持当前网络。
 ACTIVE=$(nmcli -t -f NAME,DEVICE connection show --active | awk -F: -v w="$WANT" '$1==w {print "yes"}')
 if [ "${ACTIVE:-}" != "yes" ]; then
-    nmcli connection up "$WANT"
+    if nmcli -t -f SSID dev wifi list | grep -Fxq "$WANT"; then
+        nmcli connection up "$WANT"
+    else
+        echo "当前看不到 $WANT，保持现有连接"
+    fi
 fi
 
 echo "== 当前优先级 =="
