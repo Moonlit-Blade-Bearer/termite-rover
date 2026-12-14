@@ -56,7 +56,7 @@
 
 ### Checkpoint B（核心：自主导航闭环）
 - [ ] T4.1 AMCL 定位误差达标
-- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）
+- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）——🟡 **2026-12-14 参数草案完成**：`config/nav2_params.yaml` + `docs/Nav2参数草案.md`，轴距 0.22492m、轮距 0.21333m、footprint 0.304×0.268m、R_min 0.45m、max 0.4m/s；行为树不放 spin。**剩余**：容器无 `nav2_*`、apt 无包，需源码编译/换镜像后实跑验证。
 - [ ] T4.3 5 航点脚本：10 次目标 ≥ 8 次全自动
 - [ ] T4.4 调参笔记 + bag 复现闭环
 
