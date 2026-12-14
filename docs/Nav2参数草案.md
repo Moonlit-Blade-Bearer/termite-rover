@@ -1,6 +1,6 @@
 # Nav2 参数草案（Ackermann / JetAcker）
 
-> 状态：**参数草案；独立镜像 `termite-nav2:humble` 已构建，尚未启动 Nav2 栈实跑**。  
+> 状态：**独立镜像 `termite-nav2:humble` 已构建；Nav2 栈已启动到 active，尚无导航目标/建图实跑**。  
 > 现有 `termite_ros2` 容器没有安装 `nav2_*`，也不去改它；Nav2 放在独立容器里，
 > 只通过 host network + `ROS_DOMAIN_ID=42` 共享话题/TF。
 
@@ -85,6 +85,28 @@ docker run --rm -it --net host --ipc host --cpus=2 \
 ```
 
 启动量力而行：现有整机 CPU 约 190%，Nav2 测试时建议加 `--cpus=2`，跑完即停。
+
+### 启动验证（2026-12-15）
+
+用 `navigation_launch.py` + 本参数启动，**未发导航目标、未发 `/cmd_vel`**：
+
+```text
+Managed nodes are active
+```
+
+在 active 之前无 `ERROR/WARN/Failed`；`controller_server`、`smoother_server`、
+`planner_server`、`behavior_server`、`bt_navigator`、`waypoint_follower`、
+`velocity_smoother`、`lifecycle_manager` 全部正常 lifecycle 激活，停止时干净退出。
+
+踩到并修掉的两个问题：
+
+1. `local_costmap.width/height` 必须是整数，写成 `3.0` 会触发
+   `InvalidParameterTypeException`；
+2. 默认行为树含 `Spin`，Ackermann 已从 `behavior_server` 去掉 `spin`，所以新增
+   `config/nav2_bt/navigate_to_pose_no_spin.xml` 和
+   `navigate_through_poses_no_spin.xml`，通过 `bt_navigator` 参数指定。
+
+当前仍未做：给导航目标、AMCL 定位、地图加载、实际 `/cmd_vel` 闭环。
 
 ## 4. 建议的验证顺序（装好后）
 

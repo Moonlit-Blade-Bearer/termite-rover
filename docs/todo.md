@@ -56,7 +56,7 @@
 
 ### Checkpoint B（核心：自主导航闭环）
 - [ ] T4.1 AMCL 定位误差达标
-- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）——🟡 **2026-12-15 独立镜像已构建**：`termite-nav2:humble`（2.48GB，Nav2 1.1.20）跑在 `ros:humble-ros-base` 上，现有 `termite_ros2` 未动；兼容性测试发现 `/scan` 6.29Hz 和 `/tf`/`/map`/`/odometry/filtered`。参数 `config/nav2_params.yaml` + `docs/Nav2参数草案.md`，轴距 0.22492m、轮距 0.21333m、footprint 0.304×0.268m、R_min 0.45m、max 0.4m/s；行为树不放 spin。**剩余**：启动 Nav2 栈实跑验证。
+- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）——🟡 **2026-12-15 独立镜像 + 启动验证**：`termite-nav2:humble`（2.48GB，Nav2 1.1.20）跑在 `ros:humble-ros-base` 上，现有 `termite_ros2` 未动；兼容性测试发现 `/scan` 6.29Hz 和 `/tf`/`/map`/`/odometry/filtered`。参数 `config/nav2_params.yaml` + `config/nav2_bt/*_no_spin.xml`，轴距 0.22492m、轮距 0.21333m、footprint 0.304×0.268m、R_min 0.45m、max 0.4m/s；去掉 Spin 行为。`navigation_launch.py` 已到 `Managed nodes are active`（active 前无 ERROR），未发目标/`/cmd_vel`。**剩余**：地图/AMCL、发目标、低速闭环与建图实跑。
 - [ ] T4.3 5 航点脚本：10 次目标 ≥ 8 次全自动
 - [ ] T4.4 调参笔记 + bag 复现闭环
 
