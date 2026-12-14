@@ -1,0 +1,72 @@
+# Nav2 车不动离线检查
+
+把之前临时跑通的检查收编成可重复脚本；全部在 Jetson 的独立容器
+`termite-nav2:humble` 里运行，**不改 `termite_ros2`、不动车、不发真实 `/cmd_vel`**。
+
+## 一键运行（从 PC）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1
+```
+
+默认 SSH 到 `chl@chl-desktop.local`，检查 Jetson 上：
+
+- `/home/chl/ros2_ws/maps/termite_map.yaml`（保存的原地小图）
+- `/home/chl/ros2_ws/src/termite_bringup/config/nav2_params.yaml`
+
+## 检查内容
+
+| 阶段 | 脚本 | 通过条件 |
+| --- | --- | --- |
+| AMCL | `check_amcl.py` | `map_server` 加载保存地图；AMCL 到 active；500+ 粒子云带非零分布；`/amcl_pose` 与 `map_test→odom` TF 一致；`/cmd_vel` 0 条 |
+| Planner-only | `check_planner.py` | `/compute_path_to_pose` 成功；路径起点在地图原点附近；最小半径 ≥ 0.98×配置 R_min；无倒车/异常行进角；`/cmd_vel` 0 条 |
+| Costmap | `check_costmap.py` | footprint 0.304×0.268 / padding 后 0.344×0.308；inflation 等参数与配置一致；保存地图障碍全部进入 global lethal；live `/scan` 在 global/local 障碍层正确标记；近墙 scan-map 中位距离 ≤0.10 m；`/cmd_vel` 0 条 |
+
+## 单独运行 / 自定义
+
+在 Jetson 上：
+
+```bash
+# 先同步脚本到 /tmp/nav2_offline 后
+docker run --rm --net host --ipc host --cpus=2 \
+  -e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=0 \
+  -e CONFIG=/root/ros2_ws/src/termite_bringup/config/nav2_params.yaml \
+  -e MAP_YAML=/root/ros2_ws/maps/termite_map.yaml \
+  -v /home/chl/ros2_ws:/root/ros2_ws \
+  -v /tmp/nav2_offline:/opt/nav2_offline:ro \
+  termite-nav2:humble bash /opt/nav2_offline/run_checks.sh
+```
+
+可用环境变量：
+
+- `PHASES`：逗号/空格分隔，默认 `amcl,planner,costmap`；只跑部分阶段例如
+  `-Phases planner`（PowerShell）或 `-e PHASES=planner,costmap`
+- `PLANNER_GOALS`：空格分隔的 `x,y,yaw` 目标，默认 `0.4,0.4,-0.5236 0.5,0.0,0.0`
+- `PLANNER_MIN_RADIUS`：规划器 R_min，默认 `0.45`
+- `LOG_DIR`：日志目录，默认 `/tmp/nav2_offline_logs`（PowerShell 包装会挂载到
+  Jetson 同路径，失败时可直接查看）
+- 每阶段结束后脚本会清理本容器里的 Nav2 节点（含 `ros2 run` 留下的孤儿子进程），
+  避免下一阶段 lifecycle 节点冲突
+
+## 配置校验（CI）
+
+`ros2_ws/src/termite_bringup/test/test_nav2_config.py` 在普通 pytest 里检查：
+
+- RPP 关 `use_rotate_to_heading` / `allow_reversing`
+- SmacPlannerHybrid + DUBIN + `smooth_path: false` + R_min
+- footprint/膨胀/整数宽高/扫描话题
+- 行为树 XML 不含 `Spin`，行为服务器插件不含 `spin`
+- 保存地图文件和脚本存在
+
+## RPP 离线跟踪仿真
+
+`rpp_sim.py` 用 `ackermann_core` 做纯运动学仿真，读取 `nav2_params.yaml` 当前
+RPP / smoother 参数，不依赖 ROS/硬件：
+
+```powershell
+python scripts\nav2_offline\rpp_sim.py            # 当前配置
+python scripts\nav2_offline\rpp_sim.py --sweep    # 与旧参数/候选参数对比
+```
+
+当前结果（2026-12-15）：S 弯横向误差 P95 从 0.058 m 降到 0.035 m，6/6 场景
+到达；详见 `docs/Nav2参数草案.md` 6.5 节。

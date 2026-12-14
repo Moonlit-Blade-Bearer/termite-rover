@@ -163,9 +163,13 @@ TF map_test->odom: translation=(0.014, 0.010, 0) yaw=-0.0026 rad (-0.149°)
 
 | 目标（map 帧） | 结果 |
 | --- | --- |
-| `(0.4, 0.4, yaw=-30°)` | **成功**：53 点，长 3.799 m，最小半径 **0.449 m**，最大相邻朝向差 10°，行进方向与朝向最大偏差 6.95°（全程前进），起点 `(0,-0.011,0°)`，终点 `(0.400,0.389,-30°)`，位置误差 0.011 m，规划 9.3 ms |
+| `(0.4, 0.4, yaw=-30°)` | **成功**：47 点，长 3.397 m，最小半径 **0.449 m**，最大相邻朝向差 10°，行进方向与朝向最大偏差 6.85°（全程前进），终点位置误差 0.011 m，终点朝向误差 4.61°，规划 3.8 ms |
 | `(0.5, 0.0, yaw=0°)` | **成功**：8 点，直线 0.500 m |
-| `(0.4, 0.4, yaw=0°)` | **无路径（action aborted，status 6）**：当前小图 + 0.45 m 膨胀下该朝向不可达，不是崩溃 |
+| 朝向不可达的近目标 | 返回空路径 / action aborted（例如 0.45 m 膨胀时 `(0.4,0.4,0°)`），不是崩溃 |
+
+说明：路径点数/长度会随 live `/scan` 障碍层和膨胀半径轻微变化，关键是
+R_min→0.449 m、全程前进、0 `/cmd_vel`。膨胀已从 0.45 调到 0.54 m（见 6.3），
+上表为 0.54 m 下的复跑结果。
 
 发现并修复的参数问题：原 `smooth_path: true` 会平滑出 **R≈0.28 m**（低于理论
 最小半径 0.39 m，实车转不出来），且把路径起点朝向改成 25.86°；改为
@@ -181,20 +185,22 @@ TF map_test->odom: translation=(0.014, 0.010, 0) yaw=-0.0026 rad (-0.149°)
 | --- | --- |
 | footprint 参数 | `[[-0.152,-0.134],[-0.152,0.134],[0.152,0.134],[0.152,-0.134]]` = **0.304 × 0.268 m** |
 | footprint_padding | 0.02，`published_footprint` 为 0.344 × 0.308 m |
-| inflation_radius | **0.45 m**，cost_scaling_factor 3.0（global/local 一致） |
+| inflation_radius | **0.54 m**（按计划 `R_min×1.2=0.45×1.2`，2026-12-15 从 0.45 上调并复跑通过），cost_scaling_factor 3.0（global/local 一致） |
 | obstacle layer | topic `/scan`，obstacle_max_range 3.0 m，raytrace_max_range 6.0 m |
-| global costmap | frame `map`，67×79，0.05 m；free 1362 / inflated 800 / inscribed 485 / lethal 114 / unknown 2532 |
-| local costmap | frame `odom`，60×60 rolling 3×3 m；free 2100 / inflated 1019 / inscribed 420 / lethal 61 / unknown 0 |
-| 保存地图障碍 | 50/50 个 occupied 格都进入 global costmap 的 lethal；global lethal 114 = 50 保存障碍 + 64 live scan 新增 |
+| global costmap | frame `map`，67×79，0.05 m；free 1025 / inflated 1094 / inscribed 485 / lethal 123 / unknown 2566 |
+| local costmap | frame `odom`，60×60 rolling 3×3 m；free 1745 / inflated 1357 / inscribed 430 / lethal 68 / unknown 0 |
+| 保存地图障碍 | 50/50 个 occupied 格都进入 global costmap 的 lethal；global lethal 123 = 50 保存障碍 + 73 live scan 新增（随实时 scan 略有波动） |
 
-- **障碍层工作正常**：local costmap 内 141 个 `/scan` 端点中 139 个落在 lethal、
-  2 个 inscribed，最近 lethal 距离中位 0.017 m / P90 0.025 m；global costmap 中
-  196 个有限 scan 端点 152 个 lethal、7 个 inscribed（3 m 内 `obstacle_max_range`
-  生效；更远点只参与 raytrace 清除/不标记障碍）。
+- **障碍层工作正常**：local costmap 内 149 个 `/scan` 端点中 147 个落在 lethal、
+  2 个 inscribed，最近 lethal 距离中位 0.018 m / P90 0.026 m；global costmap 中
+  205 个有限 scan 端点 164 个 lethal、1 个 inscribed、2 个 inflated、9 个在
+  costmap 外（3 m 内 `obstacle_max_range` 生效；更远点只参与 raytrace 清除/
+  不标记障碍）。
 - **scan 与 saved map 对齐**：`/scan` 端点（map 帧）到地图最近 occupied 格距离
-  **中位 0.039 m**（约 1 格，近处墙体对齐）；P90 1.21 m、max 2.18 m，是因为
-  保存地图只有 3.35×3.95 m 且 4839 格 unknown，scan 能看到图外/未建图区域。
-  没有发现整体旋转/平移错位，但**这张小图不能当完整导航地图**。
+  **中位 0.039 m**（约 1 格，近处墙体对齐），161/205 个点在 0.10 m 内；P90
+  1.41 m、max 2.15 m，是因为保存地图只有 3.35×3.95 m 且 4839 格 unknown，
+  scan 能看到图外/未建图区域。没有发现整体旋转/平移错位，但**这张小图不能当
+  完整导航地图**。
 
 ### 6.4 Ackermann 离线运动学单测
 
@@ -210,3 +216,49 @@ TF map_test->odom: translation=(0.014, 0.010, 0) yaw=-0.0026 rad (-0.149°)
 - 例：`vx=0.30, omega=0.50` → 前轮 20.55°（左），左后轮 0.2467 m/s、
   右后轮 0.3533 m/s（差 0.1067 m/s = omega × track）。
 - 注意：这是目标运动学；舵机脉宽方向、电机正反转、实际 30° 限位仍需上车架空确认。
+
+### 6.5 RPP 离线跟踪仿真（2026-12-15）
+
+`scripts/nav2_offline/rpp_sim.py` 用 `ackermann_core` 做纯 Python 运动学仿真：
+pure pursuit + RPP 曲率降速/接近降速 + `velocity_smoother` 加速度限幅
+（0.50 m/s²、1.00 rad/s²）+ Ackermann 30° 限幅 + 0.08 s 转向执行器一阶滞后。
+场景：1 m 直线、R=0.45 m 90°/270° 弯、R=0.45 m S 弯、R=0.45 m 弯 + 起点
+5 cm/5° 偏移、R=0.60 m 弯；目标容差 0.15 m / 0.20 rad。
+
+对比旧参数与调参后（读取 `nav2_params.yaml` 当前值）：
+
+| 场景 | 旧参数 lookahead (min 0.30 / t 1.5 / max 0.90) | 现参数 (min 0.25 / t 1.2 / max 0.75 / dist 0.45) |
+| --- | --- | --- |
+| 1 m 直线 | CTE 0，4.40 s | CTE 0，4.40 s |
+| R=0.45 90° 弯 | P95 0.003 m，5.22 s，最大转角 27.5° | P95 0.002 m，5.24 s，最大转角 27.8° |
+| R=0.45 270° 弯 | P95 0.002 m，14.66 s | P95 0.002 m，14.66 s |
+| R=0.45 S 弯 | P95 **0.058 m**，9.64 s | P95 **0.035 m**，8.98 s |
+| R=0.45 弯 + 5 cm/5° 偏移 | P95 0.051 m，饱和 49% | P95 0.049 m，饱和 71%（仅初始纠偏阶段） |
+| R=0.60 弯 | P95 0.001 m，5.32 s | P95 0.001 m，5.32 s |
+| 全部场景到达 | 6/6 | 6/6，最大 P95 0.058→0.049 m |
+
+结论与参数选择：
+
+- 收紧 lookahead（`min_lookahead_dist: 0.25`、`lookahead_time: 1.2`、
+  `max_lookahead_dist: 0.75`、`lookahead_dist: 0.45`）后，S 弯横向误差明显下降，
+  正常跟弯仍不触发 30° 饱和；只有起点带 5 cm/5° 偏差时初始纠偏更积极
+  （饱和比例升高，但更快收敛）。
+- 速度保持 **0.30 m/s**：0.35 m/s 更快但 S 弯 P95 0.040 m；0.22 m/s 更慢
+  （S 弯 P95 0.025 m）但耗时 +30%，暂不换。
+- `regulated_linear_scaling_min_radius` 保持 0.9，`regulated_linear_scaling_min_speed`
+  保持 0.15；参数已写入 `nav2_params.yaml`。
+- 局限：这是运动学近似，不含真实轮胎打滑、舵机非线性和定位噪声；
+  实车低速阶段仍要复核（尤其是 0.45 m 弯和 5 cm 初始偏差）。
+
+### 6.6 可重复脚本（2026-12-15 收编）
+
+- `scripts/nav2_offline/run_on_jetson.ps1`：从 PC 一键同步脚本到 Jetson，
+  在独立 `termite-nav2:humble` 容器里依次跑 AMCL / planner-only / costmap 三个
+  阶段；本次最终配置复跑 **PASS**（`/cmd_vel` 全程 0）。
+- 单独阶段：`-Phases planner` 或 `-Phases amcl,costmap`；日志落在 Jetson
+  `/tmp/nav2_offline_logs/`。
+- 配置静态校验：`ros2_ws/src/termite_bringup/test/test_nav2_config.py` 检查
+  RPP 关原地旋转/倒车、Smac DUBIN/关平滑、footprint、`inflation ≥ R_min×1.2`、
+  BT 不含 Spin、maps 文件与 `map_server` 路径；已接入 CI。
+- 说明：`run_checks.sh` 每阶段后会清掉 `ros2 run` 的孤儿子进程，避免下一阶段
+  端口/节点冲突（脚本编排踩坑，已修）。

@@ -15,7 +15,7 @@
 | **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5；全量 test 25,846 窗复现 AUC 0.9418 / MAE 5.498mm；全量 CSV 重算 110 会话指标一致；误差分析定位 45/50mm 深度饱和、35/40mm 胡桃木漏检、50mm 榉木误报；薄板偏移+深度区间已进节点（test MAE 5.498→5.290，区间覆盖率 0.85–0.99）**；剩余活体/木板实测 |
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
 | **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机 + C 编解码（10 组）+ 节点状态机（8 组）+ bxCAN 配置（5 组）+ DBC；**24h 压缩模拟 PASS**；**F407 HAL/IRQ/FreeRTOS 已集成，Keil 编译 0 error / 0 warning（未烧板）**；等 USB-CAN 台架 |
-| **M4 导航** | 🟡 独立 Nav2 镜像 **`termite-nav2:humble`**（2.48 GB，Nav2 1.1.20；现有 `termite_ros2` 未动）；**车不动离线验证通过**：启动 active、保存地图+AMCL 粒子云/TF、SmacHybrid DUBIN 干跑（R_min 0.449 m、全程前进、0 `/cmd_vel`）、global/local costmap + footprint/0.45 m 膨胀/scan 对齐、Ackermann 运动学单测；**修掉 `smooth_path: true` 会把半径压到 0.28 m 的坑（改 false）**；剩余完整建图 + 实车低速闭环 |
+| **M4 导航** | 🟡 独立 Nav2 镜像 **`termite-nav2:humble`**（2.48 GB，Nav2 1.1.20；现有 `termite_ros2` 未动）；**车不动离线验证通过**：AMCL 粒子云/TF、SmacHybrid DUBIN 干跑（R_min 0.449 m、全程前进、0 `/cmd_vel`）、global/local costmap + footprint/0.54 m 膨胀/scan 对齐、Ackermann 单测；**修掉 `smooth_path: true` 会把半径压到 0.28 m**（改 false），**inflation 0.45→0.54**（满足 R_min×1.2），**RPP lookahead 收紧**（离线仿真 S 弯 P95 0.058→0.035 m）；脚本已收编到 `scripts/nav2_offline/`；剩余完整建图 + 实车低速闭环 |
 
 **当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
 详见 [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md)。
@@ -53,7 +53,9 @@
 | [docs/端到端离线推理.md](docs/端到端离线推理.md) | CSV → SVD → 权重 → detected/confidence/depth，正负样本实测 |
 | [docs/全量测试集复现.md](docs/全量测试集复现.md) | test 110 会话 / 25,846 窗：AUC/深度/校准全量复现 |
 | [docs/测试误差分析.md](docs/测试误差分析.md) | test 分组误差：厚度/木种/湿度、漏检误报、薄板校正/深度区间/阈值结论 |
-| [docs/Nav2参数草案.md](docs/Nav2参数草案.md) | Ackermann 尺寸、SmacHybrid/RPP、R_min 0.45m、独立镜像、车不动离线验证（AMCL/规划/costmap/Ackermann 单测） |
+| [docs/Nav2参数草案.md](docs/Nav2参数草案.md) | Ackermann 尺寸、SmacHybrid/RPP、R_min 0.45m、独立镜像、车不动离线验证（AMCL/规划/costmap/Ackermann 单测/RPP 离线仿真） |
+| [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查脚本（AMCL / planner / costmap）与配置校验 |
+| [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.5s/10,793 条）、回放方式与 K230 缺口 |
 | [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 全传感器 15 分钟静止浸泡 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
@@ -86,9 +88,10 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `can_node`（心跳、命令/应答、参数、离线监控）、
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）、
 `vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）、
-`depth_calibration`（薄板偏移、深度区间/置信度）和
-`ackermann_core`（转角/后轮差速、30° 限幅、R_min 0.3896m、倒车/原地旋转拦截）。
-当前 156 项（含 Python 3.6 语法兜底），纯逻辑模块行覆盖率约 96%、分支覆盖率约 94.6%（CI 门槛 93%）；
+`depth_calibration`（薄板偏移、深度区间/置信度）、
+`ackermann_core`（转角/后轮差速、30° 限幅、R_min 0.3896m、倒车/原地旋转拦截）和
+Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps 路径）。
+当前 163 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 94.9%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 19 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：

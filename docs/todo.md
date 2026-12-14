@@ -56,7 +56,7 @@
 
 ### Checkpoint B（核心：自主导航闭环）
 - [ ] T4.1 AMCL 定位误差达标——🟡 **2026-12-15 离线管道通过**：`map_server` 加载保存地图，AMCL 在隔离帧 `map_test` 下发 `/amcl_pose` + 501 粒子云（std 0.074/0.104 与协方差一致）和 `map_test→odom` TF（避免抢现有 `slam_toolbox` 的 `map→odom`）。**剩余**：行驶中定位误差/重定位，需完整地图。
-- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）——🟡 **2026-12-15 独立镜像 + 启动 + 车不动离线验证**：`termite-nav2:humble`（2.48GB，Nav2 1.1.20）；参数 `config/nav2_params.yaml` + 去 Spin BT。**规划干跑**：目标 `(0.4,0.4,-30°)` 成功，53 点/3.799m，最小半径 **0.449m**、全程前进、0 `/cmd_vel`；修掉 `smooth_path: true` 导致 R≈0.28m/改起点朝向，改 `false`。**costmap**：footprint 0.304×0.268（padding 后 0.344×0.308）、inflation 0.45m、global/local 障碍层标记 live `/scan` 正常、50/50 保存障碍进 global lethal；scan 到地图最近墙中位 0.039m（小图不完整，P90 1.2m）。**Ackermann 单测**：`ackermann_core.py` 9 项（30° 限幅、R_min 0.3896m、左右转/倒车/原地旋转拦截）。**剩余**：完整绕场地图、实车低速闭环、RPP 跟踪调参。
+- [ ] T4.2 Nav2 阿克曼参数（SmacPlannerHybrid DUBIN + RPP + 关 rotate_to_heading + inflation ≥ R_min×1.2）——🟡 **2026-12-15 独立镜像 + 启动 + 车不动离线验证 + 脚本收编**：`termite-nav2:humble`（2.48GB，Nav2 1.1.20）；`config/nav2_params.yaml` + 去 Spin BT。**规划干跑**：目标 `(0.4,0.4,-30°)` 成功，47 点/3.397m，最小半径 **0.449m**、全程前进、0 `/cmd_vel`；修掉 `smooth_path: true` 导致 R≈0.28m，改 `false`。**costmap**：footprint 0.304×0.268（padding 后 0.344×0.308）、inflation **0.54m**（按 R_min×1.2 从 0.45 上调）、global/local 障碍层标记 live `/scan` 正常、50/50 保存障碍进 global lethal；scan 到地图最近墙中位 0.039m（小图不完整，P90 1.4m）。**Ackermann/配置测试**：`ackermann_core.py` 9 项 + `test_nav2_config.py` 7 项。**RPP 离线仿真**：`scripts/nav2_offline/rpp_sim.py`，lookahead 收紧为 min 0.25 / t 1.2 / max 0.75 / dist 0.45，S 弯 P95 0.058→0.035m、6/6 到达。**脚本**：`scripts/nav2_offline/run_on_jetson.ps1` 三阶段复跑 PASS。**剩余**：完整绕场地图、实车低速闭环、RPP 实车复核。
 - [ ] T4.3 5 航点脚本：10 次目标 ≥ 8 次全自动
 - [ ] T4.4 调参笔记 + bag 复现闭环
 
@@ -111,6 +111,7 @@
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
 - [ ] T10.2 每条链路延迟标定表（误差 < 20ms）
 - [x] T10.4 全传感器 15 分钟静止浸泡（2026-12-15）——PASS：954s/11 采样，scan 6.08–6.38、vision 8.83–8.99、radar 0.72–0.81 Hz，内存 1.55–1.62 GB、50 °C、0 dead/0 restart。详见 `docs/全传感器静止浸泡.md`。
+- [x] T10.5 静止全链路 bag 基线（2026-12-15）——Jetson `~/ros2_ws/bags/static_full_20261215`：58.46s / 10,793 条 / 6.3MB，含 `/scan` 368、`/tf`、`/tf_static`、`/odometry/filtered`、`/odom_raw`、`/map` 31、`/ros_robot_controller/imu_raw` 1147、`/termite/detection` 46；`/detections` 0 条（K230 当前无有效帧，待恢复后补录）。已在 domain 43 做 `ros2 bag play --clock` 冒烟。详见 `docs/静止bag基线.md`。
 - [x] T10.3 时间对齐——✅ **2026-11-29 完成（指标改为 age P95）**：雷达用窗口结束帧时刻、视觉用 K230 `ticks_ms`+最小延迟估计、激光按 `scan_time` 修正到扫描结束；10Hz 公共栅格 `fusion_grid` 实测 **age P95：视觉 174–183ms、激光 152–157ms、雷达 1.34–1.35s**，全部达标。自由运行传感器下原定 10ms 严格对齐物理不可达（相位差 55–80ms），架构建议见 `docs/T10.3-时间对齐.md`。**2026-12-11 纯逻辑抽取**：`time_align_core.py` + 11 项测试，节点只留订阅/发布；`slop` 文档同步为 3.0s。
 
 ## Phase 11：CAN 融合与去树莓派
