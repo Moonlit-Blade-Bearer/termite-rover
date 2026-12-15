@@ -111,7 +111,7 @@
 - [x] T10.1 统一时基（Jetson chrony 服务端）——✅ **2026-11-26 完成**：chrony 替换 timesyncd（Aliyun 主源，Stratum 3，偏差 15µs），`allow 192.168.0.0/24` 对全网段授时，UDP 123 已监听；`entrypoint.sh` 增加开机时间守卫（年份正常才起栈，最多等 60s）。踩坑记录：`maxupdateskew 100` 太严会退回本地时钟；`local stratum 10` 会阻止上游同步。详见 `docs/时间同步.md`。**剩余**：PC 实测慢 12.27s 待配置、Pi5/K230 上线时指向 Jetson。
 - [ ] T10.2 每条链路延迟标定表（误差 < 20ms）
 - [x] T10.4 全传感器 15 分钟静止浸泡（2026-12-15）——PASS：954s/11 采样，scan 6.08–6.38、vision 8.83–8.99、radar 0.72–0.81 Hz，内存 1.55–1.62 GB、50 °C、0 dead/0 restart。详见 `docs/全传感器静止浸泡.md`。
-- [x] T10.5 静止全链路 bag 基线（2026-12-15）——Jetson `~/ros2_ws/bags/static_full_20261215`：58.46s / 10,793 条 / 6.3MB，含 `/scan` 368、`/tf`、`/tf_static`、`/odometry/filtered`、`/odom_raw`、`/map` 31、`/ros_robot_controller/imu_raw` 1147、`/termite/detection` 46；`/detections` 0 条（K230 当前无有效帧，待恢复后补录）。已在 domain 43 做 `ros2 bag play --clock` 冒烟。详见 `docs/静止bag基线.md`。
+- [x] T10.5 静止全链路 bag 基线（2026-12-15，K230 恢复后补录）——Jetson `~/ros2_ws/bags/static_full_20261215`：58.40s / 11,281 条 / 6.2MB，含 `/scan` 363、`/tf` 4655、`/tf_static` 69、`/odometry/filtered` 1737、`/odom_raw` 2714、`/map` 30、`/ros_robot_controller/imu_raw` 1145、`/termite/detection` 46、**`/detections` 522（≈8.94Hz）**。已在 domain 43 做 `ros2 bag play --clock` 冒烟。录制前检查电池 12165mV；手柄接收器当时未插（无 `/dev/input/js*`）。详见 `docs/静止bag基线.md`。
 - [x] T10.3 时间对齐——✅ **2026-11-29 完成（指标改为 age P95）**：雷达用窗口结束帧时刻、视觉用 K230 `ticks_ms`+最小延迟估计、激光按 `scan_time` 修正到扫描结束；10Hz 公共栅格 `fusion_grid` 实测 **age P95：视觉 174–183ms、激光 152–157ms、雷达 1.34–1.35s**，全部达标。自由运行传感器下原定 10ms 严格对齐物理不可达（相位差 55–80ms），架构建议见 `docs/T10.3-时间对齐.md`。**2026-12-11 纯逻辑抽取**：`time_align_core.py` + 11 项测试，节点只留订阅/发布；`slop` 文档同步为 3.0s。
 
 ## Phase 11：CAN 融合与去树莓派

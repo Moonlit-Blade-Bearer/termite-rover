@@ -1,14 +1,14 @@
 # 静止全链路 bag 基线（2026-12-15）
 
 > 目的：在不扩展地图、不动车的前提下，把当前静止场景的 ROS 话题录成可回放基线。
-> 位置：Jetson `~/ros2_ws/bags/static_full_20261215/`（`metadata.yaml` + `static_full_20261215_0.db3`，约 6.3 MB）。
+> 位置：Jetson `~/ros2_ws/bags/static_full_20261215/`（`metadata.yaml` + `static_full_20261215_0.db3`，约 6.2 MB）。
 
 ## 录制结果
 
 | 项 | 值 |
 | --- | --- |
-| 时长 | **58.46 s** |
-| 消息总数 | **10,793** |
+| 时长 | **58.40 s** |
+| 消息总数 | **11,281** |
 | 容器/域 | `termite_ros2`，`ROS_DOMAIN_ID=42`（只读订阅，未改服务） |
 | 结束方式 | `timeout -s INT 60`，metadata 正常落盘 |
 | 回放冒烟 | 在 `ROS_DOMAIN_ID=43` 用 `ros2 bag play ... --clock` 启动正常，4 秒后手动中止（无枚举/解码报错） |
@@ -17,27 +17,23 @@
 
 | 话题 | 类型 | 条数 | 约频率/说明 |
 | --- | --- | ---: | --- |
-| `/scan` | `sensor_msgs/msg/LaserScan` | 368 | ≈6.3 Hz |
-| `/tf` | `tf2_msgs/msg/TFMessage` | 4,671 | ≈80 Hz（多坐标系合帧） |
-| `/tf_static` | `tf2_msgs/msg/TFMessage` | 68 | 静态 TF 周期重发 |
-| `/odometry/filtered` | `nav_msgs/msg/Odometry` | 1,747 | ≈29.9 Hz（EKF 输出） |
-| `/odom_raw` | `nav_msgs/msg/Odometry` | 2,715 | ≈46.4 Hz |
-| `/ros_robot_controller/imu_raw` | `sensor_msgs/msg/Imu` | 1,147 | ≈19.6 Hz（注意实际话题名，不是 `/imu_raw`） |
-| `/map` | `nav_msgs/msg/OccupancyGrid` | 31 | slam_toolbox 周期发布 |
+| `/scan` | `sensor_msgs/msg/LaserScan` | 363 | ≈6.2 Hz |
+| `/tf` | `tf2_msgs/msg/TFMessage` | 4,655 | ≈79.7 Hz（多坐标系合帧） |
+| `/tf_static` | `tf2_msgs/msg/TFMessage` | 69 | 静态 TF 周期重发 |
+| `/odometry/filtered` | `nav_msgs/msg/Odometry` | 1,737 | ≈29.7 Hz（EKF 输出） |
+| `/odom_raw` | `nav_msgs/msg/Odometry` | 2,714 | ≈46.5 Hz |
+| `/ros_robot_controller/imu_raw` | `sensor_msgs/msg/Imu` | 1,145 | ≈19.6 Hz（注意实际话题名，不是 `/imu_raw`） |
+| `/map` | `nav_msgs/msg/OccupancyGrid` | 30 | slam_toolbox 周期发布 |
 | `/termite/detection` | `termite_interfaces/msg/TermiteDetection` | 46 | ≈0.79 Hz；含自定义消息类型 |
-| `/detections` | `vision_msgs/msg/Detection2DArray` | **0** | K230 当前无有效帧（见下） |
+| `/detections` | `vision_msgs/msg/Detection2DArray` | **522** | ≈8.94 Hz；K230 已恢复，消息流正常（当时视野内 dets=0） |
 
-### 已知缺口：K230 当前离线
+## K230 恢复记录
 
-录制期间 `/detections` 为 0 条，不是 rosbag QoS/类型问题：
-
-- `vision_receiver` 日志：`frames=27419 dets=0 bad_crc=0 bad_json=0 last=9881.4s`；
-  并持续提示 `K230 超过 988x s 无有效帧`。
-- `/dev/k230 -> ttyACM1` 设备节点存在，USB 串口在，但 K230 端没有输出有效帧。
-- 现有 `termite_ros2` 未重启/未动；`/termite/detection`、`/scan`、`/odometry/filtered`、
-  `/tf`、`/map`、`/ros_robot_controller/imu_raw` 都正常录到。
-- 待 K230 恢复（现场检查/必要时重新插拔）后需补录一条带视觉的静止 bag；当前
-  bag 可用于 Nav2 / SLAM / 雷达 / 里程计离线回放。
+- 2026-12-15 首次录制时 K230 无有效帧，`/detections` 为 0 条；后来重新插拔
+  K230 并重启 `termite_ros2` 后恢复（`/detections` ≈8.9 Hz、视觉 age P95≈180 ms）。
+- 本文件为恢复后的**补录版本**：所有 9 个话题都有数据，可直接回放。
+- 2026-12-15 录制前检查：电池 `12165 mV` 正常；Jetson 上当时没有
+  `/dev/input/js*`（手柄接收器未插/未识别），不影响本 bag，但绕场建图前需插好。
 
 ## 回放方式
 
