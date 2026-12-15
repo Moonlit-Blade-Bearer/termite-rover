@@ -27,6 +27,7 @@
 | [docs/plan.md](docs/plan.md) | **核心 roadmap**：M0–M12 里程碑、架构修订表、BOM、风险 |
 | [docs/todo.md](docs/todo.md) | 可勾选执行清单（Phase 0–12） |
 | [docs/操作卡片.md](docs/操作卡片.md) | 现场一页速查：不动车红线、部署/检查/建图/导航/巡检命令与故障对策 |
+| [docs/Foxglove与RemoteSSH.md](docs/Foxglove与RemoteSSH.md) | Foxglove 3.7.0 + Jetson 只读 WebSocket 桥（8765）与 VS Code Remote-SSH 配置、布局导入 |
 | [docs/盘点清单.md](docs/盘点清单.md) | 硬件盘点结论 + 采购清单 |
 | [docs/接线与上电checklist.md](docs/接线与上电checklist.md) | 固定接口、上电顺序、烧录流程、故障对策、日常自检 |
 | [docs/系统固化与运维.md](docs/系统固化与运维.md) | 容器自启、看门狗、断电恢复、健康检查 |
@@ -60,9 +61,11 @@
 | [scripts/nav2_auto.sh](scripts/nav2_auto.sh) | Nav2 自动导航一键启动（velocity_smoother → mux → `/cmd_vel`，可选 AMCL） |
 | [scripts/mapping_session.sh](scripts/mapping_session.sh) | 一键建图会话：话题/电池/磁盘自检 → 录 9 话题 bag → 自动存地图 |
 | [scripts/nav2_patrol.sh](scripts/nav2_patrol.sh) | T4.3 航点巡检：NavigateToPose 超时取消/重试/成功率统计 |
+| [scripts/foxglove_bridge.sh](scripts/foxglove_bridge.sh) | Foxglove 只读 WebSocket 桥（独立容器，domain 42，`capabilities=[connectionGraph]`） |
+| [foxglove/termite_layout.json](foxglove/termite_layout.json) | Foxglove 现场布局：3D `/scan`+`/map`+TF、`/cmd_vel` 曲线、检测/雷达原始消息、日志 |
 | [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |
 | [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证（`-Mode patrol`）与现场用法 |
-| [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 首次 + 2026-12-16 复测全传感器 15 分钟静止浸泡 PASS |
+| [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 首次 + 2026-12-16 复测 15 分钟静止浸泡 PASS；含 K230 静默离线事件记录 |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
@@ -99,7 +102,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）、
 `waypoint_core`（航点校验、循环计划、8/10 门槛）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps/巡检配置）。
-当前 199 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
+当前 200 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 23 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：

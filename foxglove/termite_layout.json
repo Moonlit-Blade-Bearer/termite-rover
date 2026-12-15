@@ -1,0 +1,117 @@
+{
+  "configById": {
+    "3D!termite": {
+      "cameraState": {
+        "perspective": true,
+        "distance": 12,
+        "phi": 0.8,
+        "thetaOffset": 2.35619449,
+        "targetOffset": [0, 0, 0],
+        "target": [0, 0, 0],
+        "targetOrientation": [0, 0, 0, 1],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "followTf": "base_footprint",
+      "scene": {
+        "enableStats": true,
+        "transforms": {
+          "editable": false,
+          "showLabel": true,
+          "axisScale": 0.5,
+          "lineWidth": 1.5,
+          "labelSize": 0.15
+        },
+        "ignoreColladaUpAxis": false,
+        "labelScaleFactor": 0.7,
+        "meshUpAxis": "y_up"
+      },
+      "transforms": {
+        "frame:map": { "visible": true },
+        "frame:odom": { "visible": true },
+        "frame:base_footprint": { "visible": true },
+        "frame:base_link": { "visible": true }
+      },
+      "topics": {
+        "/scan": { "visible": true },
+        "/map": { "visible": true },
+        "/tf": { "visible": false },
+        "/tf_static": { "visible": false }
+      },
+      "layers": {
+        "termite-grid": {
+          "visible": true,
+          "frameLocked": false,
+          "label": "Grid",
+          "instanceId": "termite-grid",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "order": 1,
+          "frameId": "map"
+        }
+      }
+    },
+    "Plot!speed": {
+      "paths": [
+        {
+          "value": "/cmd_vel.linear.x",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#4e98e2",
+          "id": "a1b2c3d4-0001-4000-8000-000000000001"
+        },
+        {
+          "value": "/cmd_vel.angular.z",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#f59e0b",
+          "id": "a1b2c3d4-0002-4000-8000-000000000002"
+        }
+      ]
+    },
+    "RawMessages!radar": {
+      "topicPath": "/termite/detection",
+      "defaultExpanded": true
+    },
+    "RawMessages!vision": {
+      "topicPath": "/detections",
+      "defaultExpanded": false
+    },
+    "RosOut!logs": {
+      "searchTerms": [],
+      "minLogLevel": 1
+    }
+  },
+  "globalVariables": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "userNodes": {},
+  "linkedGlobalVariables": [],
+  "layout": {
+    "direction": "row",
+    "first": "3D!termite",
+    "second": {
+      "direction": "column",
+      "first": {
+        "direction": "row",
+        "first": "RawMessages!radar",
+        "second": "RawMessages!vision"
+      },
+      "second": {
+        "direction": "row",
+        "first": "Plot!speed",
+        "second": "RosOut!logs"
+      },
+      "splitPercentage": 50
+    },
+    "splitPercentage": 55
+  }
+}

@@ -246,6 +246,45 @@ def test_waypoint_patrol_config_and_scripts():
     assert (REPO / "scripts" / "nav2_patrol.sh").is_file()
 
 
+def test_foxglove_bridge_and_layout():
+    layout_path = REPO / "foxglove" / "termite_layout.json"
+    layout = json.loads(layout_path.read_text(encoding="utf-8"))
+    config_ids = set(layout["configById"])
+    assert config_ids == {
+        "3D!termite",
+        "Plot!speed",
+        "RawMessages!radar",
+        "RawMessages!vision",
+        "RosOut!logs",
+    }
+    assert layout["configById"]["3D!termite"]["followTf"] == "base_footprint"
+    assert layout["configById"]["3D!termite"]["topics"]["/scan"]["visible"] is True
+    assert layout["configById"]["3D!termite"]["topics"]["/map"]["visible"] is True
+
+    used_ids = set()
+
+    def _collect(node):
+        if isinstance(node, str):
+            used_ids.add(node)
+        elif isinstance(node, dict):
+            _collect(node["first"])
+            _collect(node["second"])
+
+    _collect(layout["layout"])
+    assert used_ids == config_ids
+
+    script = (REPO / "scripts" / "foxglove_bridge.sh").read_text(encoding="utf-8")
+    assert "termite-foxglove:humble" in script
+    assert 'capabilities:="[connectionGraph]"' in script
+    assert "clientPublish" not in script
+    dockerfile = (REPO / "docker" / "foxglove.Dockerfile").read_text(encoding="utf-8")
+    assert "ros-humble-foxglove-bridge" in dockerfile
+    assert "ros-humble-vision-msgs" in dockerfile
+    deploy_text = (REPO / "scripts" / "deploy.ps1").read_text(encoding="utf-8")
+    assert "foxglove.Dockerfile" in deploy_text
+    assert (REPO / "docs" / "Foxglove与RemoteSSH.md").is_file()
+
+
 def test_deploy_ps1_has_utf8_bom_for_windows_powershell():
     # Windows PowerShell 5.1 需要 BOM 才能按 UTF-8 解析中文脚本
     data = (REPO / "scripts" / "deploy.ps1").read_bytes()

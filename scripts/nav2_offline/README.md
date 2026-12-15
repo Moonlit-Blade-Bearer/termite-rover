@@ -32,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 
 | AMCL | `check_amcl.py` | `map_server` 加载保存地图；AMCL 到 active；500+ 粒子云带非零分布；`/amcl_pose` 与 `map_test→odom` TF 一致；`/cmd_vel` 0 条 |
 | Planner-only | `check_planner.py` | `/compute_path_to_pose` 成功；路径起点在地图原点附近；最小半径 ≥ 0.98×配置 R_min；无倒车/异常行进角；`/cmd_vel` 0 条 |
 | Costmap | `check_costmap.py` | footprint 0.304×0.268 / padding 后 0.344×0.308；inflation 等参数与配置一致；保存地图障碍全部进入 global lethal；live `/scan` 在 global/local 障碍层正确标记；近墙 scan-map 中位距离 ≤0.10 m；`/cmd_vel` 0 条 |
-| Patrol mock | `smoke_patrol_mock.sh` | mock `NavigateToPose`：wp1 首次 abort 重试、wp2 首次挂起超时 cancel 后重试、wp5 永远失败 → 10 目标 8 成功/2 失败/总尝试 14、`passed=true`、rc=0；`--dry-run` rc=0；不连真车、无 `/cmd_vel` |
+| Patrol mock | `smoke_patrol_mock.sh` | mock `NavigateToPose`：wp1 首次 abort 重试、wp2 首次挂起超时 cancel 后重试、wp5 永远失败 → 10 目标 8 成功/2 失败/总尝试 14、`passed=true`、rc=0；`--dry-run` rc=0；阈值不达标 rc=1、坏配置/无 server rc=2；不连真车、无 `/cmd_vel` |
 
 ## 单独运行 / 自定义
 
@@ -109,11 +109,17 @@ python scripts\nav2_offline\rpp_sim.py --sweep    # 与旧参数/候选参数对
   wp1 首次 abort → 重试成功；wp2 首次挂起 → 1.2s 超时 `cancel_goal_async` → 重试成功；
   wp5 永远 abort → 失败；期望 **8/10 成功、失败 2、总尝试 14、`passed=true`、rc=0**；
 - `--dry-run --goals 5`：正常打印 5 航点、rc=0；
+- 退出码边界：
+  - 阈值不达标：`--goals 10 --retries 0 --min-success-rate 1.0` → `passed=false`、
+    `successes < threshold`、**rc=1**；
+  - 配置非法：`waypoints: []` → `FAIL: 配置错误...`、**rc=2**；
+  - action server 不存在：隔离 `ROS_DOMAIN_ID=44 --server-timeout 2` → `FAIL: ... 未就绪`、**rc=2**；
 - 日志与结果在 Jetson `/tmp/nav2_offline_logs/`（`patrol_client.log`、
-  `patrol_result.json`、`patrol_dryrun.log`、`mock_patrol_server.log`）；
+  `patrol_result.json`、`patrol_dryrun.log`、`patrol_fail_threshold.log/.json`、
+  `patrol_bad_config.log`、`patrol_no_server.log`、`mock_patrol_server.log`）；
 - 不启动 Nav2、不连真车、不碰 domain 42、不发 `/cmd_vel`；跑完清理 mock 容器。
 - 2026-12-16 实测：`-Mode patrol` PASS（8/10、attempts_total=14、timeout cancel 与
-  abort 重试路径均命中、dry-run rc=0）。
+  abort 重试路径均命中、dry-run rc=0；阈值失败 rc=1、坏配置 rc=2、无 server rc=2）。
 
 ## cmd_vel_mux 节点冒烟
 
