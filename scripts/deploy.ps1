@@ -1,4 +1,4 @@
-# Deploy termite_bringup + docker scripts to Jetson, then build the package.
+﻿# Deploy termite_bringup + docker scripts to Jetson, then build the package.
 # Usage (repo root): powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 param(
     [switch]$SkipBuild,

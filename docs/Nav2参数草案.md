@@ -263,3 +263,36 @@ pure pursuit + RPP 曲率降速/接近降速 + `velocity_smoother` 加速度限�
   BT 不含 Spin、maps 文件与 `map_server` 路径；已接入 CI。
 - 说明：`run_checks.sh` 每阶段后会清掉 `ros2 run` 的孤儿子进程，避免下一阶段
   端口/节点冲突（脚本编排踩坑，已修）。
+
+### 6.7 自动导航启动集成与离线冒烟（2026-12-16）
+
+新增 `launch/nav2_auto.launch.py` + `scripts/nav2_auto.sh`：
+
+- 启动 controller/smoother/planner/behavior/bt_navigator/waypoint_follower/
+  velocity_smoother + lifecycle_manager + `cmd_vel_mux`；
+- `controller_server`/`behavior_server` 输出 `cmd_vel_nav`，`velocity_smoother`
+  输出重映射到 `/cmd_vel_nav_smoothed`，mux 再输出 `/cmd_vel` 到底盘驱动；
+- `use_amcl:=false`（默认）用现有 slam_toolbox 的 `/map` + `map→odom`；
+  `use_amcl:=true` 启用 `map_server + AMCL`（先停 slam_toolbox），可带
+  `initial_pose_x/y/z/yaw`；`use_mux:=false` 可调试时关掉 mux。
+
+隔离冒烟结果：
+
+1. **domain 42，`use_mux:=false`**：25 s 内 lifecycle 到达
+   `Managed nodes are active`，active 前无 ERROR；
+2. **domain 43，假 TF + `use_amcl:=true use_mux:=true`（无 bag）**：
+   - `map_server` 读取保存地图 `67×79 @ 0.05 m`；
+   - AMCL configure/activate、设置初始位姿 `(0,0,0)`；
+   - lifecycle 管理 9 个节点（map_server、amcl + 7 个 Nav2 节点）到
+     `Managed nodes are active`，active 前无 ERROR/WARN；
+3. **domain 43，静止 bag 回放（`/scan` + `--clock`，rate 0.5，`use_sim_time:=true`）**：
+   - 同配置到 `Managed nodes are active`，active 前无 ERROR；
+   - 节点列表含 `map_server`、`amcl`、`planner_server`、`controller_server`、
+     `bt_navigator`、`velocity_smoother`、`cmd_vel_mux`；
+   - `/map` 为保存地图 67×79；`/amcl_pose` frame=`map`、`(0,0)`；
+   - `/cmd_vel` 由 mux 以约 20 Hz 发布，12 s 收到 243 条、内容全为 0；
+   - 全程在 domain 43，未触碰实时栈 domain 42 的 `/cmd_vel`。
+
+另修复 `scripts/deploy.ps1`：Windows PowerShell 5.1 会把无 BOM 的 UTF-8
+中文脚本解析乱，已改为 UTF-8 with BOM 并用 `deploy.ps1 -SkipBuild` /
+完整构建各验证一次通过（colcon build 9 s，0 error）。

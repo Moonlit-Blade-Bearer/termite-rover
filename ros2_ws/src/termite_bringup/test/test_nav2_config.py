@@ -228,6 +228,12 @@ def test_cmd_vel_mux_config_and_auto_launch():
     assert (REPO / "scripts" / "nav2_auto.sh").is_file()
 
 
+def test_deploy_ps1_has_utf8_bom_for_windows_powershell():
+    # Windows PowerShell 5.1 需要 BOM 才能按 UTF-8 解析中文脚本
+    data = (REPO / "scripts" / "deploy.ps1").read_bytes()
+    assert data.startswith(b"\xef\xbb\xbf")
+
+
 def test_offline_scripts_present():
     for name in [
         "run_checks.sh",

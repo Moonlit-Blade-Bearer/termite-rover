@@ -15,7 +15,7 @@
 | **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5；全量 test 25,846 窗复现 AUC 0.9418 / MAE 5.498mm；全量 CSV 重算 110 会话指标一致；误差分析定位 45/50mm 深度饱和、35/40mm 胡桃木漏检、50mm 榉木误报；薄板偏移+深度区间已进节点（test MAE 5.498→5.290，区间覆盖率 0.85–0.99）**；剩余活体/木板实测 |
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
 | **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机 + C 编解码（10 组）+ 节点状态机（8 组）+ bxCAN 配置（5 组）+ DBC；**24h 压缩模拟 PASS**；**F407 HAL/IRQ/FreeRTOS 已集成，Keil 编译 0 error / 0 warning（未烧板）**；等 USB-CAN 台架 |
-| **M4 导航** | 🟡 独立 Nav2 镜像 **`termite-nav2:humble`**（2.48 GB，Nav2 1.1.20；现有 `termite_ros2` 未动）；**车不动离线验证通过**：AMCL 粒子云/TF、SmacHybrid DUBIN 干跑（R_min 0.449 m、全程前进、0 `/cmd_vel`）、global/local costmap + footprint/0.54 m 膨胀/scan 对齐、Ackermann 单测；**修掉 `smooth_path: true` 会把半径压到 0.28 m**（改 false），**inflation 0.45→0.54**（满足 R_min×1.2），**RPP lookahead 收紧**，**速度统一为底盘 `/cmd_vel` 限幅 0.20 m/s / 0.50 rad/s**；`cmd_vel_mux` 仲裁实现+单测+节点冒烟 PASS；脚本已收编到 `scripts/nav2_offline/`；剩余完整建图 + 实车低速闭环 |
+| **M4 导航** | 🟡 独立 Nav2 镜像 **`termite-nav2:humble`**（2.48 GB，Nav2 1.1.20；现有 `termite_ros2` 未动）；**车不动离线验证通过**：AMCL 粒子云/TF、SmacHybrid DUBIN 干跑（R_min 0.449 m、全程前进、0 `/cmd_vel`）、global/local costmap + footprint/0.54 m 膨胀/scan 对齐、Ackermann 单测；**修掉 `smooth_path: true` 会把半径压到 0.28 m**（改 false），**inflation 0.45→0.54**（满足 R_min×1.2），**RPP lookahead 收紧**，**速度统一为底盘 `/cmd_vel` 限幅 0.20 m/s / 0.50 rad/s**；`cmd_vel_mux` 仲裁实现+单测+节点冒烟 PASS；**`nav2_auto.launch.py` 集成（map_server+AMCL / Nav2 / mux）已离线冒烟（含静止 bag `use_sim_time` 回放）**；脚本已收编到 `scripts/nav2_offline/`；剩余完整建图 + 实车低速闭环 |
 
 **当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
 详见 [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md)。
@@ -94,7 +94,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `ackermann_core`（转角/后轮差速、30° 限幅、R_min 0.3896m、倒车/原地旋转拦截）、
 `cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps 路径）。
-当前 176 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.2%（CI 门槛 93%）；
+当前 177 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.2%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 21 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：

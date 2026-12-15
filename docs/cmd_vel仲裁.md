@@ -82,4 +82,8 @@ mux 默认限幅也是 0.20/0.50，三层一致。想放开到硬件 0.4 m/s 时
   - manual `(0.12, 0.1)` 覆盖 auto → `(0.12, 0.1)`
   - manual 回零 → 立即 `(0, 0)`，保持约 1s 后自动恢复 `(0.15, 0)`
   - auto 超时 0.5s → `(0, 0)`
+- `nav2_auto.launch.py` 集成冒烟（2026-12-16）：domain 42 `use_mux:=false` 到
+  `Managed nodes are active`；domain 43 `use_amcl:=true use_mux:=true` 到
+  `Managed nodes are active`；静止 bag + `use_sim_time:=true` 回放下 `/cmd_vel`
+  由 mux 以 ~20 Hz 发布零命令（12 s 243 条），未触碰 domain 42 实时栈。
 - 真正上车切换（B2 直控 vs mux 自动）仍按 `docs/上车测试计划.md` 现场验证。
