@@ -6,7 +6,13 @@
 ## 一键运行（从 PC）
 
 ```powershell
+# 车不动离线检查（AMCL / planner / costmap）
 powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1
+
+# 只跑两个 launch 冒烟（domain 43，不同 domain 42 实时栈）
+powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode amcl
+powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode bag
+powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode all
 ```
 
 默认 SSH 到 `chl@chl-desktop.local`，检查 Jetson 上：
@@ -70,6 +76,22 @@ python scripts\nav2_offline\rpp_sim.py --sweep    # 与旧参数/候选参数对
 
 当前结果（2026-12-15）：S 弯横向误差 P95 从 0.058 m 降到 0.035 m，6/6 场景
 到达；详见 `docs/Nav2参数草案.md` 6.5 节。
+
+## nav2_auto 启动冒烟（`-Mode amcl` / `-Mode bag`）
+
+- `-Mode amcl`：`fake_base_tf.py` 发假 TF + 静态 `map->odom`，起
+  `nav2_auto.launch.py use_amcl:=true use_mux:=true`（domain 43），要求 lifecycle
+  到 `Managed nodes are active`、`map_server` 加载 67×79 保存地图、AMCL 激活、
+  必需节点齐全、`/cmd_vel` 由 mux 以零命令发布。
+- `-Mode bag`：先在 `termite_ros2` 容器 domain 43 回放
+  `static_full_20261215` 的 `/scan` + `--clock`（rate 0.5），再在 nav2 容器
+  `USE_SIM_TIME=true` 起同一套 launch（不额外发 `map->odom`，由 AMCL 广播），
+  额外要求 `/clock`、`/amcl_pose` 收到且 `/cmd_vel` 全零。
+- 脚本：`smoke_amcl_launch.sh`（容器内）、`smoke_bag_replay.sh`（Jetson 宿主机）、
+  `fake_base_tf.py`、`probe_auto_launch.py`。默认不触碰 domain 42 的实时 `/cmd_vel`。
+- 2026-12-16 实测：`-Mode amcl` PASS（map 67×79、7 节点齐全、`/cmd_vel` 160 条全零）；
+  `-Mode bag` PASS（`/clock` 345 条、`/amcl_pose` frame=map (0,0)、7 节点齐全、
+  `/cmd_vel` 200 条全零）。
 
 ## cmd_vel_mux 节点冒烟
 

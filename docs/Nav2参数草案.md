@@ -296,3 +296,15 @@ pure pursuit + RPP 曲率降速/接近降速 + `velocity_smoother` 加速度限�
 另修复 `scripts/deploy.ps1`：Windows PowerShell 5.1 会把无 BOM 的 UTF-8
 中文脚本解析乱，已改为 UTF-8 with BOM 并用 `deploy.ps1 -SkipBuild` /
 完整构建各验证一次通过（colcon build 9 s，0 error）。
+
+上述两个冒烟已收编到 `scripts/nav2_offline/`：
+
+- `run_on_jetson.ps1 -Mode amcl`：`fake_base_tf.py` + `smoke_amcl_launch.sh` +
+  `probe_auto_launch.py`，测 `use_amcl:=true` 假 TF 启动；
+- `run_on_jetson.ps1 -Mode bag`：`smoke_bag_replay.sh` 在 domain 43 回放
+  `/scan + /clock`，再起 `USE_SIM_TIME=true` 的同一 launch，测 map_server + AMCL +
+  planner/controller + cmd_vel_mux 全链路；
+- `-Mode all` 连同原 `checks` 一起跑；默认 logs 仍只写隔离 domain 43/42 测试话题。
+- 2026-12-16 复跑：`amcl` PASS（map 67×79、7 节点齐全、`/cmd_vel` 160 条全零）；
+  `bag` PASS（`/clock` 345 条、`/amcl_pose` frame=map (0,0)、7 节点齐全、`/cmd_vel`
+  200 条全零）。

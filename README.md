@@ -54,7 +54,7 @@
 | [docs/全量测试集复现.md](docs/全量测试集复现.md) | test 110 会话 / 25,846 窗：AUC/深度/校准全量复现 |
 | [docs/测试误差分析.md](docs/测试误差分析.md) | test 分组误差：厚度/木种/湿度、漏检误报、薄板校正/深度区间/阈值结论 |
 | [docs/Nav2参数草案.md](docs/Nav2参数草案.md) | Ackermann 尺寸、SmacHybrid/RPP、R_min 0.45m、独立镜像、车不动离线验证（AMCL/规划/costmap/Ackermann 单测/RPP 离线仿真） |
-| [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查脚本（AMCL / planner / costmap）与配置校验 |
+| [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查（AMCL/planner/costmap）与 launch 冒烟（`-Mode amcl/bag`） |
 | [docs/cmd_vel仲裁.md](docs/cmd_vel仲裁.md) | ROS 侧 `/cmd_vel` 仲裁（manual/auto + 超时 + 限幅）与 B2 固件分工 |
 | [scripts/nav2_auto.sh](scripts/nav2_auto.sh) | Nav2 自动导航一键启动（velocity_smoother → mux → `/cmd_vel`，可选 AMCL） |
 | [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |

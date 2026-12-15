@@ -242,6 +242,10 @@ def test_offline_scripts_present():
         "check_planner.py",
         "check_costmap.py",
         "check_cmd_vel_mux.py",
+        "fake_base_tf.py",
+        "probe_auto_launch.py",
+        "smoke_amcl_launch.sh",
+        "smoke_bag_replay.sh",
         "rpp_sim.py",
         "README.md",
     ]:
