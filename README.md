@@ -27,7 +27,7 @@
 | [docs/plan.md](docs/plan.md) | **核心 roadmap**：M0–M12 里程碑、架构修订表、BOM、风险 |
 | [docs/todo.md](docs/todo.md) | 可勾选执行清单（Phase 0–12） |
 | [docs/操作卡片.md](docs/操作卡片.md) | 现场一页速查：不动车红线、部署/检查/建图/导航/巡检命令与故障对策 |
-| [docs/Foxglove与RemoteSSH.md](docs/Foxglove与RemoteSSH.md) | Foxglove 3.7.0 + Jetson 只读 WebSocket 桥（8765）与 VS Code Remote-SSH 配置、布局导入 |
+| [docs/Foxglove与RemoteSSH.md](docs/Foxglove与RemoteSSH.md) | Foxglove Studio 1.87.0（离线免登录）+ Jetson 只读 WebSocket 桥（0.8.5 legacy，8765）与 VS Code Remote-SSH 配置、布局导入 |
 | [docs/盘点清单.md](docs/盘点清单.md) | 硬件盘点结论 + 采购清单 |
 | [docs/接线与上电checklist.md](docs/接线与上电checklist.md) | 固定接口、上电顺序、烧录流程、故障对策、日常自检 |
 | [docs/系统固化与运维.md](docs/系统固化与运维.md) | 容器自启、看门狗、断电恢复、健康检查 |
@@ -61,7 +61,7 @@
 | [scripts/nav2_auto.sh](scripts/nav2_auto.sh) | Nav2 自动导航一键启动（velocity_smoother → mux → `/cmd_vel`，可选 AMCL） |
 | [scripts/mapping_session.sh](scripts/mapping_session.sh) | 一键建图会话：话题/电池/磁盘自检 → 录 9 话题 bag → 自动存地图 |
 | [scripts/nav2_patrol.sh](scripts/nav2_patrol.sh) | T4.3 航点巡检：NavigateToPose 超时取消/重试/成功率统计 |
-| [scripts/foxglove_bridge.sh](scripts/foxglove_bridge.sh) | Foxglove 只读 WebSocket 桥（独立容器，domain 42，`capabilities=[connectionGraph]`） |
+| [scripts/foxglove_bridge.sh](scripts/foxglove_bridge.sh) | Foxglove 只读 WebSocket 桥（0.8.5 legacy，独立容器，domain 42，`capabilities=[connectionGraph]`，支持 `--detach/--stop`） |
 | [foxglove/termite_layout.json](foxglove/termite_layout.json) | Foxglove 现场布局：3D `/scan`+`/map`+TF、`/cmd_vel` 曲线、检测/雷达原始消息、日志 |
 | [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |
 | [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证（`-Mode patrol`）与现场用法 |

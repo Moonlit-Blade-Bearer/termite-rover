@@ -5,7 +5,7 @@
 ## Phase 0：启动（它们可以先做）
 - [x] T0.1 ✅ 全部完成（2026-11-09）：公开仓库 https://github.com/Moonlit-Blade-Bearer/termite-rover ，main 已含骨架提交 5827633 + 53c0513
 - [x] T0.2 采购清单定稿（盘点完成：白蚁来源 D4 已落实；**待下单 A8**［12V→5V 同步整流 ×2 双轨，选型已定稿 2026-11-11］/B3/F1/F5/F6；B1（K230）已到货并完成 T5.1/T5.2，见 docs/盘点清单.md「盘点结论」）
-- [ ] T0.3 上板开发环境：VS Code Remote-SSH 进 Jetson/Pi5 + Foxglove Studio 看话题 + 容器内 colcon helloworld（PC 只留 VMware 备刷机恢复）——🟡 **2026-12-16 Jetson/PC 侧已配好**：VS Code 1.148 + Remote-SSH 扩展已有，`~/.ssh/config` 加 `Host jetson`（`ssh jetson` 验证通过）；PC 装 **Foxglove 3.7.0**；Jetson 构建 `termite-foxglove:humble` 只读桥镜像（foxglove_bridge 3.6.3 + vision_msgs，`capabilities=[connectionGraph]`，独立容器不碰 `termite_ros2`）；WebSocket 实测广播 `/scan /map /tf /detections /termite/detection /cmd_vel` 等全话题，PC 子协议 `foxglove.sdk.v1` 握手成功且只读；布局 `foxglove/termite_layout.json` 已写。详见 `docs/Foxglove与RemoteSSH.md`。**剩余**：在 Foxglove GUI 里实际导入布局/连一次现场画面确认观感。
+- [ ] T0.3 上板开发环境：VS Code Remote-SSH 进 Jetson/Pi5 + Foxglove Studio 看话题 + 容器内 colcon helloworld（PC 只留 VMware 备刷机恢复）——🟡 **2026-12-16 Jetson/PC 侧已配好**：VS Code 1.148 + Remote-SSH 扩展已有，`~/.ssh/config` 加 `Host jetson`（`ssh jetson` 验证通过）；PC 装 **Foxglove Studio 1.87.0**（最后开源免登录版；新版 2.x/3.x 启动强制登录）；Jetson 构建 `termite-foxglove:humble` 只读桥镜像（**foxglove_bridge 0.8.5 legacy** + vision_msgs，`capabilities=[connectionGraph]`，独立容器不碰 `termite_ros2`）；布局已直接写入 Foxglove 本地布局库并选中 **`Termite 现场`**（`foxglove/termite_layout.json`），GUI 已实际连接 `ws://192.168.0.105:8765` 并显示实时 `/termite/detection` 与 `/detections`；bridge 后台容器 `termite_foxglove_bridge` 已起（脚本 `--detach/--stop`）。详见 `docs/Foxglove与RemoteSSH.md`。**剩余**：Pi5 Remote-SSH 未配（本机仍有 `pi5_team.conf`）。
 - [ ] T0.4 手柄 + 工具到位（PC 上能发 /teleop/cmd_vel）
 
 ### Checkpoint A

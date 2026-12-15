@@ -277,9 +277,11 @@ def test_foxglove_bridge_and_layout():
     assert "termite-foxglove:humble" in script
     assert 'capabilities:="[connectionGraph]"' in script
     assert "clientPublish" not in script
+    assert "--stop" in script and "--detach" in script
     dockerfile = (REPO / "docker" / "foxglove.Dockerfile").read_text(encoding="utf-8")
-    assert "ros-humble-foxglove-bridge" in dockerfile
+    assert "ros-humble-foxglove-bridge_0.8.5" in dockerfile
     assert "ros-humble-vision-msgs" in dockerfile
+    assert "154d3fdf18ad00f2e448a44427507cd7ec11ee59564791fd214cfa53e4fa4187" in dockerfile
     deploy_text = (REPO / "scripts" / "deploy.ps1").read_text(encoding="utf-8")
     assert "foxglove.Dockerfile" in deploy_text
     assert (REPO / "docs" / "Foxglove与RemoteSSH.md").is_file()
