@@ -65,7 +65,7 @@
 | [foxglove/termite_layout.json](foxglove/termite_layout.json) | Foxglove 现场布局：3D `/scan`+`/map`+TF、`/cmd_vel` 曲线、检测/雷达原始消息、日志 |
 | [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |
 | [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证（`-Mode patrol`）与现场用法 |
-| [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 首次 + 2026-12-16 复测 15 分钟静止浸泡 PASS；含 K230 静默离线事件记录 |
+| [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15/16 15 分钟浸泡 PASS；K230 静默离线事件 + 第 3 次重插后 30 分钟 dmesg/udev 监测 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
