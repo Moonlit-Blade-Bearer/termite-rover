@@ -51,7 +51,7 @@
 - [x] T3.0j 主机侧加固（2026-12-11）——`packet_handle` 增加 20 万帧随机畸形帧 fuzz（确定性 xorshift）；`run_host_test.py --analyze` 跑 `gcc -fanalyzer`；CI `firmware-host` 带 `--analyze`，另有 `firmware-sanitize` 用 ASan/UBSan 重跑；Python CI 加 3.10/3.12 矩阵 + coverage（137 项，纯逻辑行覆盖约 96.1%、分支覆盖约 94.6%；3.9 本地 venv 也验证过）；另加 `ruff`、全包 17 个模块的 `mypy`、`pip check`、全脚本语法检查；分支覆盖门槛 93%。
 - [x] T3.1 A1 驱动 → /scan 稳定输出（2026-11-25）：`rplidar_ros`(ros2 分支) 编译通过，`/dev/serial/by-id/...CP2102...` 稳定口，health OK、固件 1.27，Standard/Express 均 **≈6.7Hz**（A1 在 2kHz 采样下硬件上限，**未达原定 ≥8Hz 指标**，但足以建图；若必须 ≥8Hz 需换雷达或降采样角度数）。
 - [x] T3.2 slam_toolbox online_async + mapping.launch.py（2026-11-25）：源码编译成功（humble 分支，裁掉 RViz 插件依赖；补 `interactive_markers`；修 TBB CMake、rclcpp client.hpp GCC7 转换构造、头文件双层目录）。`/map` 已发布（83×69 栅格），TF 树 `map→odom→base_footprint→base_link→{imu_link,laser}` 完整。启动入口：`ros2 launch termite_bringup mapping.launch.py`。
-- [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）。🟡 2026-12-15 已保存原地小图快照 `maps/termite_map.*`（67×79，0.05m，50 占据 / 404 自由 / 4839 unknown），仅用于 Nav2 离线验证，**不能当完整导航地图**。
+- [ ] T3.3 遥控低速绕场建图 ×3 次一致性达标 → map_saver 入库 maps/（待现场操作：车动起来后地图才会扩展）。🟡 2026-12-15 已保存原地小图快照 `maps/termite_map.*`（67×79，0.05m，50 占据 / 404 自由 / 4839 unknown），仅用于 Nav2 离线验证，**不能当完整导航地图**。🟡 2026-12-16 一键建图会话脚本 `scripts/mapping_session.sh` 已就绪并冒烟：`--duration 5` 录 5.07s/937 条 + 自动存地图；自检会告警 `/detections` 0Hz（当前 K230 又离线）。
 - [ ] T3.4 建图全程录包
 
 ### Checkpoint B（核心：自主导航闭环）

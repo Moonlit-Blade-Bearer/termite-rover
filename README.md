@@ -57,6 +57,7 @@
 | [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查（AMCL/planner/costmap）与 launch 冒烟（`-Mode amcl/bag`） |
 | [docs/cmd_vel仲裁.md](docs/cmd_vel仲裁.md) | ROS 侧 `/cmd_vel` 仲裁（manual/auto + 超时 + 限幅）与 B2 固件分工 |
 | [scripts/nav2_auto.sh](scripts/nav2_auto.sh) | Nav2 自动导航一键启动（velocity_smoother → mux → `/cmd_vel`，可选 AMCL） |
+| [scripts/mapping_session.sh](scripts/mapping_session.sh) | 一键建图会话：话题/电池/磁盘自检 → 录 9 话题 bag → 自动存地图 |
 | [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |
 | [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 全传感器 15 分钟静止浸泡 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |

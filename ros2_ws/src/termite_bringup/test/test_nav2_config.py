@@ -250,3 +250,4 @@ def test_offline_scripts_present():
         "README.md",
     ]:
         assert (OFFLINE_DIR / name).is_file(), name
+    assert (REPO / "scripts" / "mapping_session.sh").is_file()
