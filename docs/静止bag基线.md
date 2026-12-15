@@ -63,6 +63,25 @@ docker exec -it termite_ros2 bash -lc '
 
 需要模拟时间时给 Nav2 节点加 `use_sim_time:=true`（bag 会发布 `/clock`）。
 
+## 回放验证结果（2026-12-15）
+
+在 `ROS_DOMAIN_ID=43` 以 `-r 2` 回放完整 bag，订阅端 9 个话题接收数与 metadata
+**逐项完全一致**：
+
+```text
+scan=363  tf=4655  tf_static=69  odom=1737  odom_raw=2714
+imu=1145  map=30  detections=522  termite=46
+```
+
+解码样本正常：
+
+- `/scan`：`frame_id=laser`，360 点
+- `/tf_static`：base_footprint→base_link、base_link→imu_link、base_link→laser
+- `/odometry/filtered`、`/odom_raw`：`odom→base_footprint`
+- `/detections`：`frame_id=k230_camera`（首帧为空检测）
+- `/termite/detection`：`frame_id=radar`，`valid=true`，`frames=256`
+- `/map`：`frame_id=map`，0.05 m 栅格
+
 ## 限制
 
 - 静止 bag 里里程计几乎不动，不能验证定位漂移、转弯/打滑、动态避障；

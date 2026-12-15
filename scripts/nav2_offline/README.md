@@ -70,3 +70,18 @@ python scripts\nav2_offline\rpp_sim.py --sweep    # 与旧参数/候选参数对
 
 当前结果（2026-12-15）：S 弯横向误差 P95 从 0.058 m 降到 0.035 m，6/6 场景
 到达；详见 `docs/Nav2参数草案.md` 6.5 节。
+
+## cmd_vel_mux 节点冒烟
+
+`check_cmd_vel_mux.py` 在 ROS2 容器里启动 `termite_bringup.cmd_vel_mux`，用假
+publisher 验证：auto 限幅 0.20/0.50、manual 非零覆盖 auto、manual 回零立即停并
+保持约 1s、auto 0.5s 超时归零。用隔离 `ROS_DOMAIN_ID=43` 运行，不接底盘：
+
+```bash
+# 需把 termite_bringup 源码放到 /opt/mux_test/termite_bringup，脚本放 /opt/nav2_offline
+source /opt/ros/humble/setup.bash
+export PYTHONPATH="/opt/mux_test:${PYTHONPATH:-}"
+python3 /opt/nav2_offline/check_cmd_vel_mux.py
+```
+
+详见 `docs/cmd_vel仲裁.md`。

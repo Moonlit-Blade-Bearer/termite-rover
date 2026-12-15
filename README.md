@@ -55,6 +55,7 @@
 | [docs/测试误差分析.md](docs/测试误差分析.md) | test 分组误差：厚度/木种/湿度、漏检误报、薄板校正/深度区间/阈值结论 |
 | [docs/Nav2参数草案.md](docs/Nav2参数草案.md) | Ackermann 尺寸、SmacHybrid/RPP、R_min 0.45m、独立镜像、车不动离线验证（AMCL/规划/costmap/Ackermann 单测/RPP 离线仿真） |
 | [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查脚本（AMCL / planner / costmap）与配置校验 |
+| [docs/cmd_vel仲裁.md](docs/cmd_vel仲裁.md) | ROS 侧 `/cmd_vel` 仲裁（manual/auto + 超时 + 限幅）与 B2 固件分工 |
 | [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |
 | [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 全传感器 15 分钟静止浸泡 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
@@ -89,10 +90,11 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）、
 `vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）、
 `depth_calibration`（薄板偏移、深度区间/置信度）、
-`ackermann_core`（转角/后轮差速、30° 限幅、R_min 0.3896m、倒车/原地旋转拦截）和
+`ackermann_core`（转角/后轮差速、30° 限幅、R_min 0.3896m、倒车/原地旋转拦截）、
+`cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps 路径）。
-当前 163 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 94.9%（CI 门槛 93%）；
-CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 19 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
+当前 175 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.2%（CI 门槛 93%）；
+CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 21 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
 

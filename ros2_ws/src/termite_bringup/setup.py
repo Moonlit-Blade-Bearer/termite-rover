@@ -34,6 +34,7 @@ setup(
             'termite_detector = termite_bringup.termite_detector:main',
             'time_align_monitor = termite_bringup.time_align_monitor:main',
             'fusion_grid = termite_bringup.fusion_grid:main',
+            'cmd_vel_mux = termite_bringup.cmd_vel_mux:main',
         ],
     },
 )

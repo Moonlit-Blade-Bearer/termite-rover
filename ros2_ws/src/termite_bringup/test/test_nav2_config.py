@@ -209,6 +209,7 @@ def test_offline_scripts_present():
         "check_amcl.py",
         "check_planner.py",
         "check_costmap.py",
+        "check_cmd_vel_mux.py",
         "rpp_sim.py",
         "README.md",
     ]:
