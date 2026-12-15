@@ -228,6 +228,24 @@ def test_cmd_vel_mux_config_and_auto_launch():
     assert (REPO / "scripts" / "nav2_auto.sh").is_file()
 
 
+def test_waypoint_patrol_config_and_scripts():
+    from termite_bringup.waypoint_core import parse_waypoints
+
+    wp_path = REPO / "ros2_ws" / "src" / "termite_bringup" / "config" / "waypoints_patrol.yaml"
+    with open(wp_path, encoding="utf-8") as f:
+        frame, waypoints = parse_waypoints(yaml.safe_load(f))
+    assert frame == "map"
+    assert len(waypoints) == 5
+    patrol_py = (
+        REPO / "ros2_ws" / "src" / "termite_bringup" / "termite_bringup" / "waypoint_patrol.py"
+    )
+    assert patrol_py.is_file()
+    text = patrol_py.read_text(encoding="utf-8")
+    assert "NavigateToPose" in text
+    assert "cancel_goal_async" in text
+    assert (REPO / "scripts" / "nav2_patrol.sh").is_file()
+
+
 def test_deploy_ps1_has_utf8_bom_for_windows_powershell():
     # Windows PowerShell 5.1 需要 BOM 才能按 UTF-8 解析中文脚本
     data = (REPO / "scripts" / "deploy.ps1").read_bytes()

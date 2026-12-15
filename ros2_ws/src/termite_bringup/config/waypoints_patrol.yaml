@@ -1,0 +1,25 @@
+# T4.3 巡检航点占位配置
+# 注意：坐标是占位，现场建图后按实际地图修改（单位 m / rad，frame_id=map）。
+# 5 个航点；默认 --goals 10 会循环跑两圈（10 个目标）。
+frame_id: map
+waypoints:
+  - name: wp1
+    x: 0.5
+    y: 0.0
+    yaw: 0.0
+  - name: wp2
+    x: 1.0
+    y: 0.5
+    yaw: 1.57
+  - name: wp3
+    x: 1.5
+    y: 0.0
+    yaw: 3.14
+  - name: wp4
+    x: 1.0
+    y: -0.5
+    yaw: -1.57
+  - name: wp5
+    x: 0.5
+    y: -0.5
+    yaw: 0.0
