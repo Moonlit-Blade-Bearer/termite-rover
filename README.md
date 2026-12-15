@@ -4,18 +4,18 @@
 
 ![架构图](docs/架构图.png)
 
-## 当前状态（2026-12-15）
+## 当前状态（2026-12-16）
 
 | 线 | 状态 |
 | --- | --- |
 | **M1 底盘 / 固件** | ✅ RRC-M4 驱动栈在容器内跑通（`/odom_raw` ≈42 Hz、IMU ≈19.5 Hz）；固件补丁 A（上位机失联 500 ms 停电机）已烧录；**手柄 B1/B2**：飞智 XInput 与幻尔 HID 都能直连 STM32，B2 直控底盘已编译、待上车 |
 | **M2 大脑** | ✅ **不刷机**：L4T R32.7.6 + `dustynv/ros:humble-ros-base-l4t-r32.7.1` 派生镜像；容器自启、三层看门狗、断电恢复、chrony 对时全部验收 |
-| **M3 建图** | 🟡 栈就绪：RPLIDAR A1（≈6.7 Hz）+ slam_toolbox，`/map` 与 `map→base_link` TF 已验证；已保存原地小图快照 `maps/termite_map.*`（67×79，大部分 unknown）供离线验证；待车/场地绕场建图（T3.3） |
-| **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启；**桌面 COM13：人像 89/89 dets、5 分钟 2,639 帧/0 坏帧、age P95≈100ms** |
+| **M3 建图** | 🟡 栈就绪：RPLIDAR A1（≈6.7 Hz）+ slam_toolbox，`/map` 与 `map→base_link` TF 已验证；已保存原地小图快照 `maps/termite_map.*`（67×79，大部分 unknown）供离线验证；**2026-12-16 一键建图会话 `scripts/mapping_session.sh` 冒烟 PASS**（预检全绿、录 9 话题、`--duration 5` 自动存图、Enter/Ctrl-C 交互收尾均 rc=0，测试产物已清理）；待车/场地绕场建图（T3.3） |
+| **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启；**桌面 COM13：人像 89/89 dets、5 分钟 2,639 帧/0 坏帧、age P95≈100ms**；**2026-12-16 K230 重插后 15 分钟静止复测 PASS**（893s，`/detections` 8.76–9.00 Hz 中位 8.89，内存 487.6–515.1 MB，50°C，0 重启） |
 | **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5；全量 test 25,846 窗复现 AUC 0.9418 / MAE 5.498mm；全量 CSV 重算 110 会话指标一致；误差分析定位 45/50mm 深度饱和、35/40mm 胡桃木漏检、50mm 榉木误报；薄板偏移+深度区间已进节点（test MAE 5.498→5.290，区间覆盖率 0.85–0.99）**；剩余活体/木板实测 |
 | **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
 | **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机 + C 编解码（10 组）+ 节点状态机（8 组）+ bxCAN 配置（5 组）+ DBC；**24h 压缩模拟 PASS**；**F407 HAL/IRQ/FreeRTOS 已集成，Keil 编译 0 error / 0 warning（未烧板）**；等 USB-CAN 台架 |
-| **M4 导航** | 🟡 独立 Nav2 镜像 **`termite-nav2:humble`**（2.48 GB，Nav2 1.1.20；现有 `termite_ros2` 未动）；**车不动离线验证通过**：AMCL 粒子云/TF、SmacHybrid DUBIN 干跑（R_min 0.449 m、全程前进、0 `/cmd_vel`）、global/local costmap + footprint/0.54 m 膨胀/scan 对齐、Ackermann 单测；**修掉 `smooth_path: true` 会把半径压到 0.28 m**（改 false），**inflation 0.45→0.54**（满足 R_min×1.2），**RPP lookahead 收紧**，**速度统一为底盘 `/cmd_vel` 限幅 0.20 m/s / 0.50 rad/s**；`cmd_vel_mux` 仲裁实现+单测+节点冒烟 PASS；**`nav2_auto.launch.py` 集成（map_server+AMCL / Nav2 / mux）已离线冒烟（含静止 bag `use_sim_time` 回放）**；**T4.3 航点脚本 mock 验证 8/10 通过**；脚本已收编到 `scripts/nav2_offline/`；剩余完整建图 + 实车低速闭环 |
+| **M4 导航** | 🟡 独立 Nav2 镜像 **`termite-nav2:humble`**（2.48 GB，Nav2 1.1.20；现有 `termite_ros2` 未动）；**车不动离线验证通过**：AMCL 粒子云/TF、SmacHybrid DUBIN 干跑（R_min 0.449 m、全程前进、0 `/cmd_vel`）、global/local costmap + footprint/0.54 m 膨胀/scan 对齐、Ackermann 单测；**修掉 `smooth_path: true` 会把半径压到 0.28 m**（改 false），**inflation 0.45→0.54**（满足 R_min×1.2），**RPP lookahead 收紧**，**速度统一为底盘 `/cmd_vel` 限幅 0.20 m/s / 0.50 rad/s**；`cmd_vel_mux` 仲裁实现+单测+节点冒烟 PASS；**`nav2_auto.launch.py` 集成（map_server+AMCL / Nav2 / mux）已离线冒烟（含静止 bag `use_sim_time` 回放）**；**T4.3 航点脚本 mock 验证 8/10 通过**（mock server + 自动校验已收编 `scripts/nav2_offline/`，`-Mode patrol`）；剩余完整建图 + 实车低速闭环 |
 
 **当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
 详见 [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md)。
@@ -26,6 +26,7 @@
 | --- | --- |
 | [docs/plan.md](docs/plan.md) | **核心 roadmap**：M0–M12 里程碑、架构修订表、BOM、风险 |
 | [docs/todo.md](docs/todo.md) | 可勾选执行清单（Phase 0–12） |
+| [docs/操作卡片.md](docs/操作卡片.md) | 现场一页速查：不动车红线、部署/检查/建图/导航/巡检命令与故障对策 |
 | [docs/盘点清单.md](docs/盘点清单.md) | 硬件盘点结论 + 采购清单 |
 | [docs/接线与上电checklist.md](docs/接线与上电checklist.md) | 固定接口、上电顺序、烧录流程、故障对策、日常自检 |
 | [docs/系统固化与运维.md](docs/系统固化与运维.md) | 容器自启、看门狗、断电恢复、健康检查 |
@@ -54,14 +55,14 @@
 | [docs/全量测试集复现.md](docs/全量测试集复现.md) | test 110 会话 / 25,846 窗：AUC/深度/校准全量复现 |
 | [docs/测试误差分析.md](docs/测试误差分析.md) | test 分组误差：厚度/木种/湿度、漏检误报、薄板校正/深度区间/阈值结论 |
 | [docs/Nav2参数草案.md](docs/Nav2参数草案.md) | Ackermann 尺寸、SmacHybrid/RPP、R_min 0.45m、独立镜像、车不动离线验证（AMCL/规划/costmap/Ackermann 单测/RPP 离线仿真） |
-| [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查（AMCL/planner/costmap）与 launch 冒烟（`-Mode amcl/bag`） |
+| [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查（AMCL/planner/costmap）与冒烟（`-Mode amcl/bag/patrol`，含 T4.3 巡检 mock） |
 | [docs/cmd_vel仲裁.md](docs/cmd_vel仲裁.md) | ROS 侧 `/cmd_vel` 仲裁（manual/auto + 超时 + 限幅）与 B2 固件分工 |
 | [scripts/nav2_auto.sh](scripts/nav2_auto.sh) | Nav2 自动导航一键启动（velocity_smoother → mux → `/cmd_vel`，可选 AMCL） |
 | [scripts/mapping_session.sh](scripts/mapping_session.sh) | 一键建图会话：话题/电池/磁盘自检 → 录 9 话题 bag → 自动存地图 |
 | [scripts/nav2_patrol.sh](scripts/nav2_patrol.sh) | T4.3 航点巡检：NavigateToPose 超时取消/重试/成功率统计 |
 | [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |
-| [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证与现场用法 |
-| [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 全传感器 15 分钟静止浸泡 PASS |
+| [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证（`-Mode patrol`）与现场用法 |
+| [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 2026-12-15 首次 + 2026-12-16 复测全传感器 15 分钟静止浸泡 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |

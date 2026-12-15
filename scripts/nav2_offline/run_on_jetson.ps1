@@ -4,13 +4,14 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode amcl
 #   powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode bag
+#   powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode patrol
 #   powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode all
 param(
     [string]$Jetson = 'chl@chl-desktop.local',
     [string]$Config = '/root/ros2_ws/src/termite_bringup/config/nav2_params.yaml',
     [string]$MapYaml = '/root/ros2_ws/maps/termite_map.yaml',
     [string]$Phases = 'amcl,planner,costmap',
-    [ValidateSet('checks', 'amcl', 'bag', 'all')]
+    [ValidateSet('checks', 'amcl', 'bag', 'patrol', 'all')]
     [string]$Mode = 'checks'
 )
 
@@ -63,6 +64,11 @@ try {
 
     if ($Mode -in @('bag', 'all')) {
         ssh -o BatchMode=yes $Jetson 'bash /tmp/nav2_offline/smoke_bag_replay.sh'
+        if ($LASTEXITCODE -ne 0) { $failed = $true }
+    }
+
+    if ($Mode -in @('patrol', 'all')) {
+        ssh -o BatchMode=yes $Jetson 'bash /tmp/nav2_offline/smoke_patrol_mock.sh'
         if ($LASTEXITCODE -ne 0) { $failed = $true }
     }
 

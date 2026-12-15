@@ -264,8 +264,13 @@ def test_offline_scripts_present():
         "probe_auto_launch.py",
         "smoke_amcl_launch.sh",
         "smoke_bag_replay.sh",
+        "mock_patrol_server.py",
+        "smoke_patrol_mock.sh",
         "rpp_sim.py",
         "README.md",
     ]:
         assert (OFFLINE_DIR / name).is_file(), name
+    runner = (OFFLINE_DIR / "run_on_jetson.ps1").read_text(encoding="utf-8")
+    assert "'patrol'" in runner
+    assert "smoke_patrol_mock.sh" in runner
     assert (REPO / "scripts" / "mapping_session.sh").is_file()

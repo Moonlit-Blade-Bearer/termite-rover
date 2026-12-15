@@ -12,6 +12,11 @@ powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1
 # 只跑两个 launch 冒烟（domain 43，不同 domain 42 实时栈）
 powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode amcl
 powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode bag
+
+# T4.3 巡检客户端 mock 验证（domain 43，不接真车）
+powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode patrol
+
+# 全套（checks + amcl + bag + patrol）
 powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 -Mode all
 ```
 
@@ -27,6 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts\nav2_offline\run_on_jetson.ps1 
 | AMCL | `check_amcl.py` | `map_server` 加载保存地图；AMCL 到 active；500+ 粒子云带非零分布；`/amcl_pose` 与 `map_test→odom` TF 一致；`/cmd_vel` 0 条 |
 | Planner-only | `check_planner.py` | `/compute_path_to_pose` 成功；路径起点在地图原点附近；最小半径 ≥ 0.98×配置 R_min；无倒车/异常行进角；`/cmd_vel` 0 条 |
 | Costmap | `check_costmap.py` | footprint 0.304×0.268 / padding 后 0.344×0.308；inflation 等参数与配置一致；保存地图障碍全部进入 global lethal；live `/scan` 在 global/local 障碍层正确标记；近墙 scan-map 中位距离 ≤0.10 m；`/cmd_vel` 0 条 |
+| Patrol mock | `smoke_patrol_mock.sh` | mock `NavigateToPose`：wp1 首次 abort 重试、wp2 首次挂起超时 cancel 后重试、wp5 永远失败 → 10 目标 8 成功/2 失败/总尝试 14、`passed=true`、rc=0；`--dry-run` rc=0；不连真车、无 `/cmd_vel` |
 
 ## 单独运行 / 自定义
 
@@ -92,6 +98,22 @@ python scripts\nav2_offline\rpp_sim.py --sweep    # 与旧参数/候选参数对
 - 2026-12-16 实测：`-Mode amcl` PASS（map 67×79、7 节点齐全、`/cmd_vel` 160 条全零）；
   `-Mode bag` PASS（`/clock` 345 条、`/amcl_pose` frame=map (0,0)、7 节点齐全、
   `/cmd_vel` 200 条全零）。
+
+## T4.3 巡检 mock 冒烟（`-Mode patrol`）
+
+`mock_patrol_server.py` 在隔离 `ROS_DOMAIN_ID=43` 扮演 `navigate_to_pose` action server，
+`smoke_patrol_mock.sh` 用**已同步到 Jetson 的** `termite_bringup.waypoint_patrol` +
+`config/waypoints_patrol.yaml` 跑客户端并校验汇总 JSON：
+
+- `--goals 10 --retries 1 --goal-timeout 1.2 --pause 0.1`：
+  wp1 首次 abort → 重试成功；wp2 首次挂起 → 1.2s 超时 `cancel_goal_async` → 重试成功；
+  wp5 永远 abort → 失败；期望 **8/10 成功、失败 2、总尝试 14、`passed=true`、rc=0**；
+- `--dry-run --goals 5`：正常打印 5 航点、rc=0；
+- 日志与结果在 Jetson `/tmp/nav2_offline_logs/`（`patrol_client.log`、
+  `patrol_result.json`、`patrol_dryrun.log`、`mock_patrol_server.log`）；
+- 不启动 Nav2、不连真车、不碰 domain 42、不发 `/cmd_vel`；跑完清理 mock 容器。
+- 2026-12-16 实测：`-Mode patrol` PASS（8/10、attempts_total=14、timeout cancel 与
+  abort 重试路径均命中、dry-run rc=0）。
 
 ## cmd_vel_mux 节点冒烟
 
