@@ -51,14 +51,18 @@ ros2 run termite_bringup cmd_vel_mux --ros-args \
 - 可选 ROS 手动源：`joy_teleop` 把 `cmd_vel_topic` 改到 `/cmd_vel_manual`；
 - `odom_publisher` 继续订阅默认 `/cmd_vel`，不用改。
 
-## 注意：底盘 `/cmd_vel` 还有一层 0.2/0.5 限幅
+## 速度限幅已统一（2026-12-15）
 
 `odom_publisher_node.py` 的 `app_cmd_vel_callback()` 会把 `/cmd_vel` 限到
-**±0.20 m/s / ±0.50 rad/s**；而当前 `nav2_params.yaml` 里
-`desired_linear_vel=0.30`、`velocity_smoother.max_velocity=[0.40,0,0.80]`。
-所以实车自动导航前必须先统一（推荐先按 0.20/0.50 跑，或者明确改驱动/换
-`/controller/cmd_vel` 后实测）；否则 Nav2 以为在发 0.3/0.8，底盘实际只执行
-0.2/0.5，控制器和速度平滑器的预期会和实际不一致。
+**±0.20 m/s / ±0.50 rad/s**。2026-12-15 已把 Nav2 参数统一到这一档：
+
+- `desired_linear_vel: 0.20`
+- `velocity_smoother.max_velocity: [0.20, 0.0, 0.50]`
+- `velocity_smoother.min_velocity: [-0.20, 0.0, -0.50]`
+- `behavior_server.max_rotational_vel: 0.5`
+
+mux 默认限幅也是 0.20/0.50，三层一致。想放开到硬件 0.4 m/s 时，先明确改
+`odom_publisher` 的限幅（或换 `/controller/cmd_vel` 路径）并实测后再一起改。
 
 ## 验证状态
 

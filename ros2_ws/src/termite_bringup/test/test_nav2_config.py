@@ -82,11 +82,16 @@ def test_rpp_ackermann_flags_and_limits():
     assert cs["min_x_velocity_threshold"] > 0.0
     assert cs["general_goal_checker"]["xy_goal_tolerance"] > 0.0
 
-    # velocity_smoother 不超过底盘 0.4 m/s
+    # 2026-12-15 统一：与 odom_publisher 对 /cmd_vel 的 0.20 m/s / 0.50 rad/s 限幅一致
+    assert fp["desired_linear_vel"] == pytest.approx(0.20)
     vs = data["velocity_smoother"]["ros__parameters"]
-    assert vs["max_velocity"][0] <= 0.40
+    assert vs["max_velocity"][0] == pytest.approx(0.20)
+    assert vs["max_velocity"][2] == pytest.approx(0.50)
+    assert vs["min_velocity"][0] == pytest.approx(-0.20)
+    assert vs["min_velocity"][2] == pytest.approx(-0.50)
     assert vs["max_accel"][0] > 0.0
     assert vs["max_accel"][2] > 0.0
+    assert data["behavior_server"]["ros__parameters"]["max_rotational_vel"] == pytest.approx(0.50)
 
 
 def test_planner_smac_dubin_min_radius_and_no_smoothing():

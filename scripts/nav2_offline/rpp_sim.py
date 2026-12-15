@@ -63,7 +63,7 @@ def make_paths():
 
 
 BASE_PARAMS = {
-    "desired_linear_vel": 0.30,
+    "desired_linear_vel": 0.20,
     "lookahead_dist": 0.45,
     "min_lookahead_dist": 0.25,
     "max_lookahead_dist": 0.75,

@@ -7,8 +7,10 @@
 #
 # 尺寸来源：固件 chassis.h（JETACKER_*）与厂家技术参数 PDF
 #   wheelbase 0.22492 m, track 0.21333 m, wheel diameter 0.100 m
-#   整车 0.304 x 0.268 x 0.104 m, max speed 0.4 m/s
+#   整车 0.304 x 0.268 x 0.104 m, 硬件 max speed 0.4 m/s
 #   理论最小转弯半径 0.22492 / tan(30°) = 0.39 m；Nav2 用 0.45 m 留余量
+# 速度统一（2026-12-15）：odom_publisher 对 /cmd_vel 硬限 0.20 m/s / 0.50 rad/s，
+# Nav2 的 desired/smoother 按 0.20 / 0.50 统一；改驱动限幅后再一起放宽。
 
 amcl:
   ros__parameters:
@@ -126,8 +128,9 @@ controller_server:
     FollowPath:
       plugin: nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController
       # 离线 RPP 运动学仿真（scripts/nav2_offline/rpp_sim.py）：收紧 lookahead，
-      # S 弯横向误差 P95 0.058→0.035m；实车仍需低速复核。
-      desired_linear_vel: 0.30
+      # S 弯横向误差明显下降；实车仍需低速复核。
+      # desired 按底盘 /cmd_vel 限幅统一为 0.20 m/s（见文件头说明）。
+      desired_linear_vel: 0.20
       lookahead_dist: 0.45
       min_lookahead_dist: 0.25
       max_lookahead_dist: 0.75
@@ -290,7 +293,7 @@ behavior_server:
     robot_base_frame: base_footprint
     transform_tolerance: 0.2
     simulate_ahead_time: 2.0
-    max_rotational_vel: 0.8
+    max_rotational_vel: 0.5
     min_rotational_vel: 0.2
     rotational_acc_lim: 1.0
 
@@ -311,8 +314,8 @@ velocity_smoother:
     smoothing_frequency: 20.0
     scale_velocities: false
     feedback: OPEN_LOOP
-    max_velocity: [0.40, 0.0, 0.80]
-    min_velocity: [-0.20, 0.0, -0.80]
+    max_velocity: [0.20, 0.0, 0.50]
+    min_velocity: [-0.20, 0.0, -0.50]
     max_accel: [0.50, 0.0, 1.00]
     max_decel: [-0.50, 0.0, -1.00]
     odom_topic: /odometry/filtered
