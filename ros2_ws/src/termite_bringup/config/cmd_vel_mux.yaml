@@ -3,7 +3,9 @@
 cmd_vel_mux:
   ros__parameters:
     manual_topic: /cmd_vel_manual
-    auto_topic: /cmd_vel_nav
+    # Nav2 的 velocity_smoother 输出在 nav2_auto.launch.py 里重映射到
+    # /cmd_vel_nav_smoothed；手动单独跑时注意与节点默认值 /cmd_vel_nav 的差别。
+    auto_topic: /cmd_vel_nav_smoothed
     output_topic: /cmd_vel
     publish_rate: 20.0
     # 与 odom_publisher 的 /cmd_vel 限幅保持一致

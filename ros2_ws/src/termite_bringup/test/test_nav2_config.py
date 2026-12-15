@@ -207,6 +207,27 @@ def test_saved_map_and_map_server_path():
     assert image.stat().st_size > width * height
 
 
+def test_cmd_vel_mux_config_and_auto_launch():
+    mux_path = REPO / "ros2_ws" / "src" / "termite_bringup" / "config" / "cmd_vel_mux.yaml"
+    with open(mux_path, encoding="utf-8") as f:
+        mux = yaml.safe_load(f)["cmd_vel_mux"]["ros__parameters"]
+    assert mux["manual_topic"] == "/cmd_vel_manual"
+    assert mux["auto_topic"] == "/cmd_vel_nav_smoothed"
+    assert mux["output_topic"] == "/cmd_vel"
+    assert mux["max_linear"] == pytest.approx(0.20)
+    assert mux["max_angular"] == pytest.approx(0.50)
+    assert mux["manual_hold"] == pytest.approx(1.0)
+    assert mux["manual_timeout"] == pytest.approx(0.5)
+    assert mux["auto_timeout"] == pytest.approx(0.5)
+
+    launch_path = REPO / "ros2_ws" / "src" / "termite_bringup" / "launch" / "nav2_auto.launch.py"
+    assert launch_path.is_file(), launch_path
+    text = launch_path.read_text(encoding="utf-8")
+    assert "cmd_vel_nav_smoothed" in text
+    assert "termite_bringup.cmd_vel_mux" in text
+    assert (REPO / "scripts" / "nav2_auto.sh").is_file()
+
+
 def test_offline_scripts_present():
     for name in [
         "run_checks.sh",

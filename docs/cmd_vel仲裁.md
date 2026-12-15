@@ -20,7 +20,7 @@
 | 参数 | 默认 | 说明 |
 | --- | --- | --- |
 | `manual_topic` | `/cmd_vel_manual` | 手动输入（如 `joy_teleop` 改发这里） |
-| `auto_topic` | `/cmd_vel_nav` | 自动输入（Nav2 `velocity_smoother` 输出） |
+| `auto_topic` | `/cmd_vel_nav_smoothed` | 自动输入（Nav2 `velocity_smoother` 输出，`nav2_auto.launch.py` 已重映射） |
 | `output_topic` | `/cmd_vel` | 最终到底盘 `odom_publisher` |
 | `publish_rate` | 20 Hz | 持续发 `/cmd_vel`，没有来源时发 0 |
 | `max_linear` | 0.20 m/s | 与 `odom_publisher` 的 `/cmd_vel` 硬限幅一致 |
@@ -45,9 +45,18 @@ ros2 run termite_bringup cmd_vel_mux --ros-args \
   --params-file /root/ros2_ws/install/termite_bringup/share/termite_bringup/config/cmd_vel_mux.yaml
 ```
 
-接入方式（自动导航时）：
+接入方式（自动导航时，推荐直接用 `scripts/nav2_auto.sh` + `launch/nav2_auto.launch.py`）：
 
-- Nav2：把 `velocity_smoother` 的最终输出重映射到 `/cmd_vel_nav`，不要直接发 `/cmd_vel`；
+```bash
+# Jetson 上；默认 use_amcl:=false（沿用 slam_toolbox 的 /map + map->odom）
+bash ~/termite-rover/scripts/nav2_auto.sh
+# 用 map_server + AMCL（先停 slam_toolbox），可带初始位姿
+bash ~/termite-rover/scripts/nav2_auto.sh use_amcl:=true initial_pose_x:=0.0 initial_pose_yaw:=0.0
+```
+
+- Nav2：`nav2_auto.launch.py` 已把 `controller_server`/`behavior_server` 输出接到
+  `cmd_vel_nav`，`velocity_smoother` 最终输出重映射到 `/cmd_vel_nav_smoothed`，
+  mux 订阅该话题后输出 `/cmd_vel`；
 - 可选 ROS 手动源：`joy_teleop` 把 `cmd_vel_topic` 改到 `/cmd_vel_manual`；
 - `odom_publisher` 继续订阅默认 `/cmd_vel`，不用改。
 
