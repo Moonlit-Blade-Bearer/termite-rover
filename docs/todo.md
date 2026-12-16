@@ -148,3 +148,5 @@
   - ✅ 编译 + 烧录：Keil 0 Error，pyocd 烧写 117760 字节，回读 116904 字节 0 差异；原固件已备份 `firmware/backup/rrc_m4_stock_20261126.bin`
   - ✅ 烧录后验证：IMU 19.7Hz、电池 12.36V、全栈健康
   - ⏳ **待现场**（需轮子转动）：架起车 → 持续发速度 10s 不抖 → 停发指令 0.6s 内停转 → 重发可恢复
+
+- [x] T10.11 整机断电冷启动复核（2026-12-17 02:35）——**PASS**：`termite_ros2` 自启 healthy/0 重启；`rrc_guard` 随 entrypoint 自动拉起（PID 95，18:35 UTC），18:35:50 日志 `[rrc_guard] data OK: imu=1 battery=0`、未触发重拉；串口顺序再次变化（`/dev/rrc -> ttyACM0`、`/dev/k230 -> ttyACM1`、RPLIDAR by-id -> ttyUSB0、雷达 ttyUSB2/3）udev 软链正确；`health.sh` PASS（scan6.50/odom_filt30.31/odom_raw46.96/IMU19.82/detections8.99/radar0.83Hz、map89×72@0.05、TF0、battery12212mV 偏低提示）；Foxglove 桥 `--detach` 重启后 02:37:29 恢复实时刷新（布局保留）。
