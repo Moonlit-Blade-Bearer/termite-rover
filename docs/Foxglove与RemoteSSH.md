@@ -107,3 +107,4 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
   `angular_velocity.z`（IMU 图）
 - 实测已重新连接 `ws://chl-desktop.local:8765`：RawMessages 实时刷新 `/termite/detection`、`/detections`，7 个面板均在页面中；布局单测同步更新。
 - 注：当前电池静置约 **12.22V**，低于建图建议 12.3V，现场前补电；电池曲线在桥连上时会实时刷新。
+- 2026-12-17 02:24 `docker restart termite_ros2` 后，Foxglove 桥独立容器不受影响，Studio 保持连接，RawMessages 在节点恢复后继续刷新（`/termite/detection` 02:28:29 恢复更新）。

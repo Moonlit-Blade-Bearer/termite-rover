@@ -22,22 +22,45 @@ if ($LASTEXITCODE -ne 0) { throw '远端解包源码失败' }
 Remove-Item $tarPath -Force -ErrorAction SilentlyContinue
 
 Write-Host '[2/4] sync docker / scripts / offline wheel'
-ssh -o BatchMode=yes $Jetson 'mkdir -p ~/termite-rover/docker ~/termite-rover/scripts ~/ros2_ws/vendor'
+# 不要用一次 scp 传几十个文件：Windows OpenSSH 偶发把某个文件截断一字节（health.sh 两次中招）。
+# 统一打 tar 包后 scp + 远端原子解包，避免半截文件。
+$stage = Join-Path ([System.IO.Path]::GetTempPath()) ("termite_sync_{0}" -f $PID)
+$stageDocker = Join-Path $stage 'docker'
+$stageScripts = Join-Path $stage 'scripts'
+$stageVendor = Join-Path $stage 'vendor'
+New-Item -ItemType Directory -Path $stageDocker, $stageScripts, $stageVendor -Force | Out-Null
 
 $dockerFiles = Get-ChildItem "$Repo\docker" -File | Where-Object { $_.Name -in @('entrypoint.sh', 'fixes.sh', 'compose.yaml', 'Dockerfile', 'nav2.Dockerfile', 'foxglove.Dockerfile', 'rrc_guard.py') }
-scp -o BatchMode=yes $dockerFiles.FullName "${Jetson}:~/termite-rover/docker/"
+Copy-Item -Path $dockerFiles.FullName -Destination $stageDocker -Force
 
 $scriptFiles = Get-ChildItem "$Repo\scripts" -File | Where-Object { $_.Extension -in @('.sh', '.service', '.timer', '.rules') }
-scp -o BatchMode=yes $scriptFiles.FullName "${Jetson}:~/termite-rover/scripts/"
+Copy-Item -Path $scriptFiles.FullName -Destination $stageScripts -Force
 
 $wheels = Get-ChildItem "$Repo\.cache" -Filter '*.whl' -File -ErrorAction SilentlyContinue
 if ($wheels) {
-    scp -o BatchMode=yes $wheels.FullName "${Jetson}:~/ros2_ws/vendor/"
+    Copy-Item -Path $wheels.FullName -Destination $stageVendor -Force
 } else {
     Write-Host '  (no wheel in .cache, skip offline packages)'
 }
 
-ssh -o BatchMode=yes $Jetson 'sed -i "s/\r$//" ~/termite-rover/docker/*.sh ~/termite-rover/scripts/*.sh; chmod +x ~/termite-rover/docker/*.sh ~/termite-rover/scripts/*.sh'
+$syncTar = Join-Path ([System.IO.Path]::GetTempPath()) ("termite_rover_sync_{0}.tar.gz" -f $PID)
+# 在 PC 侧把文本统一成 LF（不要在远端用 sed 's/\r$//'：Jetson 的 sed 会把 \r 当字母 r，
+# 把行尾的 r 删掉，2026-12-17 曾把 health.sh 的 TransformListener 截成 TransformListene）
+foreach ($dir in @($stageDocker, $stageScripts)) {
+    Get-ChildItem $dir -Recurse -File | ForEach-Object {
+        $text = [System.IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8)
+        $text = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+        [System.IO.File]::WriteAllText($_.FullName, $text, (New-Object System.Text.UTF8Encoding($false)))
+    }
+}
+& tar -czf $syncTar -C $stage docker scripts vendor
+if ($LASTEXITCODE -ne 0) { throw 'tar 打包同步文件失败' }
+scp -o BatchMode=yes $syncTar "${Jetson}:/tmp/termite_rover_sync.tar.gz"
+if ($LASTEXITCODE -ne 0) { throw 'scp 同步包失败' }
+ssh -o BatchMode=yes $Jetson 'rm -rf /tmp/termite_sync_stage && mkdir -p /tmp/termite_sync_stage ~/termite-rover/docker ~/termite-rover/scripts ~/ros2_ws/vendor && tar -xzf /tmp/termite_rover_sync.tar.gz -C /tmp/termite_sync_stage && cp -a /tmp/termite_sync_stage/docker/. ~/termite-rover/docker/ && cp -a /tmp/termite_sync_stage/scripts/. ~/termite-rover/scripts/ && if [ -d /tmp/termite_sync_stage/vendor ]; then cp -a /tmp/termite_sync_stage/vendor/. ~/ros2_ws/vendor/; fi && rm -rf /tmp/termite_sync_stage /tmp/termite_rover_sync.tar.gz && chmod +x ~/termite-rover/docker/*.sh ~/termite-rover/scripts/*.sh'
+if ($LASTEXITCODE -ne 0) { throw '远端解包同步文件失败' }
+Remove-Item $syncTar -Force -ErrorAction SilentlyContinue
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 
 if (-not $SkipBuild) {
     Write-Host '[3/4] colcon build termite_bringup'
