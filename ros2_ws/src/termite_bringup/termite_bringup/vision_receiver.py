@@ -120,6 +120,11 @@ class VisionReceiver(Node):
         if line.startswith(b'$ERR') or line.startswith(b'$STOP'):
             self.get_logger().warn(line.decode(errors='replace'))
             return
+        if line.startswith(b'$TIMEOUT') or line.startswith(b'$BOOT_') or line.startswith(b'$CLEANUP_ERR'):
+            # 2026-12-17：K230 端退出/超时/启动异常行要上日志（以前静默忽略，
+            # 导致 MAX_SEC=3600 每小时退出时主机侧看不到原因）
+            self.get_logger().warn(line.decode(errors='replace'))
+            return
         parsed = parse_line(line)
         if parsed.status == LINE_IGNORE:
             return

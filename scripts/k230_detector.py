@@ -16,7 +16,9 @@ import ujson
 KMODEL = '/sdcard/examples/kmodel/yolov8n_320.kmodel'
 W, H = 640, 360
 SEND_EVERY = 2          # 每 2 帧发一次（约 9~10 Hz）
-MAX_SEC = 3600          # 最大运行时长；到点自动退出回 REPL（0 = 永不退出）
+MAX_SEC = 0             # 最大运行时长；到点自动退出回 REPL（0 = 永不退出）
+# 2026-12-17 修复：原来 MAX_SEC=3600 导致 K230 运行约 60 分钟后静默退出，
+# 主机表现为 /detections 归零（USB 仍在、无坏帧），必须物理重插。改为 0 后不再定时退出。
 _txt = open('/sdcard/examples/05-AI-Demo/object_detect_yolov8n.py').read()
 LABELS = ['person']
 for _l in _txt.split('\n'):
