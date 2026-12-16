@@ -77,3 +77,4 @@ PlatformIO 平台 `espressif32@6.9.0`（Arduino framework）。
 - PC `COM15`（921600）：8.01 s 收到 327 帧，**40.81 Hz**，`bad_crc=0`、`bad_length=0`、序号间隔 0、CSI 长度 384、RSSI -41..-38 dBm。
 - Jetson 容器内 `wifi_csi_receiver` 通过 PTY 注入同协议 40 Hz 帧：80/80 帧发布，`bad_crc=0`，`seq_dropped=0`，消息字段与输入逐项一致。
 - 主机侧上电打印 ASCII 启动行后即进入纯二进制帧输出；解析器会自动跳过启动文本。
+- Jetson 侧 `wifi_csi_receiver` 在串口打开后自动发 50 Hz UDP 触发包到 `trigger_ip:5000`（默认 `192.168.0.107`，可用参数覆盖）。

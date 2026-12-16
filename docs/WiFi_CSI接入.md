@@ -41,7 +41,8 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   `device_seq`、`device_ts`、`src_mac`、`channel`、`rssi`、`rate`、`sig_mode`、`mcs`、`noise_floor`、
   `agc_gain`（S3 为 0）、`ant`、`int8[] csi`（384 字节；`[imag, real]` 交错）。
 - `/wifi/csi/status` — `std_msgs/String` JSON：每 5 s 发布窗口速率、累计帧数、`bad_crc`、`bad_length`、
-  `skipped_bytes`、`seq_dropped`、`last_age_s`、`last_rssi`、`last_channel`、`last_csi_len`、`connected`。
+  `skipped_bytes`、`seq_dropped`、`last_age_s`、`last_rssi`、`last_channel`、`last_csi_len`、`connected`、
+  `trigger_ip/trigger_port/trigger_hz/trigger_sent/trigger_errors`。
 - `/fusion/state` — 增加 `wifi_csi` 摘要（device_seq/rssi/channel/csi_len）和 `age_ms.csi`；
   `/fusion/status` 增加 `csi` 的 age P50/P95、`limits_ms.csi=250`、`pass.csi`。
 - `/time_align_monitor` 的三路 `ApproximateTimeSynchronizer` 保持不变（scan/vision/radar）；
@@ -67,15 +68,18 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
      'source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=42 && ros2 topic hz /wifi/csi'
    ```
 
-4. 主机/PC 需有流量让板子接收（现场可用 PC 以 50 Hz 向板子 IP UDP 5000 发包，或由 AP 侧有下行包）。
-   本次 PC 联调脚本就是 20 ms 一个 UDP 包触发，CSI 回调约 40–47 Hz。
+4. 触发流量：`wifi_csi_receiver` 在串口打开后自动按 `trigger_hz`（默认 50 Hz）向
+   `trigger_ip:trigger_port`（默认 `192.168.0.107:5000`）发 `csi-ping` UDP 包，CSI 回调约 40–47 Hz。
+   若板子 DHCP 后 IP 变化，用 launch 参数或 `ros2 run` 参数覆盖 `trigger_ip`（`mapping.launch.py` 已显式写默认值）；
+   板子未接/串口打不开时不会发触发包。PC 联调脚本当时是 20 ms 一个 UDP 包触发。
 
 ## 验证记录（2026-12-17）
 
 - **PC + 真板 COM15**：二进制帧 8.01 s 收到 327 帧，40.81 Hz，`bad_crc=0`、`bad_length=0`、
   序号无缺口、CSI 384 字节、RSSI -41..-38、MAC 为对端 PC。
-- **Jetson 容器 `wifi_csi_receiver`（PTY 注入 80 帧 @40 Hz）**：80/80 发布，消息字段与输入逐项一致，
-  启动引导文本 39 字节被跳过、`seq_dropped=0`，状态 JSON 正常发布；抓到的真实 bug（ROS2 Header 无 `seq` 字段）已修复。
+- **Jetson 容器 `wifi_csi_receiver`（PTY 注入 80 帧 @40 Hz + 本地 UDP 5057 监听触发）**：80/80 发布，
+  消息字段与输入逐项一致，启动引导文本 39 字节被跳过、`seq_dropped=0`，状态 JSON 正常发布，
+  串口连上后触发包约 50 Hz 到达；抓到的真实 bug（ROS2 Header 无 `seq` 字段）已修复。
 - **`fusion_grid` 接入（隔离 domain 43 合成 40 Hz CSI）**：`/fusion/status` 实测
   `csi age P50 13.4 ms / P95 32.1 ms`、`pass.csi=true`（上限 250 ms）；`/fusion/state` 带 `wifi_csi` 摘要。
 - **主容器重启后**：`termite_ros2` healthy，`health.sh` PASS；因板子尚未移到 Jetson，

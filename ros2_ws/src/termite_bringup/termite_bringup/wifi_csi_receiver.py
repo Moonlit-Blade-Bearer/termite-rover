@@ -9,6 +9,7 @@
 host 侧 header.stamp 用接收时刻（Jetson 已由 chrony 对时）。
 """
 import json
+import socket
 import threading
 import time
 
@@ -32,12 +33,18 @@ class WifiCsiReceiver(Node):
         self.declare_parameter('frame_id', 'esp32_csi')
         self.declare_parameter('stale_sec', 3.0)
         self.declare_parameter('report_period', 5.0)
+        self.declare_parameter('trigger_ip', '192.168.0.107')
+        self.declare_parameter('trigger_port', 5000)
+        self.declare_parameter('trigger_hz', 50.0)
 
         self.port = str(self.get_parameter('port').value)
         self.baud = int(self.get_parameter('baud').value)
         self.frame_id = str(self.get_parameter('frame_id').value)
         self.stale_sec = float(self.get_parameter('stale_sec').value)
         report_period = max(float(self.get_parameter('report_period').value), 0.5)
+        self.trigger_ip = str(self.get_parameter('trigger_ip').value)
+        self.trigger_port = int(self.get_parameter('trigger_port').value)
+        self.trigger_hz = float(self.get_parameter('trigger_hz').value)
 
         self.pub = self.create_publisher(WifiCsi, self.get_parameter('topic').value, 10)
         self.pub_status = self.create_publisher(
@@ -61,13 +68,20 @@ class WifiCsiReceiver(Node):
         self.bad_length = 0
         self.skipped_bytes = 0
         self.connected = False
+        self.trigger_sent = 0
+        self.trigger_errors = 0
 
         self.thread = threading.Thread(target=self._reader, daemon=True)
         self.thread.start()
+        self.trigger_thread = threading.Thread(target=self._trigger_loop, daemon=True)
+        if self.trigger_hz > 0.0:
+            self.trigger_thread.start()
 
         self.create_timer(report_period, self._report)
-        self.get_logger().info('wifi_csi_receiver: %s @ %d -> %s' % (
-            self.port, self.baud, self.get_parameter('topic').value))
+        self.get_logger().info(
+            'wifi_csi_receiver: %s @ %d -> %s（串口打开后 UDP 触发 %.0fHz -> %s:%d）' % (
+                self.port, self.baud, self.get_parameter('topic').value,
+                self.trigger_hz, self.trigger_ip, self.trigger_port))
 
     # ---------- 串口线程 ----------
     def _reader(self):
@@ -120,6 +134,35 @@ class WifiCsiReceiver(Node):
                 self.bad_length = self.parser.bad_length
                 self.skipped_bytes = self.parser.skipped_bytes
 
+    def _trigger_loop(self):
+        """串口连上后按 trigger_hz 向板子 UDP 5000 发触发包，产生 CSI 下行流量。"""
+        if self.trigger_hz <= 0.0:
+            return
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        period = 1.0 / self.trigger_hz
+        next_t = time.monotonic()
+        while not self.stop and rclpy.ok():
+            with self.lock:
+                connected = self.connected
+            if connected:
+                try:
+                    sock.sendto(b'csi-ping', (self.trigger_ip, self.trigger_port))
+                    with self.lock:
+                        self.trigger_sent += 1
+                except OSError as exc:
+                    with self.lock:
+                        self.trigger_errors += 1
+                    self.get_logger().warn(
+                        'CSI 触发 UDP 发送失败：%s' % exc,
+                        throttle_duration_sec=10.0)
+            next_t += period
+            delay = next_t - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            else:
+                next_t = time.monotonic()
+        sock.close()
+
     def _handle_frame(self, frame):
         msg = WifiCsi()
         msg.header.stamp = self.get_clock().now().to_msg()
@@ -171,6 +214,11 @@ class WifiCsiReceiver(Node):
                 'last_channel': self.last_channel,
                 'last_csi_len': self.last_csi_len,
                 'connected': self.connected,
+                'trigger_ip': self.trigger_ip,
+                'trigger_port': self.trigger_port,
+                'trigger_hz': self.trigger_hz,
+                'trigger_sent': self.trigger_sent,
+                'trigger_errors': self.trigger_errors,
             }
             self.window_start = now
             self.window_frames = 0
@@ -180,12 +228,13 @@ class WifiCsiReceiver(Node):
         self.pub_status.publish(msg)
         self.get_logger().info(
             '[wifi_csi] rate=%.1fHz win=%d total=%d bad_crc=%d bad_len=%d '
-            'skip=%d seq_drop=%d age=%s rssi=%d ch=%d len=%d' % (
+            'skip=%d seq_drop=%d age=%s rssi=%d ch=%d len=%d trig=%d' % (
                 payload['rate_hz'], frames, payload['total_frames'],
                 payload['bad_crc'], payload['bad_length'], payload['skipped_bytes'],
                 payload['seq_dropped'],
                 'none' if age is None else '%.3fs' % age,
-                payload['last_rssi'], payload['last_channel'], payload['last_csi_len']))
+                payload['last_rssi'], payload['last_channel'], payload['last_csi_len'],
+                payload['trigger_sent']))
         if age is None or age > self.stale_sec:
             self.get_logger().warn(
                 'ESP32 CSI %s 无有效帧（port=%s；检查 /dev/esp32_csi / 固件 / LM90 连接）' % (
@@ -197,6 +246,8 @@ class WifiCsiReceiver(Node):
         self.stop = True
         if self.thread.is_alive():
             self.thread.join(timeout=1.0)
+        if self.trigger_thread.is_alive():
+            self.trigger_thread.join(timeout=1.0)
         try:
             if self.ser is not None:
                 self.ser.close()
