@@ -1,0 +1,5 @@
+# ESP32-S3 Wi-Fi CSI 采集板（CP2102N, VID 10c4 PID ea60）固定成 /dev/esp32_csi
+# 与 RPLIDAR（同为 10c4:ea60，serial 0001）按 USB 序列号区分；
+# 序列号大小写两种写法都保留，防止 udev 匹配不到。
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="D21AD99F9571F0119FBCFF9E1045C30F", SYMLINK+="esp32_csi", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", ATTRS{serial}=="d21ad99f9571f0119fbcff9e1045c30f", SYMLINK+="esp32_csi", MODE="0666"

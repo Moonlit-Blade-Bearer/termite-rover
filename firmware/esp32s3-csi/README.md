@@ -1,0 +1,79 @@
+# ESP32-S3 Wi-Fi CSI 采集固件
+
+现场新板子是 **ESP32-S3 DevKitC-1-N8 兼容板**（不是早期判坏的 ESP32-C5；只支持 2.4 GHz Wi-Fi）。
+本固件连接现场 2.4 GHz AP，开启 CSI，主机向板子 UDP 5000 发触发包产生下行流量，CSI 通过 CP2102N 串口以 **921600 8N1** 二进制帧输出。
+
+## 硬件与串口
+
+| 项 | 值 |
+| --- | --- |
+| 芯片 | ESP32-S3 QFN56 rev v0.2，240 MHz，8 MB Flash + 8 MB PSRAM，2.4 GHz Wi-Fi |
+| 板上 LED | 红色=电源；`RGB@IO38`=可寻址 RGB（固件拉低 IO38，防悬空感应乱亮） |
+| USB 串口 | CP2102N `VID 10c4 PID ea60`，USB 序列号 `D21AD99F9571F0119FBCFF9E1045C30F` |
+| Jetson 固定软链 | `/dev/esp32_csi`（见 `scripts/99-esp32-csi.rules`，需复制到 `/etc/udev/rules.d/`） |
+| 串口参数 | 921600 8N1 |
+| 主机名 | DHCP hostname `termite-esp32s3` |
+
+原厂别人的 `csi_send` 固件（ESP-NOW 发送端，无 CSI 串口输出）已完整备份：
+`firmware/backup/esp32s3_csi_send_stock_20261217.bin`（2 MB，SHA256 `CA2971FE227EC56EF44368C2945A78011683A59AB024CD770E52C0C0AD6E7DE4`）。
+恢复原固件可从地址 `0x0` 写回该 2 MB 文件。
+
+## 凭据（绝不入库）
+
+Wi-Fi 配置放在 `include/wifi_secrets.h`，该文件已在 `.gitignore` 忽略。首次构建前：
+
+```powershell
+Copy-Item firmware\esp32s3-csi\include\wifi_secrets.example.h firmware\esp32s3-csi\include\wifi_secrets.h
+# 编辑 wifi_secrets.h 填入现场 2.4 GHz SSID / 密码
+```
+
+仓库和文档里不保存任何 Wi-Fi 密码；日志只打印 `[esp32csi]` 状态，不打印密码。
+
+## 构建 / 烧录
+
+Windows 下 xtensa 编译器不认含中文/波浪线的用户目录，先建纯英文联接目录（只需一次）：
+
+```powershell
+cmd /c mklink /J C:\pio "%USERPROFILE%\.platformio"
+$env:PLATFORMIO_CORE_DIR = 'C:\pio'
+Set-Location firmware\esp32s3-csi
+D:\Python3.12\Scripts\pio.exe run
+D:\Python3.12\Scripts\pio.exe run -t upload   # 板子插 PC 时串口为 COM15
+```
+
+2026-12-17 实测构建产物：`firmware.bin` 700,368 字节，SHA256
+`AAC75EF196F3A69466A56572CB852FEDD5A9174CA859616C75BAD060420FCC35`；
+PlatformIO 平台 `espressif32@6.9.0`（Arduino framework）。
+
+## 串口二进制帧协议
+
+多字节字段均为小端；CSI 原始字节为 ESP32 约定的有符号 int8 `(imag, real)` 交错对。
+
+| 偏移 | 长度 | 字段 | 说明 |
+| --- | --- | --- | --- |
+| 0 | 2 | magic | `A5 5A` |
+| 2 | 1 | version | `1` |
+| 3 | 1 | type | `1` = CSI |
+| 4 | 4 | seq | 固件递增序号（u32） |
+| 8 | 4 | device_ts | `rx_ctrl.timestamp` 微秒（u32，板端） |
+| 12 | 6 | src_mac | 触发帧源 MAC |
+| 18 | 1 | channel | 信道 |
+| 19 | 1 | rssi | 有符号 dBm |
+| 20 | 1 | rate | PHY rate |
+| 21 | 1 | sig_mode | 0=11bg, 1=11n |
+| 22 | 1 | mcs | MCS |
+| 23 | 1 | noise_floor | 有符号 dBm |
+| 24 | 1 | agc_gain | ESP32-S3 无此字段，保留 0 |
+| 25 | 1 | ant | 天线号 |
+| 26 | 2 | csi_len | CSI 字节数（实测 384） |
+| 28 | csi_len | csi | int8 I/Q 原始字节 |
+| 28+csi_len | 2 | crc16 | CRC-16/CCITT-FALSE（init 0xFFFF，poly 0x1021，覆盖偏移 2..末尾 CSI） |
+
+说明：若 `first_word_invalid=true`，固件把 CSI 前 4 字节清零后再打包。
+主机侧解析实现：`ros2_ws/src/termite_bringup/termite_bringup/wifi_csi_core.py`（流式解析、半包/粘包/垃圾字节/CRC 校验，Py3.6+ 兼容）。
+
+## 实测
+
+- PC `COM15`（921600）：8.01 s 收到 327 帧，**40.81 Hz**，`bad_crc=0`、`bad_length=0`、序号间隔 0、CSI 长度 384、RSSI -41..-38 dBm。
+- Jetson 容器内 `wifi_csi_receiver` 通过 PTY 注入同协议 40 Hz 帧：80/80 帧发布，`bad_crc=0`，`seq_dropped=0`，消息字段与输入逐项一致。
+- 主机侧上电打印 ASCII 启动行后即进入纯二进制帧输出；解析器会自动跳过启动文本。

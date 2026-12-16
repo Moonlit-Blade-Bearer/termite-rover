@@ -1,0 +1,4 @@
+#pragma once
+// ??? wifi_secrets.h ????wifi_secrets.h ?? .gitignore ????????
+#define WIFI_SSID "your-2.4g-ssid"
+#define WIFI_PASS "your-wifi-password"

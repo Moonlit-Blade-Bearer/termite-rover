@@ -15,7 +15,7 @@ import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
-from termite_interfaces.msg import TermiteDetection
+from termite_interfaces.msg import TermiteDetection, WifiCsi
 from vision_msgs.msg import Detection2DArray
 
 from termite_bringup.fusion_core import effective_stamp, percentile
@@ -29,16 +29,18 @@ class FusionGrid(Node):
         self.declare_parameter('max_age_vision', 0.3)
         self.declare_parameter('max_age_scan', 0.25)
         self.declare_parameter('max_age_radar', 3.0)
+        self.declare_parameter('max_age_csi', 0.25)
 
         self.max_age = {
             'vision': float(self.get_parameter('max_age_vision').value),
             'scan': float(self.get_parameter('max_age_scan').value),
             'radar': float(self.get_parameter('max_age_radar').value),
+            'csi': float(self.get_parameter('max_age_csi').value),
         }
 
-        self.latest = {'scan': None, 'vision': None, 'radar': None}
-        self.stamps = {'scan': None, 'vision': None, 'radar': None}
-        self.ages = {'scan': [], 'vision': [], 'radar': []}
+        self.latest = {'scan': None, 'vision': None, 'radar': None, 'csi': None}
+        self.stamps = {'scan': None, 'vision': None, 'radar': None, 'csi': None}
+        self.ages = {'scan': [], 'vision': [], 'radar': [], 'csi': []}
         self.window_start = self._now()
 
         self.pub_state = self.create_publisher(String, '/fusion/state', 10)
@@ -49,13 +51,16 @@ class FusionGrid(Node):
                                  lambda m: self._on('vision', m), 10)
         self.create_subscription(TermiteDetection, '/termite/detection',
                                  lambda m: self._on('radar', m), 10)
+        self.create_subscription(WifiCsi, '/wifi/csi',
+                                 lambda m: self._on('csi', m), 20)
 
         rate = float(self.get_parameter('rate').value)
         self.create_timer(1.0 / max(rate, 1.0), self._tick)
         self.create_timer(float(self.get_parameter('report_period').value), self._report)
-        self.get_logger().info('fusion_grid: %.0fHz，age 指标 vision/scan<=%.0fms radar<=%.0fms'
-                               % (rate, self.max_age['vision'] * 1000,
-                                  self.max_age['radar'] * 1000))
+        self.get_logger().info(
+            'fusion_grid: %.0fHz，age 上限 vision=%.0fms scan=%.0fms csi=%.0fms radar=%.0fms'
+            % (rate, self.max_age['vision'] * 1000, self.max_age['scan'] * 1000,
+               self.max_age['csi'] * 1000, self.max_age['radar'] * 1000))
 
     def _now(self):
         """ROS 时钟；bag replay 时配合 use_sim_time 才能算对 age。"""
@@ -91,6 +96,14 @@ class FusionGrid(Node):
             }
         if vis is not None:
             payload['vision_boxes'] = len(vis.detections)
+        csi = self.latest['csi']
+        if csi is not None:
+            payload['wifi_csi'] = {
+                'device_seq': int(csi.device_seq),
+                'rssi': int(csi.rssi),
+                'channel': int(csi.channel),
+                'csi_len': len(csi.csi),
+            }
         msg = String()
         msg.data = json.dumps(payload)
         self.pub_state.publish(msg)
@@ -119,7 +132,7 @@ class FusionGrid(Node):
         msg.data = json.dumps(payload)
         self.pub_status.publish(msg)
         self.get_logger().info(json.dumps(payload))
-        self.ages = {'scan': [], 'vision': [], 'radar': []}
+        self.ages = {'scan': [], 'vision': [], 'radar': [], 'csi': []}
         self.window_start = now
 
 

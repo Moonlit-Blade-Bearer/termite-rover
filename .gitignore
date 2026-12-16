@@ -25,6 +25,10 @@ firmware/build/
 # K230 整卡备份（约 380MB，含模型文件）
 firmware/k230-sd-backup/
 
+# ESP32-S3 Wi-Fi CSI 固件本地 WiFi 凭据与构建产物（绝不入库）
+firmware/esp32s3-csi/include/wifi_secrets.h
+firmware/esp32s3-csi/.pio/
+
 # Python
 __pycache__/
 *.pyc

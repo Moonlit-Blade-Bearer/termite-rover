@@ -1,7 +1,7 @@
 #!/bin/bash
 # 一键建图会话（在 Jetson 宿主机运行）：
 #   1) 检查 termite_ros2 容器 / 三路传感器 / 里程计 / TF / 地图 / 电池 / 磁盘
-#   2) 自动录 9 话题 bag 到 ~/ros2_ws/bags/map_<时间戳>/
+#   2) 自动录 11 话题 bag（含 /wifi/csi、/wifi/csi/status）到 ~/ros2_ws/bags/map_<时间戳>/
 #   3) 按 Enter（或 Ctrl-C，或 --duration N）结束并正常落盘
 #   4) 自动用 termite-nav2:humble 的 map_saver_cli 保存地图到
 #      ~/ros2_ws/maps/termite_map_<时间戳>.yaml/.pgm
@@ -133,12 +133,12 @@ from nav_msgs.msg import Odometry, OccupancyGrid
 from tf2_msgs.msg import TFMessage
 from std_msgs.msg import UInt16
 from vision_msgs.msg import Detection2DArray
-from termite_interfaces.msg import TermiteDetection
+from termite_interfaces.msg import TermiteDetection, WifiCsi
 
 class Preflight(Node):
     def __init__(self):
         super().__init__('mapping_preflight')
-        self.c = {k: 0 for k in ['scan', 'vision', 'radar', 'odom', 'odom_raw', 'tf', 'map', 'imu', 'bat']}
+        self.c = {k: 0 for k in ['scan', 'vision', 'radar', 'csi', 'odom', 'odom_raw', 'tf', 'map', 'imu', 'bat']}
         self.bat = None
         self.map_info = None
         tl = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -146,6 +146,7 @@ class Preflight(Node):
         self.create_subscription(LaserScan, '/scan', lambda m: self.inc('scan'), 10)
         self.create_subscription(Detection2DArray, '/detections', lambda m: self.inc('vision'), 10)
         self.create_subscription(TermiteDetection, '/termite/detection', lambda m: self.inc('radar'), 10)
+        self.create_subscription(WifiCsi, '/wifi/csi', lambda m: self.inc('csi'), 10)
         self.create_subscription(Odometry, '/odometry/filtered', lambda m: self.inc('odom'), 10)
         self.create_subscription(Odometry, '/odom_raw', lambda m: self.inc('odom_raw'), 10)
         self.create_subscription(TFMessage, '/tf', lambda m: self.inc('tf'), 10)
@@ -187,6 +188,8 @@ def main():
         warns.append('/detections %.2fHz 偏低（K230 未出帧？）' % hz['vision'])
     if hz['radar'] < 0.2:
         warns.append('/termite/detection %.2fHz 偏低（雷达未出数？）' % hz['radar'])
+    if hz['csi'] < 10.0:
+        warns.append('/wifi/csi %.2fHz 偏低/无数据（ESP32-S3 未接或未连 LM90？）' % hz['csi'])
     if hz['imu'] < 5.0:
         warns.append('/ros_robot_controller/imu_raw %.2fHz 偏低' % hz['imu'])
     if node.bat is None:
@@ -197,6 +200,7 @@ def main():
         'scan_hz': round(hz['scan'], 2),
         'vision_hz': round(hz['vision'], 2),
         'radar_hz': round(hz['radar'], 2),
+        'wifi_csi_hz': round(hz['csi'], 2),
         'odom_hz': round(hz['odom'], 2),
         'odom_raw_hz': round(hz['odom_raw'], 2),
         'tf_hz': round(hz['tf'], 2),
@@ -239,7 +243,8 @@ docker exec termite_ros2 bash -c "
   export ROS_DOMAIN_ID=42
   exec ros2 bag record -o $BAG_CONTAINER \
     /scan /tf /tf_static /odometry/filtered /odom_raw /map \
-    /ros_robot_controller/imu_raw /detections /termite/detection
+    /ros_robot_controller/imu_raw /detections /termite/detection \
+    /wifi/csi /wifi/csi/status
 " > "$BAG_LOG" 2>&1 &
 BAG_EXEC_PID=$!
 BAG_STARTED=1

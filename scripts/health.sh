@@ -27,7 +27,7 @@ from nav_msgs.msg import OccupancyGrid, Odometry
 from std_msgs.msg import UInt16
 from tf2_msgs.msg import TFMessage
 from vision_msgs.msg import Detection2DArray
-from termite_interfaces.msg import TermiteDetection
+from termite_interfaces.msg import TermiteDetection, WifiCsi
 from tf2_ros import Buffer, TransformListener
 
 DUR = 6.0
@@ -37,7 +37,7 @@ class Health(Node):
     def __init__(self):
         super().__init__('health_probe')
         self.c = {k: 0 for k in ['scan', 'odom', 'odom_raw', 'imu', 'bat',
-                                  'det', 'radar', 'tf', 'map']}
+                                  'det', 'radar', 'csi', 'tf', 'map']}
         self.bat_mv = None
         self.map_info = None
         tl = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -48,6 +48,7 @@ class Health(Node):
         self.create_subscription(Imu, '/ros_robot_controller/imu_raw', lambda m: self.inc('imu'), 10)
         self.create_subscription(Detection2DArray, '/detections', lambda m: self.inc('det'), 10)
         self.create_subscription(TermiteDetection, '/termite/detection', lambda m: self.inc('radar'), 10)
+        self.create_subscription(WifiCsi, '/wifi/csi', lambda m: self.inc('csi'), 10)
         self.create_subscription(TFMessage, '/tf', lambda m: self.inc('tf'), 10)
         self.create_subscription(OccupancyGrid, '/map', self.on_map, tl)
         self.create_subscription(UInt16, '/ros_robot_controller/battery', self.on_bat, 10)
@@ -93,6 +94,7 @@ print('%-32s %.2f Hz' % ('/ros_robot_controller/imu_raw', hz['imu']))
 print('%-32s %s' % ('/ros_robot_controller/battery', bat))
 print('%-32s %.2f Hz' % ('/detections', hz['det']))
 print('%-32s %.2f Hz' % ('/termite/detection', hz['radar']))
+print('%-32s %.2f Hz' % ('/wifi/csi', hz['csi']))
 print('%-32s %s' % ('/map', map_txt))
 print('%-32s %s (tf %.1f Hz)' % ('TF', tf_txt, hz['tf']))
 has_all = (hz['scan'] > 0 and hz['odom'] > 0 and hz['odom_raw'] > 0 and

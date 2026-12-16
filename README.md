@@ -13,7 +13,7 @@
 | **M3 建图** | 🟡 栈就绪：RPLIDAR A1（≈6.7 Hz）+ slam_toolbox，`/map` 与 `map→base_link` TF 已验证；已保存原地小图快照 `maps/termite_map.*`（67×79，大部分 unknown）供离线验证；**2026-12-16 一键建图会话 `scripts/mapping_session.sh` 冒烟 PASS**（预检全绿、录 9 话题、`--duration 5` 自动存图、Enter/Ctrl-C 交互收尾均 rc=0，测试产物已清理）；待车/场地绕场建图（T3.3） |
 | **M5 视觉** | ✅ K230 YOLOv8n 320 @19.3 FPS；30 分钟 16,955 帧、0 坏帧，`/detections` 8.9 Hz；开机自启；**桌面 COM13：人像 89/89 dets、5 分钟 2,639 帧/0 坏帧、age P95≈100ms**；**2026-12-16 K230 重插后 15 分钟静止复测 PASS**（893s，`/detections` 8.76–9.00 Hz 中位 8.89，内存 487.6–515.1 MB，50°C，0 重启）；02:47 发现约 60 分钟后曾静默离线一次（USB 仍在、无帧，已记录）；第 3 次重插后 **30 分钟带 dmesg/udev 监测 PASS**（8.76–9.07 Hz 中位 8.89，0 USB/udev 事件）；**2 小时长稳 FAIL（复现静默离线）**：K230 两次都在枚举后约 **60 分 04–05 秒**停止输出帧（`/dev/k230` 仍在、USB/内核 0 事件、frames 冻结、bad_crc/json=0，需物理重插）；**根因已定位：K230 detector `MAX_SEC=3600` 定时退出（非硬件），2026-12-17 已改 `MAX_SEC=0`、重生成 `main.py` 并写卡，00:52 上电后 70 分钟复测 PASS（8.76–9.09Hz 中位 8.89，覆盖旧 60min 退出点、无 `$TIMEOUT`/`$STOP`）**；电池 2h 12.464→12.339V（min 12.324）、扫描/雷达全程稳定、容器 0 重启 |
 | **M9 毫米波探测** | ✅ 747 会话 / 44 GB 数据集；多任务 CNN **AUC 0.9418**、深度 MAE 5.5 mm、温度缩放校准；`/termite/detection` 已部署；**604 个有 raw 的会话回放 604/604 帧数一致**；**端到端离线推理正/负样本 5/5、0/5；全量 test 25,846 窗复现 AUC 0.9418 / MAE 5.498mm；全量 CSV 重算 110 会话指标一致；误差分析定位 45/50mm 深度饱和、35/40mm 胡桃木漏检、50mm 榉木误报；薄板偏移+深度区间已进节点（test MAE 5.498→5.290，区间覆盖率 0.85–0.99）**；剩余活体/木板实测 |
-| **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标） |
+| **M10 时间对齐** | ✅ 10 Hz 公共栅格，age P95：视觉 176–182 ms、激光 151–157 ms、雷达 1.36–1.38 s（全部达标）；**新增 ESP32-S3 Wi-Fi CSI 链路**：二进制固件/接收节点/`WifiCsi`/录包/公共栅格 age 已接好（PTY 实测 40 Hz、age P95 32 ms）；待板子移到 Jetson 并装 udev 规则后录真机 bag |
 | **M11 CAN 辅助通道** | 🟡 板载 VP230 + 120R 已确认；**协议 v1.0 冻结** + Python 编解码/节点状态机 + C 编解码（10 组）+ 节点状态机（8 组）+ bxCAN 配置（5 组）+ DBC；**24h 压缩模拟 PASS**；**F407 HAL/IRQ/FreeRTOS 已集成，Keil 编译 0 error / 0 warning（未烧板）**；等 USB-CAN 台架 |
 | **M4 导航** | 🟡 独立 Nav2 镜像 **`termite-nav2:humble`**（2.48 GB，Nav2 1.1.20；现有 `termite_ros2` 未动）；**车不动离线验证通过**：AMCL 粒子云/TF、SmacHybrid DUBIN 干跑（R_min 0.449 m、全程前进、0 `/cmd_vel`）、global/local costmap + footprint/0.54 m 膨胀/scan 对齐、Ackermann 单测；**修掉 `smooth_path: true` 会把半径压到 0.28 m**（改 false），**inflation 0.45→0.54**（满足 R_min×1.2），**RPP lookahead 收紧**，**速度统一为底盘 `/cmd_vel` 限幅 0.20 m/s / 0.50 rad/s**；`cmd_vel_mux` 仲裁实现+单测+节点冒烟 PASS；**`nav2_auto.launch.py` 集成（map_server+AMCL / Nav2 / mux）已离线冒烟（含静止 bag `use_sim_time` 回放）**；**T4.3 航点脚本 mock 验证 8/10 通过**（mock server + 自动校验已收编 `scripts/nav2_offline/`，`-Mode patrol`）；剩余完整建图 + 实车低速闭环 |
 
@@ -59,7 +59,7 @@
 | [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查（AMCL/planner/costmap）与冒烟（`-Mode amcl/bag/patrol`，含 T4.3 巡检 mock） |
 | [docs/cmd_vel仲裁.md](docs/cmd_vel仲裁.md) | ROS 侧 `/cmd_vel` 仲裁（manual/auto + 超时 + 限幅）与 B2 固件分工 |
 | [scripts/nav2_auto.sh](scripts/nav2_auto.sh) | Nav2 自动导航一键启动（velocity_smoother → mux → `/cmd_vel`，可选 AMCL） |
-| [scripts/mapping_session.sh](scripts/mapping_session.sh) | 一键建图会话：话题/电池/磁盘自检 → 录 9 话题 bag → 自动存地图 |
+| [scripts/mapping_session.sh](scripts/mapping_session.sh) | 一键建图会话：话题/电池/磁盘自检（含 `/wifi/csi` 警告）→ 录 11 话题 bag（含 `/wifi/csi`、`/wifi/csi/status`）→ 自动存地图 |
 | [scripts/nav2_patrol.sh](scripts/nav2_patrol.sh) | T4.3 航点巡检：NavigateToPose 超时取消/重试/成功率统计 |
 | [scripts/foxglove_bridge.sh](scripts/foxglove_bridge.sh) | Foxglove 只读 WebSocket 桥（0.8.5 legacy，独立容器，domain 42，`capabilities=[connectionGraph]`，支持 `--detach/--stop`） |
 | [foxglove/termite_layout.json](foxglove/termite_layout.json) | Foxglove 现场布局：3D `/scan`+`/map`+TF、`/cmd_vel` 曲线、检测/雷达原始消息、日志 |
@@ -67,7 +67,9 @@
 | [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证（`-Mode patrol`）与现场用法 |
 | [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 15 分钟浸泡 PASS；K230 静默离线事件；30 分钟 dmesg/udev 监测 PASS；2 小时长稳 FAIL 并定位约 60min 停帧规律；MAX_SEC=0 修复后 70 分钟复测 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
-| [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标 |
+| [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标（含 Wi-Fi CSI 接入） |
+| [docs/WiFi_CSI接入.md](docs/WiFi_CSI接入.md) | ESP32-S3 Wi-Fi CSI：路由器看不到设备的原因、协议/节点/录包/融合实测与上板步骤 |
+| [firmware/esp32s3-csi/README.md](firmware/esp32s3-csi/README.md) | ESP32-S3 CSI 采集固件构建、二进制帧协议、原厂 `csi_send` 备份与烧录说明 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
 | [docs/数据集划分审计.md](docs/数据集划分审计.md) | split.json 会话级/防泄漏复核、窗口总数、分布偏移 |
 | [docs/FAST-LIO2适配评估.md](docs/FAST-LIO2适配评估.md) | FAST-LIO2 源码收编说明 + 2D 雷达限制与三条适配路线（2D SLAM / K230 点云 / 3D 雷达升级） |

@@ -31,6 +31,7 @@ setup(
             'linux_joy = termite_bringup.linux_joy:main',
             'joy_teleop = termite_bringup.joy_teleop:main',
             'vision_receiver = termite_bringup.vision_receiver:main',
+            'wifi_csi_receiver = termite_bringup.wifi_csi_receiver:main',
             'termite_detector = termite_bringup.termite_detector:main',
             'time_align_monitor = termite_bringup.time_align_monitor:main',
             'fusion_grid = termite_bringup.fusion_grid:main',

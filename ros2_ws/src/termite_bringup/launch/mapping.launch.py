@@ -70,6 +70,22 @@ def generate_launch_description():
             respawn=True,
             respawn_delay=3.0,
         ),
+        # ESP32-S3 Wi-Fi CSI 接收：未接板/未连 LM90 时只重试，不影响建图
+        Node(
+            package='termite_bringup',
+            executable='wifi_csi_receiver',
+            name='wifi_csi_receiver',
+            parameters=[{
+                'port': '/dev/esp32_csi',
+                'baud': 921600,
+                'topic': '/wifi/csi',
+                'status_topic': '/wifi/csi/status',
+                'frame_id': 'esp32_csi',
+            }],
+            output='screen',
+            respawn=True,
+            respawn_delay=3.0,
+        ),
         # 毫米波白蚁检测：配置雷达并每 1.28s 推理一次
         Node(
             package='termite_bringup',
@@ -95,7 +111,7 @@ def generate_launch_description():
             package='termite_bringup',
             executable='fusion_grid',
             name='fusion_grid',
-            parameters=[{'rate': 10.0, 'report_period': 10.0}],
+            parameters=[{'rate': 10.0, 'report_period': 10.0, 'max_age_csi': 0.25}],
             output='screen',
             respawn=True,
             respawn_delay=3.0,

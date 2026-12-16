@@ -63,9 +63,10 @@ Remove-Item $syncTar -Force -ErrorAction SilentlyContinue
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 
 if (-not $SkipBuild) {
-    Write-Host '[3/4] colcon build termite_bringup'
-    $buildCmd = "docker exec termite_ros2 bash -lc 'source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && cd /root/ros2_ws && colcon build --packages-select termite_bringup --symlink-install'"
+    Write-Host '[3/4] colcon build termite_interfaces + termite_bringup'
+    $buildCmd = "docker exec termite_ros2 bash -lc 'source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && cd /root/ros2_ws && colcon build --packages-select termite_interfaces termite_bringup --symlink-install'"
     ssh -o BatchMode=yes $Jetson $buildCmd
+    if ($LASTEXITCODE -ne 0) { throw "colcon build 失败（exit=$LASTEXITCODE）" }
 } else {
     Write-Host '[3/4] build skipped'
 }

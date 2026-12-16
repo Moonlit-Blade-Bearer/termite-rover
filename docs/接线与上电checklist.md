@@ -23,6 +23,7 @@
 | IWR6843 配置口 | `/dev/radar_cfg` | `10c4:ea70` 接口 00 | `scripts/99-radar.rules` |
 | IWR6843 数据口 | `/dev/radar_data` | `10c4:ea70` 接口 01 | 同上 |
 | K230 | `/dev/k230` | `1209:abd1` | `scripts/99-k230.rules` |
+| ESP32-S3 Wi-Fi CSI | `/dev/esp32_csi` | CP2102N（`10c4:ea60`，USB 序列号 `D21AD99F...`） | `scripts/99-esp32-csi.rules`（需复制到 `/etc/udev/rules.d/`） |
 | RRC-M4 | `/dev/rrc` | CH9102 | 板上 `99-rrc.rules` |
 
 - 容器：`termite_ros2`，镜像 `termite-ros:humble-l4t-r32.7.1`，host 网络，`restart: unless-stopped`；

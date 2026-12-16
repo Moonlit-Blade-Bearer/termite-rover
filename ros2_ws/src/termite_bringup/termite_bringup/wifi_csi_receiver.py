@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""ESP32-S3 Wi-Fi CSI 接收节点。
+
+从 /dev/esp32_csi（921600 8N1）读取二进制 CSI 帧，校验 CRC 后发布：
+  - /wifi/csi         termite_interfaces/WifiCsi   每帧一条
+  - /wifi/csi/status  std_msgs/String (JSON)       每 report_period 秒一条
+
+二进制协议见 wifi_csi_core.py。串口打不开/拔出/固件重启时自动重连；
+host 侧 header.stamp 用接收时刻（Jetson 已由 chrony 对时）。
+"""
+import json
+import threading
+import time
+
+import rclpy
+import serial
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from std_msgs.msg import String
+from termite_interfaces.msg import WifiCsi
+
+from termite_bringup.wifi_csi_core import FrameParser, csi_to_int8_list, seq_gap_dropped
+
+
+class WifiCsiReceiver(Node):
+    def __init__(self):
+        super().__init__('wifi_csi_receiver')
+        self.declare_parameter('port', '/dev/esp32_csi')
+        self.declare_parameter('baud', 921600)
+        self.declare_parameter('topic', '/wifi/csi')
+        self.declare_parameter('status_topic', '/wifi/csi/status')
+        self.declare_parameter('frame_id', 'esp32_csi')
+        self.declare_parameter('stale_sec', 3.0)
+        self.declare_parameter('report_period', 5.0)
+
+        self.port = str(self.get_parameter('port').value)
+        self.baud = int(self.get_parameter('baud').value)
+        self.frame_id = str(self.get_parameter('frame_id').value)
+        self.stale_sec = float(self.get_parameter('stale_sec').value)
+        report_period = max(float(self.get_parameter('report_period').value), 0.5)
+
+        self.pub = self.create_publisher(WifiCsi, self.get_parameter('topic').value, 10)
+        self.pub_status = self.create_publisher(
+            String, self.get_parameter('status_topic').value, 10)
+
+        self.ser = None
+        self.parser = FrameParser()
+        self.stop = False
+        self.lock = threading.Lock()
+        self.last_seq = None
+
+        self.frames = 0
+        self.window_frames = 0
+        self.window_start = time.monotonic()
+        self.last_rx = None
+        self.seq_dropped = 0
+        self.last_rssi = 0
+        self.last_channel = 0
+        self.last_csi_len = 0
+        self.bad_crc = 0
+        self.bad_length = 0
+        self.skipped_bytes = 0
+        self.connected = False
+
+        self.thread = threading.Thread(target=self._reader, daemon=True)
+        self.thread.start()
+
+        self.create_timer(report_period, self._report)
+        self.get_logger().info('wifi_csi_receiver: %s @ %d -> %s' % (
+            self.port, self.baud, self.get_parameter('topic').value))
+
+    # ---------- 串口线程 ----------
+    def _reader(self):
+        while not self.stop and rclpy.ok():
+            if self.ser is None:
+                try:
+                    self.ser = serial.Serial(self.port, self.baud, timeout=0.05)
+                    with self.lock:
+                        self.parser.reset()
+                        self.last_seq = None
+                        self.connected = True
+                    self.get_logger().info('CSI 串口已打开：%s @ %d' % (self.port, self.baud))
+                except Exception as exc:
+                    with self.lock:
+                        self.connected = False
+                    self.get_logger().warn(
+                        '打不开 %s：%s（1s 后重试）' % (self.port, exc),
+                        throttle_duration_sec=10.0)
+                    time.sleep(1.0)
+                    continue
+
+            try:
+                waiting = self.ser.in_waiting
+                chunk = self.ser.read(min(max(waiting, 1), 4096))
+            except Exception as exc:
+                self.get_logger().warn('读 CSI 串口失败：%s（重连）' % exc,
+                                       throttle_duration_sec=5.0)
+                try:
+                    self.ser.close()
+                except Exception:
+                    pass
+                self.ser = None
+                with self.lock:
+                    self.connected = False
+                time.sleep(0.5)
+                continue
+
+            if not chunk:
+                continue
+
+            frames = self.parser.feed(chunk)
+            for frame in frames:
+                try:
+                    self._handle_frame(frame)
+                except Exception as exc:
+                    self.get_logger().warn('CSI 发布异常：%s' % exc,
+                                           throttle_duration_sec=5.0)
+            with self.lock:
+                self.bad_crc = self.parser.bad_crc
+                self.bad_length = self.parser.bad_length
+                self.skipped_bytes = self.parser.skipped_bytes
+
+    def _handle_frame(self, frame):
+        msg = WifiCsi()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = self.frame_id
+        msg.device_seq = int(frame.seq)
+        msg.device_ts = int(frame.timestamp)
+        msg.src_mac = frame.mac
+        msg.channel = int(frame.channel)
+        msg.rssi = int(frame.rssi)
+        msg.rate = int(frame.rate)
+        msg.sig_mode = int(frame.sig_mode)
+        msg.mcs = int(frame.mcs)
+        msg.noise_floor = int(frame.noise_floor)
+        msg.agc_gain = int(frame.agc_gain)
+        msg.ant = int(frame.ant)
+        msg.csi = csi_to_int8_list(frame.csi)
+        self.pub.publish(msg)
+
+        now = time.monotonic()
+        with self.lock:
+            if self.last_seq is not None:
+                self.seq_dropped += seq_gap_dropped(self.last_seq, frame.seq)
+            self.last_seq = int(frame.seq)
+            self.frames += 1
+            self.window_frames += 1
+            self.last_rx = now
+            self.last_rssi = int(frame.rssi)
+            self.last_channel = int(frame.channel)
+            self.last_csi_len = len(frame.csi)
+
+    # ---------- 频率/age 诊断 ----------
+    def _report(self):
+        now = time.monotonic()
+        with self.lock:
+            elapsed = max(now - self.window_start, 1e-6)
+            frames = self.window_frames
+            age = None if self.last_rx is None else round(max(now - self.last_rx, 0.0), 3)
+            payload = {
+                'window_s': round(elapsed, 2),
+                'frames': frames,
+                'rate_hz': round(frames / elapsed, 2),
+                'total_frames': self.frames,
+                'bad_crc': self.bad_crc,
+                'bad_length': self.bad_length,
+                'skipped_bytes': self.skipped_bytes,
+                'seq_dropped': self.seq_dropped,
+                'last_age_s': age,
+                'last_rssi': self.last_rssi,
+                'last_channel': self.last_channel,
+                'last_csi_len': self.last_csi_len,
+                'connected': self.connected,
+            }
+            self.window_start = now
+            self.window_frames = 0
+
+        msg = String()
+        msg.data = json.dumps(payload, sort_keys=True)
+        self.pub_status.publish(msg)
+        self.get_logger().info(
+            '[wifi_csi] rate=%.1fHz win=%d total=%d bad_crc=%d bad_len=%d '
+            'skip=%d seq_drop=%d age=%s rssi=%d ch=%d len=%d' % (
+                payload['rate_hz'], frames, payload['total_frames'],
+                payload['bad_crc'], payload['bad_length'], payload['skipped_bytes'],
+                payload['seq_dropped'],
+                'none' if age is None else '%.3fs' % age,
+                payload['last_rssi'], payload['last_channel'], payload['last_csi_len']))
+        if age is None or age > self.stale_sec:
+            self.get_logger().warn(
+                'ESP32 CSI %s 无有效帧（port=%s；检查 /dev/esp32_csi / 固件 / LM90 连接）' % (
+                    '尚未收到' if age is None else '超过 %.1fs' % self.stale_sec,
+                    self.port),
+                throttle_duration_sec=30.0)
+
+    def destroy_node(self):
+        self.stop = True
+        if self.thread.is_alive():
+            self.thread.join(timeout=1.0)
+        try:
+            if self.ser is not None:
+                self.ser.close()
+        except Exception:
+            pass
+        super().destroy_node()
+
+
+def main():
+    rclpy.init()
+    node = WifiCsiReceiver()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
