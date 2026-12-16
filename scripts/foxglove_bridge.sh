@@ -44,6 +44,9 @@ if docker ps --format '{{.Names}}' | grep -qx "$NAME"; then
   exit 0
 fi
 
+# 主机断电重启后旧容器可能停在 Exited 状态，同名会冲突；先清掉（不碰 termite_ros2）
+docker rm -f "$NAME" >/dev/null 2>&1 || true
+
 DOCKER_OPTS=(--rm --name "$NAME" --net host --ipc host --cpus=1
   -e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=0
   -e PYTHONDONTWRITEBYTECODE=1

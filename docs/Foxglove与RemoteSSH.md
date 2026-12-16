@@ -14,7 +14,7 @@
 | Foxglove | 已装 **Foxglove Studio 1.87.0**（最后一个开源免登录版，路径 `%LOCALAPPDATA%\Programs\foxglove-studio\Foxglove Studio.exe`，开始菜单 `Foxglove Studio`） |
 | 说明 | 官方新版 Foxglove 3.7.0 / Studio 2.9.0 启动即要求创建账号或登录；本机改用 **1.87.0 离线免登录** + 支持 legacy 协议的桥 0.8.5 |
 | 布局 | 已写入 Foxglove 本地布局库并选中：名称 **`Termite 现场`**（ID `7e3b1b0e-6d0a-4a5b-9f64-7b6d8f2a1c01`），仓库副本 `foxglove/termite_layout.json` |
-| 当前会话 | 已启动 Foxglove Studio 并连上 `ws://192.168.0.105:8765`；窗口标题 `ws://192.168.0.105:8765 foxglove_bridge – Foxglove Studio`，RawMessages 实时显示 `/termite/detection` 与 `/detections` |
+| 当前会话 | 2026-12-16 20:08 Jetson 断电重启后（IP 变为 `192.168.0.106`、PC `192.168.0.103`）已重启桥并重新连上 **`ws://chl-desktop.local:8765`**；窗口标题 `ws://chl-desktop.local:8765 foxglove_bridge – Foxglove Studio`，RawMessages 实时显示 `/termite/detection` 与 `/detections` |
 
 Remote-SSH：
 
@@ -49,8 +49,8 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
    看到 `Server listening on port 8765` 即成功。
 2. **打开 PC 上的 Foxglove Studio**（开始菜单 `Foxglove Studio`）；布局默认/可在左上 `LAYOUT` 选 **`Termite 现场`**。
 3. 若重开 App 后没有自动连上：点「打开连接」→ 选 **Foxglove WebSocket** →
-   填 `ws://192.168.0.105:8765` → Open（Jetson IP 以 `ssh jetson hostname -I` 的第一个 IPv4 为准；
-   当前 Jetson `192.168.0.105`、PC `192.168.0.100`，同一 LM90 局域网）。
+   填 **`ws://chl-desktop.local:8765`** → Open（推荐用 mDNS 主机名，重启后 IP 会变：当前 Jetson
+   `192.168.0.106`、PC `192.168.0.103`，同一 LM90 局域网；也可用 `ssh jetson hostname -I` 查到的 IP）。
 4. 布局内容：
    - **3D**：跟随 `base_footprint`，显示 `/scan`、`/map`、TF（`map → odom → base_footprint → base_link`）
    - **图表**：`/cmd_vel.linear.x`、`/cmd_vel.angular.z`
@@ -64,7 +64,7 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
 - 镜像构建成功：安装 `ros-humble-foxglove-bridge 0.8.5` + `ros-humble-vision-msgs 4.1.1`，
   启动 `Server listening on port 8765`，广播 `/scan /map /tf /tf_static /odometry/filtered
   /detections /termite/detection /cmd_vel` 等话题。
-- PC 用 Python `websockets`（子协议 `foxglove.websocket.v1`）连 `ws://192.168.0.105:8765`
+- PC 用 Python `websockets`（子协议 `foxglove.websocket.v1`）连 `ws://chl-desktop.local:8765`
   成功，收到 `serverInfo`，`capabilities` 仅 `["connectionGraph"]`（只读）。
 - 布局已写入本地布局库并选中 `Termite 现场`；Foxglove Studio GUI 已实际连接并显示实时数据：
   `RawMessages` 收到 `termite_interfaces/msg/TermiteDetection`（frame `radar`）和
@@ -77,11 +77,20 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
 | 现象 | 处理 |
 | --- | --- |
 | 提示缺少 `termite-foxglove:humble` | 在 Jetson 仓库根目录执行 `docker build -f docker/foxglove.Dockerfile -t termite-foxglove:humble docker/` |
-| 8765 端口被占用 | 停掉旧容器 `bash ~/termite-rover/scripts/foxglove_bridge.sh --stop`；或换端口 `--detach 8766` 并把连接 URL 改为 `ws://192.168.0.105:8766` |
+| 8765 端口被占用 | 停掉旧容器 `bash ~/termite-rover/scripts/foxglove_bridge.sh --stop`；或换端口 `--detach 8766` 并把连接 URL 改为 `ws://chl-desktop.local:8766` |
 | Foxglove 要求登录/创建账号 | 必须用本机已装的 **Foxglove Studio 1.87.0**（开始菜单 `Foxglove Studio`）；更新版 2.x/3.x 会强制登录 |
 | 连不上 8765 | Jetson 上 `docker ps | grep foxglove`、`ss -ltn | grep 8765`；确认 PC 与 Jetson 同网段、Jetson 防火墙未拦 |
 | 只看到 `/rosout` `/parameter_events` | 确认 `termite_ros2` 在跑且 healthy、两边均为 `ROS_DOMAIN_ID=42` |
-| 重开 App 没自动连 | 点「打开连接」→ Foxglove WebSocket → `ws://192.168.0.105:8765`（布局 `Termite 现场` 仍在） |
+| 重开 App 没自动连 | 点「打开连接」→ Foxglove WebSocket → `ws://chl-desktop.local:8765`（布局 `Termite 现场` 仍在） |
+| 主机重启后桥容器残留 | 脚本 `--detach`/前台启动会自动 `docker rm -f termite_foxglove_bridge` 清掉 Exited 旧容器；若旧容器仍在，先 `--stop` |
 | 想现场看别的面板 | 在 Foxglove 里添加面板并保存布局即可；仓库副本 `foxglove/termite_layout.json` 可同步更新 |
 
 > 该桥仅用于看数据；`connectionGraph` 能力下客户端无法发布命令或调用服务，脚本不启动 Nav2、不动底盘。
+
+
+## 5. 2026-12-16 20:08 断电重启后复核
+
+- Jetson 重新上电后 IP 由 `192.168.0.105` 变为 `192.168.0.106`（PC 为 `192.168.0.103`）；`~/.ssh/config` 的 `Host jetson` 用 `chl-desktop.local` 不受影响。
+- 桥容器随主机断电停止且残留 Exited 记录；`foxglove_bridge.sh` 已加自动清理旧容器，`--detach` 重新启动后 8765 监听正常。
+- Foxglove 用 `ws://chl-desktop.local:8765` 重连成功，布局 `Termite 现场` 仍在，RawMessages 实时显示 `/termite/detection` 和 `/detections`；桥日志显示 `Client 192.168.0.103 connected` 并订阅 `/scan /map /tf /tf_static /detections /termite/detection` 等。
+- 串口顺序因重启变化（K230 `ttyACM0`、RRC `ttyACM1`、RPLIDAR by-id 到 `ttyUSB0`），`/dev/k230`、`/dev/rrc`、`/dev/radar_*` udev 软链均正确。
