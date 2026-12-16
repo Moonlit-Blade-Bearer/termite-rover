@@ -51,9 +51,11 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
 3. 若重开 App 后没有自动连上：点「打开连接」→ 选 **Foxglove WebSocket** →
    填 **`ws://chl-desktop.local:8765`** → Open（推荐用 mDNS 主机名，重启后 IP 会变：当前 Jetson
    `192.168.0.106`、PC `192.168.0.103`，同一 LM90 局域网；也可用 `ssh jetson hostname -I` 查到的 IP）。
-4. 布局内容：
+4. 布局内容（**7 个面板**，2026-12-17 增强）：
    - **3D**：跟随 `base_footprint`，显示 `/scan`、`/map`、TF（`map → odom → base_footprint → base_link`）
-   - **图表**：`/cmd_vel.linear.x`、`/cmd_vel.angular.z`
+   - **图表 · 速度/里程计**：`/cmd_vel.linear.x`、`/cmd_vel.angular.z`、`/odometry/filtered.twist.twist.linear.x`、`/odometry/filtered.twist.twist.angular.z`
+   - **图表 · 电池**：`/ros_robot_controller/battery.data`（mV，现场直接看掉压）
+   - **图表 · IMU**：`/ros_robot_controller/imu_raw.linear_acceleration.x/y/z`、`/ros_robot_controller/imu_raw.angular_velocity.z`
    - **RawMessages**：`/termite/detection`、`/detections`
    - **日志**：RosOut
 5. 想重新导入布局：`foxglove/termite_layout.json` 可经 `LAYOUT → Import from file…` 导入；
@@ -94,3 +96,14 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
 - 桥容器随主机断电停止且残留 Exited 记录；`foxglove_bridge.sh` 已加自动清理旧容器，`--detach` 重新启动后 8765 监听正常。
 - Foxglove 用 `ws://chl-desktop.local:8765` 重连成功，布局 `Termite 现场` 仍在，RawMessages 实时显示 `/termite/detection` 和 `/detections`；桥日志显示 `Client 192.168.0.103 connected` 并订阅 `/scan /map /tf /tf_static /detections /termite/detection` 等。
 - 串口顺序因重启变化（K230 `ttyACM0`、RRC `ttyACM1`、RPLIDAR by-id 到 `ttyUSB0`），`/dev/k230`、`/dev/rrc`、`/dev/radar_*` udev 软链均正确。
+
+
+## 6. 2026-12-17 布局增强（电池/IMU/里程计曲线）
+
+- 更新 `foxglove/termite_layout.json` 并同步写入本机布局库 `layouts-local/7e3b1b0e-...`（名称仍 `Termite 现场`）；Foxglove Studio 1.87.0 重开后 7 个面板全部加载：
+  `3D!termite`、`Plot!speed`、`Plot!battery`、`Plot!imu`、`RawMessages!radar`、`RawMessages!vision`、`RosOut!logs`
+- 新增曲线：`/odometry/filtered.twist.twist.linear.x`、`/odometry/filtered.twist.twist.angular.z`（并入速度/里程计图）、
+  `/ros_robot_controller/battery.data`（电池图）、`/ros_robot_controller/imu_raw.linear_acceleration.x/y/z` 与
+  `angular_velocity.z`（IMU 图）
+- 实测已重新连接 `ws://chl-desktop.local:8765`：RawMessages 实时刷新 `/termite/detection`、`/detections`，7 个面板均在页面中；布局单测同步更新。
+- 注：当前电池静置约 **12.22V**，低于建图建议 12.3V，现场前补电；电池曲线在桥连上时会实时刷新。

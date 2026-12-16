@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 宿主机一键体检：容器、节点、话题频率、TF 树。
+# 宿主机一键体检：容器 + ROS 直连探针（不走 ros2 CLI daemon，断电重启后也稳）。
 # 用法：~/termite-rover/scripts/health.sh
 set -u
 
@@ -7,19 +7,103 @@ C=termite_ros2
 ROS='source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=42'
 
 echo "=== 容器 ==="
-docker ps --filter "name=$C" --format '{{.Names}}  {{.Status}}'
+docker ps --filter "name=$C" --format '{{.Names}}  {{.Status}}' || true
 
-echo "=== 节点 ==="
-docker exec "$C" bash -lc "$ROS && timeout 10 ros2 node list" || echo "（取不到节点列表）"
+if ! docker inspect -f '{{.State.Running}}' "$C" 2>/dev/null | grep -q true; then
+  echo "FAIL: $C 未运行"
+  exit 1
+fi
 
-echo "=== 话题频率（各 6s）==="
-for t in /scan /odom_raw /ros_robot_controller/imu_raw; do
-  printf '%-32s ' "$t"
-  docker exec "$C" bash -lc "$ROS && timeout -s INT 6 ros2 topic hz $t 2>/dev/null | grep -m1 average" || echo "无数据"
-done
+echo "=== ROS 直连体检（6s 采样，不依赖 ros2 CLI daemon）==="
+docker exec -i "$C" bash -lc "$ROS && python3 -" <<'PY'
+import time
 
-echo "=== /map ==="
-docker exec "$C" bash -lc "$ROS && timeout 10 ros2 topic echo /map --once 2>/dev/null | grep -E 'width|height|resolution'" || echo "（无地图）"
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.time import Time
+from sensor_msgs.msg import Imu, LaserScan
+from nav_msgs.msg import OccupancyGrid, Odometry
+from std_msgs.msg import UInt16
+from tf2_msgs.msg import TFMessage
+from vision_msgs.msg import Detection2DArray
+from termite_interfaces.msg import TermiteDetection
+from tf2_ros import Buffer, TransformListener
 
-echo "=== TF ==="
-docker exec "$C" bash -lc "$ROS && timeout 8 ros2 run tf2_ros tf2_echo map base_link 2>/dev/null | grep -m1 'Translation'" || echo "（TF 不通）"
+DUR = 6.0
+
+
+class Health(Node):
+    def __init__(self):
+        super().__init__('health_probe')
+        self.c = {k: 0 for k in ['scan', 'odom', 'odom_raw', 'imu', 'bat',
+                                  'det', 'radar', 'tf', 'map']}
+        self.bat_mv = None
+        self.map_info = None
+        tl = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                        durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(LaserScan, '/scan', lambda m: self.inc('scan'), 10)
+        self.create_subscription(Odometry, '/odometry/filtered', lambda m: self.inc('odom'), 10)
+        self.create_subscription(Odometry, '/odom_raw', lambda m: self.inc('odom_raw'), 10)
+        self.create_subscription(Imu, '/ros_robot_controller/imu_raw', lambda m: self.inc('imu'), 10)
+        self.create_subscription(Detection2DArray, '/detections', lambda m: self.inc('det'), 10)
+        self.create_subscription(TermiteDetection, '/termite/detection', lambda m: self.inc('radar'), 10)
+        self.create_subscription(TFMessage, '/tf', lambda m: self.inc('tf'), 10)
+        self.create_subscription(OccupancyGrid, '/map', self.on_map, tl)
+        self.create_subscription(UInt16, '/ros_robot_controller/battery', self.on_bat, 10)
+        self.buffer = Buffer()
+        self.listener = TransformListener(self.buffer, self)
+
+    def inc(self, key):
+        self.c[key] += 1
+
+    def on_map(self, m):
+        self.inc('map')
+        self.map_info = (m.info.width, m.info.height, m.info.resolution)
+
+    def on_bat(self, m):
+        self.bat_mv = int(m.data)
+        self.inc('bat')
+
+
+rclpy.init()
+node = Health()
+t0 = time.monotonic()
+while time.monotonic() - t0 < DUR:
+    rclpy.spin_once(node, timeout_sec=0.05)
+dt = max(time.monotonic() - t0, 0.001)
+hz = {k: node.c[k] / dt for k in node.c}
+bat = ('%.1f mV' % node.bat_mv) if node.bat_mv is not None else '无数据'
+if node.bat_mv is not None and node.bat_mv < 12300:
+    bat += '（偏低，建图建议 >=12300 mV）'
+try:
+    tr = node.buffer.lookup_transform('map', 'base_link', Time()).transform.translation
+    tf_txt = 'map->base_link (%.3f, %.3f, %.3f)' % (tr.x, tr.y, tr.z)
+    tf_ok = True
+except Exception as exc:
+    tf_txt = '失败：%s' % exc
+    tf_ok = False
+map_txt = '无数据'
+if node.map_info:
+    map_txt = '%dx%d res=%.3f' % node.map_info
+print('%-32s %.2f Hz' % ('/scan', hz['scan']))
+print('%-32s %.2f Hz' % ('/odometry/filtered', hz['odom']))
+print('%-32s %.2f Hz' % ('/odom_raw', hz['odom_raw']))
+print('%-32s %.2f Hz' % ('/ros_robot_controller/imu_raw', hz['imu']))
+print('%-32s %s' % ('/ros_robot_controller/battery', bat))
+print('%-32s %.2f Hz' % ('/detections', hz['det']))
+print('%-32s %.2f Hz' % ('/termite/detection', hz['radar']))
+print('%-32s %s' % ('/map', map_txt))
+print('%-32s %s (tf %.1f Hz)' % ('TF', tf_txt, hz['tf']))
+has_all = (hz['scan'] > 0 and hz['odom'] > 0 and hz['odom_raw'] > 0 and
+           hz['imu'] > 0 and hz['bat'] > 0 and hz['det'] > 0 and
+           hz['radar'] > 0 and node.map_info is not None and tf_ok)
+print('RESULT:', 'PASS' if has_all else 'WARN（有话题无数据，按上面逐项排查）')
+node.destroy_node()
+rclpy.shutdown()
+PY
+rc=$?
+if [ "$rc" -ne 0 ]; then
+  echo "（体检探针执行失败 rc=$rc）"
+  exit "$rc"
+fi

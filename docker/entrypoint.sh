@@ -34,5 +34,15 @@ for _ in $(seq 1 30); do
 done
 [ -e /dev/rrc ] || echo "[entrypoint] 警告：/dev/rrc 未就绪，驱动会自行重试"
 
+# 后台启动 RRC 遥测自愈守护：冷启动串口枚举竞态时，若 /dev/rrc 在但 IMU+battery
+# 一直无数据，自动重拉 ros_robot_controller 节点（launch respawn 2s 重新开串口），
+# 不需要重启整个容器。默认最多 3 次，数据恢复后计数清零。
+if [ -f /root/docker/rrc_guard.py ]; then
+  echo "[entrypoint] 启动 RRC 遥测自愈守护（rrc_guard.py）"
+  python3 /root/docker/rrc_guard.py &
+else
+  echo "[entrypoint] 警告：/root/docker/rrc_guard.py 不存在，跳过 RRC 自愈守护"
+fi
+
 echo "[entrypoint] 启动 termite_bringup/mapping.launch.py"
 exec ros2 launch termite_bringup mapping.launch.py

@@ -24,7 +24,7 @@ Remove-Item $tarPath -Force -ErrorAction SilentlyContinue
 Write-Host '[2/4] sync docker / scripts / offline wheel'
 ssh -o BatchMode=yes $Jetson 'mkdir -p ~/termite-rover/docker ~/termite-rover/scripts ~/ros2_ws/vendor'
 
-$dockerFiles = Get-ChildItem "$Repo\docker" -File | Where-Object { $_.Name -in @('entrypoint.sh', 'fixes.sh', 'compose.yaml', 'Dockerfile', 'nav2.Dockerfile', 'foxglove.Dockerfile') }
+$dockerFiles = Get-ChildItem "$Repo\docker" -File | Where-Object { $_.Name -in @('entrypoint.sh', 'fixes.sh', 'compose.yaml', 'Dockerfile', 'nav2.Dockerfile', 'foxglove.Dockerfile', 'rrc_guard.py') }
 scp -o BatchMode=yes $dockerFiles.FullName "${Jetson}:~/termite-rover/docker/"
 
 $scriptFiles = Get-ChildItem "$Repo\scripts" -File | Where-Object { $_.Extension -in @('.sh', '.service', '.timer', '.rules') }

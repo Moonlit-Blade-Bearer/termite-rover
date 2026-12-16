@@ -253,6 +253,8 @@ def test_foxglove_bridge_and_layout():
     assert config_ids == {
         "3D!termite",
         "Plot!speed",
+        "Plot!battery",
+        "Plot!imu",
         "RawMessages!radar",
         "RawMessages!vision",
         "RosOut!logs",
@@ -260,6 +262,15 @@ def test_foxglove_bridge_and_layout():
     assert layout["configById"]["3D!termite"]["followTf"] == "base_footprint"
     assert layout["configById"]["3D!termite"]["topics"]["/scan"]["visible"] is True
     assert layout["configById"]["3D!termite"]["topics"]["/map"]["visible"] is True
+    speed_paths = {p["value"] for p in layout["configById"]["Plot!speed"]["paths"]}
+    assert "/cmd_vel.linear.x" in speed_paths
+    assert "/odometry/filtered.twist.twist.linear.x" in speed_paths
+    assert "/cmd_vel.angular.z" in speed_paths
+    battery_paths = {p["value"] for p in layout["configById"]["Plot!battery"]["paths"]}
+    assert battery_paths == {"/ros_robot_controller/battery.data"}
+    imu_paths = {p["value"] for p in layout["configById"]["Plot!imu"]["paths"]}
+    assert "/ros_robot_controller/imu_raw.linear_acceleration.x" in imu_paths
+    assert "/ros_robot_controller/imu_raw.angular_velocity.z" in imu_paths
 
     used_ids = set()
 
@@ -284,7 +295,26 @@ def test_foxglove_bridge_and_layout():
     assert "154d3fdf18ad00f2e448a44427507cd7ec11ee59564791fd214cfa53e4fa4187" in dockerfile
     deploy_text = (REPO / "scripts" / "deploy.ps1").read_text(encoding="utf-8")
     assert "foxglove.Dockerfile" in deploy_text
+    assert "rrc_guard.py" in deploy_text
     assert (REPO / "docs" / "Foxglove与RemoteSSH.md").is_file()
+
+
+def test_rrc_guard_and_health_script():
+    guard = (REPO / "docker" / "rrc_guard.py").read_text(encoding="utf-8")
+    assert "/ros_robot_controller/imu_raw" in guard
+    assert "/ros_robot_controller/battery" in guard
+    assert "ros_robot_controller/ros_robot_controller --ros-args" in guard
+    assert "pkill" in guard and "-TERM" in guard
+    assert "max-attempts" in guard and "dry-run" in guard
+    entry = (REPO / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
+    assert "rrc_guard.py" in entry
+    assert "exec ros2 launch termite_bringup mapping.launch.py" in entry
+    health = (REPO / "scripts" / "health.sh").read_text(encoding="utf-8")
+    assert "health_probe" in health
+    assert "ros2 node list" not in health
+    assert "ros2 topic hz" not in health
+    assert "/ros_robot_controller/battery" in health
+    assert "/detections" in health
 
 
 def test_deploy_ps1_has_utf8_bom_for_windows_powershell():

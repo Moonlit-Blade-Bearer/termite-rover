@@ -73,6 +73,63 @@
           "timestampMethod": "receiveTime",
           "color": "#f59e0b",
           "id": "a1b2c3d4-0002-4000-8000-000000000002"
+        },
+        {
+          "value": "/odometry/filtered.twist.twist.linear.x",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#22c55e",
+          "id": "a1b2c3d4-0003-4000-8000-000000000003"
+        },
+        {
+          "value": "/odometry/filtered.twist.twist.angular.z",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#14b8a6",
+          "id": "a1b2c3d4-0004-4000-8000-000000000004"
+        }
+      ]
+    },
+    "Plot!battery": {
+      "paths": [
+        {
+          "value": "/ros_robot_controller/battery.data",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#ef4444",
+          "id": "a1b2c3d4-0005-4000-8000-000000000005"
+        }
+      ]
+    },
+    "Plot!imu": {
+      "paths": [
+        {
+          "value": "/ros_robot_controller/imu_raw.linear_acceleration.x",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#8b5cf6",
+          "id": "a1b2c3d4-0006-4000-8000-000000000006"
+        },
+        {
+          "value": "/ros_robot_controller/imu_raw.linear_acceleration.y",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#06b6d4",
+          "id": "a1b2c3d4-0007-4000-8000-000000000007"
+        },
+        {
+          "value": "/ros_robot_controller/imu_raw.linear_acceleration.z",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#84cc16",
+          "id": "a1b2c3d4-0008-4000-8000-000000000008"
+        },
+        {
+          "value": "/ros_robot_controller/imu_raw.angular_velocity.z",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#ec4899",
+          "id": "a1b2c3d4-0009-4000-8000-000000000009"
         }
       ]
     },
@@ -103,15 +160,27 @@
       "first": {
         "direction": "row",
         "first": "RawMessages!radar",
-        "second": "RawMessages!vision"
+        "second": "RawMessages!vision",
+        "splitPercentage": 50
       },
       "second": {
-        "direction": "row",
-        "first": "Plot!speed",
-        "second": "RosOut!logs"
+        "direction": "column",
+        "first": {
+          "direction": "row",
+          "first": "Plot!speed",
+          "second": "Plot!battery",
+          "splitPercentage": 55
+        },
+        "second": {
+          "direction": "row",
+          "first": "Plot!imu",
+          "second": "RosOut!logs",
+          "splitPercentage": 50
+        },
+        "splitPercentage": 40
       },
-      "splitPercentage": 50
+      "splitPercentage": 30
     },
-    "splitPercentage": 55
+    "splitPercentage": 52
   }
 }
