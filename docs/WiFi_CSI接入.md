@@ -1,15 +1,26 @@
 # Wi-Fi CSI 接入（ESP32-S3，2026-12-17）
 
-## 为什么路由器页面看不到板子？
+## 路由器页面看不到板子？
 
 板子实际已经连上现场 2.4 GHz AP：Jetson/PC 同网段可直达 `192.168.0.107`（MAC `80:b5:4e:e3:20:0c`，ARP 表有记录），
-CI 回调持续触发、RSSI -41..-38 dBm。路由器管理页看不到通常不是没连上，而是：
+ping 通，CSI 回调持续触发（RSSI -44..-46 dBm / PC 联调时 -41..-38 dBm）。
 
-1. 原 `csi_send` 固件没有设置 DHCP hostname，路由器客户端列表可能只显示 `--`/未知设备/纯 MAC，甚至不列出无主机名设备；
-2. 部分路由器页面把 2.4 GHz / 5 GHz 客户端分页显示，S3 只支持 2.4 GHz，要看 2.4G 页；
-3. DHCP 租约表需要刷新/重新登录管理页，旧租约可能还挂着之前的信息。
+**2026-12-17 晚复测定位到的真实固件 bug**：最初固件在 `WiFi.mode(WIFI_STA)` **之后** 才调用
+`WiFi.setHostname("termite-esp32s3")`。Arduino-ESP32 2.0.17 的 `setHostname()` 只写静态默认名，
+`WiFi.mode()` 才会把它写进 STA netif；顺序反了导致 DHCP 一直使用默认名，自定义主机名没有生效。
+已改为 **先 `setHostname()` 再 `mode()`** 并重刷，串口启动日志回读实际 netif：
 
-现在固件已设置 DHCP hostname **`termite-esp32s3`**，重新关联后路由器页面刷新应能看到主机名；若仍不显示，按 MAC/IP 找。
+```
+[esp32csi] connected host=termite-esp32s3 ip=192.168.0.107 rssi=-39 channel=4
+[esp32csi] mdns=termite-esp32s3.local
+```
+
+SDK `lwipopts.h` 中 `LWIP_NETIF_HOSTNAME=1`，DHCP option 12 会携带 `termite-esp32s3`；
+同时启用了 mDNS：PC 上 `ping termite-esp32s3.local` 成功解析到 `192.168.0.107`，原始 mDNS 查询也有应答。
+
+如 LM90 管理页仍不显示：请**刷新/重新登录管理页**或等 DHCP 租约刷新，在 **2.4G 客户端列表/设备管理** 找
+主机名 `termite-esp32s3`，或按 IP `192.168.0.107` / MAC `80:b5:4e:e3:20:0c` 找；部分页面分 2.4G/5G，
+且当前没有路由器管理密码，我这边只能验证到局域网/DHCP/mDNS 层。若页面仍完全列不出该 MAC，需要看页面是否只显示部分设备。
 注意本板是 **ESP32-S3（单 2.4 GHz）**，不是 PPT 里的双频 ESP32-C5；双频 5 GHz 路径需另换 C5 板。
 
 ## 已完成链路
@@ -32,7 +43,7 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
 | 自定义消息 | `ros2_ws/src/termite_interfaces/msg/WifiCsi.msg` |
 | 启动集成 | `ros2_ws/src/termite_bringup/launch/mapping.launch.py` |
 | 录包/预检 | `scripts/mapping_session.sh`（11 个话题；预检含 `/wifi/csi` 速率警告） |
-| 固定软链规则 | `scripts/99-esp32-csi.rules`（序列号匹配，需手动装到 `/etc/udev/rules.d/`） |
+| 固定软链规则 | `scripts/99-esp32-csi.rules`（序列号匹配，已装到 Jetson `/etc/udev/rules.d/`） |
 | 体检 | `scripts/health.sh` 增加 `/wifi/csi` 速率显示（不作为 PASS 硬条件，板子未接时 0 Hz） |
 
 ## 消息与话题
@@ -46,12 +57,15 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
 - `/fusion/state` — 增加 `wifi_csi` 摘要（device_seq/rssi/channel/csi_len）和 `age_ms.csi`；
   `/fusion/status` 增加 `csi` 的 age P50/P95、`limits_ms.csi=250`、`pass.csi`。
 - `/time_align_monitor` 的三路 `ApproximateTimeSynchronizer` 保持不变（scan/vision/radar）；
-  CSI 约 40 Hz，按 T10.3 的“公共栅格取最新值 + age”架构接入 `fusion_grid`，避免破坏原三路配对统计。
+  CSI 约 50 Hz，按 T10.3 的“公共栅格取最新值 + age”架构接入 `fusion_grid`，避免破坏原三路配对统计。
+- 注：STA 模式下实测 `src_mac` 为 AP BSSID（`3c:67:c9:36:8e:e3`），不是 PC/对端主机 MAC；仅作诊断字段。
 
-## 上板步骤（板子从 PC 移到 Jetson 时）
+## 上板状态与复查步骤（2026-12-17 已上板）
 
-1. 把 ESP32-S3 接到 Jetson USB（2.4 GHz AP 信号需覆盖现场；若换 AP 需改本地 `wifi_secrets.h` 重新烧录）。
-2. 安装 udev 规则（当前 `sudo` 需要密码，尚未自动安装）：
+1. ESP32-S3 已接 Jetson USB；udev 规则已安装到 `/etc/udev/rules.d/99-esp32-csi.rules`。
+   2026-12-17 23:18 整机重启后软链仍正确（当次枚举：`/dev/esp32_csi -> ttyUSB0`、
+   `/dev/radar_cfg -> ttyUSB1`、`/dev/radar_data -> ttyUSB2`、RPLIDAR by-id -> `ttyUSB3`；以软链为准）。
+   换板/重装时执行：
 
    ```bash
    sudo cp ~/termite-rover/scripts/99-esp32-csi.rules /etc/udev/rules.d/
@@ -61,17 +75,20 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
    ```
 
    规则按 USB 序列号 `D21AD99F9571F0119FBCFF9E1045C30F`（及小写写法）匹配，不会抢 RPLIDAR 的 CP2102（serial `0001`）。
-3. 确认 `~/termite-rover/scripts/health.sh` 中 `/wifi/csi` 有速率（约 40 Hz）；或：
+2. 确认体检里的 `/wifi/csi` 速率（真机实测约 50 Hz）；或：
 
    ```bash
    docker exec termite_ros2 bash -lc \
      'source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=42 && ros2 topic hz /wifi/csi'
    ```
 
-4. 触发流量：`wifi_csi_receiver` 在串口打开后自动按 `trigger_hz`（默认 50 Hz）向
-   `trigger_ip:trigger_port`（默认 `192.168.0.107:5000`）发 `csi-ping` UDP 包，CSI 回调约 40–47 Hz。
+3. 触发流量：`wifi_csi_receiver` 在串口打开后自动按 `trigger_hz`（默认 50 Hz）向
+   `trigger_ip:trigger_port`（默认 `192.168.0.107:5000`）发 `csi-ping` UDP 包，实测 CSI 50 Hz。
    若板子 DHCP 后 IP 变化，用 launch 参数或 `ros2 run` 参数覆盖 `trigger_ip`（`mapping.launch.py` 已显式写默认值）；
    板子未接/串口打不开时不会发触发包。PC 联调脚本当时是 20 ms 一个 UDP 包触发。
+4. 固件更新注意：PlatformIO 构建出的镜像头是 **DIO**；在 Jetson 上手动用 esptool（3.3.2）刷写时必须
+   `--flash_mode dio --flash_freq 80m --flash_size 8MB`。若误用 `--flash_mode qio`，ROM 会以
+   `mode:QIO` 启动并在 `TG0WDT_SYS_RST` 复位循环，串口读到 `80 80 00...` 噪声（2026-12-17 踩过并已改正）。
 
 ## 验证记录（2026-12-17）
 
@@ -82,12 +99,20 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   串口连上后触发包约 50 Hz 到达；抓到的真实 bug（ROS2 Header 无 `seq` 字段）已修复。
 - **`fusion_grid` 接入（隔离 domain 43 合成 40 Hz CSI）**：`/fusion/status` 实测
   `csi age P50 13.4 ms / P95 32.1 ms`、`pass.csi=true`（上限 250 ms）；`/fusion/state` 带 `wifi_csi` 摘要。
-- **主容器重启后**：`termite_ros2` healthy，`health.sh` PASS；因板子尚未移到 Jetson，
-  `/wifi/csi` 显示 0.00 Hz、`fusion_grid` 中 `csi` age 为 null / `pass.csi=false`，不影响 scan/vision/radar 三路。
+- **真板接 Jetson + udev 安装（12-17 05:41）**：`/dev/esp32_csi` 固定，容器内 `/wifi/csi` 实测 46.8–50.0 Hz，
+  `bad_crc=0`、`seq_drop=0`、`skip=0`、CSI 384 字节、RSSI -43..-53，`fusion_grid` 的 `pass.csi=true`。
+- **主机名修复 + 重刷（12-17 23:35 后）**：修复 `setHostname()` 调用顺序并加 mDNS；DIO 方式刷写后启动日志回读
+  `host=termite-esp32s3 ip=192.168.0.107` / `mdns=termite-esp32s3.local`；PC `ping termite-esp32s3.local` 解析到 `.107`。
+  真机稳态 `/wifi/csi` **50.0 Hz**、`bad_crc=0`、`bad_len=0`、`skip=0`、`seq_drop=0`、`len=384`、RSSI -44..-46；
+  `fusion_grid` 实测 `csi` age P50 9.8 ms / P95 10.5–13.3 ms，scan/vision/radar/csi **四项 pass 全 true**。
+- **整机重启后 + 真机录包冒烟（23:31）**：`termite_ros2` healthy，`health.sh` PASS（`/wifi/csi` 49.81 Hz、电池 12483 mV）；
+  `mapping_session.sh --duration 3 --no-save-map` 预检 `wifi_csi_hz=50.38`、无 CSI 告警，bag 817 条中
+  `WifiCsi` **167 条**（测试 bag 已清理）。
 - **回归**：纯逻辑单测 211 项通过（含 `test_wifi_csi_core.py` 10 项），ruff/mypy/compileall 通过。
 
 ## 尚未完成
 
-- 板子物理移到 Jetson、安装 udev 规则并现场 `/dev/esp32_csi` 真机录包（需要用户拔线换口 + sudo）。
+- 完整绕场建图时同步录含 CSI 的实测长 bag（本次仅 3 s 录包冒烟并已清理）。
+- LM90 管理页仍未在用户侧确认出现 `termite-esp32s3`（DHCP/mDNS 层已就绪；需刷新页面/按 MAC 查找，若仍列不出需排查页面本身）。
 - 双频 5 GHz CSI（需真正的 ESP32-C5 板）。
-- 毫米波 + Wi-Fi CSI 双模特征/融合（按 PPT 的 MB-CFNet 路线，待 CSI 上车录到实测 bag 后做）。
+- 毫米波 + Wi-Fi CSI 双模特征/融合（按 PPT 的 MB-CFNet 路线，待 CSI 实测长 bag 后做）。

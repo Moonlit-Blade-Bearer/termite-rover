@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <ESPmDNS.h>
+#include "esp_netif.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "esp_wifi.h"
@@ -106,8 +108,11 @@ void csi_callback(void *ctx, wifi_csi_info_t *info) {
 }
 
 void connect_wifi() {
-  WiFi.mode(WIFI_STA);
+  // 必须先 setHostname 再 mode(WIFI_STA)：
+  // Arduino-ESP32 的 setHostname 只写静态默认名，mode() 才会把它写进 STA netif，
+  // 否则 DHCP hostname 仍是默认的 esp32s3-XXXXXX。
   WiFi.setHostname(kHostname);
+  WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   Serial.printf("[esp32csi] connecting %s host=%s ...\n", WIFI_SSID, kHostname);
@@ -119,8 +124,18 @@ void connect_wifi() {
   Serial.println();
   if (WiFi.status() == WL_CONNECTED) {
     esp_wifi_set_ps(WIFI_PS_NONE);
-    Serial.printf("[esp32csi] connected ip=%s rssi=%d channel=%d\n",
+    const char *netif_host = WiFi.getHostname();
+    esp_netif_t *sta = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+    if (sta) {
+      const char *h = nullptr;
+      if (esp_netif_get_hostname(sta, &h) == ESP_OK && h) netif_host = h;
+    }
+    Serial.printf("[esp32csi] connected host=%s ip=%s rssi=%d channel=%d\n",
+                  netif_host ? netif_host : "?",
                   WiFi.localIP().toString().c_str(), WiFi.RSSI(), WiFi.channel());
+    if (MDNS.begin(kHostname)) {
+      Serial.printf("[esp32csi] mdns=%s.local\n", kHostname);
+    }
     if (g_udp.begin(kUdpPort)) {
       Serial.printf("[esp32csi] udp listening %u\n", kUdpPort);
     } else {

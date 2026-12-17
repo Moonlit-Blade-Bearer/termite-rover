@@ -12,7 +12,7 @@
 | USB 串口 | CP2102N `VID 10c4 PID ea60`，USB 序列号 `D21AD99F9571F0119FBCFF9E1045C30F` |
 | Jetson 固定软链 | `/dev/esp32_csi`（见 `scripts/99-esp32-csi.rules`，需复制到 `/etc/udev/rules.d/`） |
 | 串口参数 | 921600 8N1 |
-| 主机名 | DHCP hostname `termite-esp32s3` |
+| 主机名 | DHCP hostname `termite-esp32s3` + mDNS `termite-esp32s3.local`（必须先 `setHostname` 再 `mode(WIFI_STA)`） |
 
 原厂别人的 `csi_send` 固件（ESP-NOW 发送端，无 CSI 串口输出）已完整备份：
 `firmware/backup/esp32s3_csi_send_stock_20261217.bin`（2 MB，SHA256 `CA2971FE227EC56EF44368C2945A78011683A59AB024CD770E52C0C0AD6E7DE4`）。
@@ -41,9 +41,26 @@ D:\Python3.12\Scripts\pio.exe run
 D:\Python3.12\Scripts\pio.exe run -t upload   # 板子插 PC 时串口为 COM15
 ```
 
-2026-12-17 实测构建产物：`firmware.bin` 700,368 字节，SHA256
-`AAC75EF196F3A69466A56572CB852FEDD5A9174CA859616C75BAD060420FCC35`；
+2026-12-17 最终构建产物：`firmware.bin` **725,200** 字节，SHA256
+`3AC137A6C753DDA1FB846AD89727EB476940115D5291F9737680811B7A1AC553`；
 PlatformIO 平台 `espressif32@6.9.0`（Arduino framework）。
+
+### 在 Jetson 上手动刷写（无 PC 时）
+
+PlatformIO 构建出的镜像头是 **DIO**（`bootloader.bin`/`firmware.bin` 第 3 字节 0x02），
+Jetson 上可用 `python3 -m pip install --target /tmp/esptool_pkg esptool==3.3.2` 后刷写：
+
+```bash
+PYTHONPATH=/tmp/esptool_pkg python3 -m esptool --chip esp32s3 --port /dev/esp32_csi \
+  --baud 921600 --before default_reset --after hard_reset write_flash -z \
+  --flash_mode dio --flash_freq 80m --flash_size 8MB \
+  0x0 bootloader.bin 0x8000 partitions.bin 0xe000 boot_app0.bin 0x10000 firmware.bin
+```
+
+`boot_app0.bin` 来自 framework `tools/partitions/boot_app0.bin`。**不要用 `--flash_mode qio`**：
+会让 ROM 以 `mode:QIO` 启动并 `TG0WDT_SYS_RST` 复位循环（串口 921600 读到 `80 80 00...` 噪声）。
+刷写前先让容器停止占用串口（`docker stop termite_ros2`，刷完再 `docker start termite_ros2`）。
+启动日志应回读 `connected host=termite-esp32s3 ip=...` 和 `mdns=termite-esp32s3.local`。
 
 ## 串口二进制帧协议
 
@@ -74,7 +91,7 @@ PlatformIO 平台 `espressif32@6.9.0`（Arduino framework）。
 
 ## 实测
 
-- PC `COM15`（921600）：8.01 s 收到 327 帧，**40.81 Hz**，`bad_crc=0`、`bad_length=0`、序号间隔 0、CSI 长度 384、RSSI -41..-38 dBm。
-- Jetson 容器内 `wifi_csi_receiver` 通过 PTY 注入同协议 40 Hz 帧：80/80 帧发布，`bad_crc=0`，`seq_dropped=0`，消息字段与输入逐项一致。
+- 真板接 Jetson `/dev/esp32_csi`（921600）：50.0 Hz、`bad_crc=0`、`seq_drop=0`、`skip=0`、384 字节、RSSI -44..-46；`fusion_grid` 的 `csi` age P95 10.5–13.3 ms；`health.sh` PASS；3 s 录包 167 帧。
+- 主机名：先 `setHostname` 再 `mode` 后，实际 netif 回读 `termite-esp32s3`，`ping termite-esp32s3.local` → 192.168.0.107（mDNS 正常）。
 - 主机侧上电打印 ASCII 启动行后即进入纯二进制帧输出；解析器会自动跳过启动文本。
 - Jetson 侧 `wifi_csi_receiver` 在串口打开后自动发 50 Hz UDP 触发包到 `trigger_ip:5000`（默认 `192.168.0.107`，可用参数覆盖）。
