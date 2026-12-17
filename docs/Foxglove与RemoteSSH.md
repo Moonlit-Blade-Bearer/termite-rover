@@ -51,11 +51,12 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
 3. 若重开 App 后没有自动连上：点「打开连接」→ 选 **Foxglove WebSocket** →
    填 **`ws://chl-desktop.local:8765`** → Open（推荐用 mDNS 主机名，重启后 IP 会变：当前 Jetson
    `192.168.0.106`、PC `192.168.0.103`，同一 LM90 局域网；也可用 `ssh jetson hostname -I` 查到的 IP）。
-4. 布局内容（**7 个面板**，2026-12-17 增强）：
+4. 布局内容（**8 个面板**，2026-12-18 增加 CSI 图表）：
    - **3D**：跟随 `base_footprint`，显示 `/scan`、`/map`、TF（`map → odom → base_footprint → base_link`）
    - **图表 · 速度/里程计**：`/cmd_vel.linear.x`、`/cmd_vel.angular.z`、`/odometry/filtered.twist.twist.linear.x`、`/odometry/filtered.twist.twist.angular.z`
    - **图表 · 电池**：`/ros_robot_controller/battery.data`（mV，现场直接看掉压）
    - **图表 · IMU**：`/ros_robot_controller/imu_raw.linear_acceleration.x/y/z`、`/ros_robot_controller/imu_raw.angular_velocity.z`
+   - **图表 · CSI**：`/wifi/csi/rssi.data`、`/wifi/csi/amp_mean.data`、`/wifi/csi/rate_hz.data`（ESP32-S3 CSI 链路质量/速率）
    - **RawMessages**：`/termite/detection`、`/detections`
    - **日志**：RosOut
 5. 想重新导入布局：`foxglove/termite_layout.json` 可经 `LAYOUT → Import from file…` 导入；
@@ -109,3 +110,16 @@ code --remote ssh-remote+jetson /home/chl/termite-rover
 - 注：当前电池静置约 **12.22V**，低于建图建议 12.3V，现场前补电；电池曲线在桥连上时会实时刷新。
 - 2026-12-17 02:24 `docker restart termite_ros2` 后，Foxglove 桥独立容器不受影响，Studio 保持连接，RawMessages 在节点恢复后继续刷新（`/termite/detection` 02:28:29 恢复更新）。
 - 2026-12-17 02:35 主机整机断电重启后桥容器被停止；执行 `bash ~/termite-rover/scripts/foxglove_bridge.sh --detach` 重新拉起（8765 监听恢复），Foxglove Studio 自动恢复实时刷新（`/termite/detection` 02:37:29 更新），布局/连接 URL/曲线均保留。
+
+## 7. 2026-12-18 CSI 面板（第 8 个面板）
+
+- `wifi_csi_receiver` 新增数值话题（`std_msgs/Float32`）：
+  - `/wifi/csi/rssi`（每帧，约 50 Hz）
+  - `/wifi/csi/amp_mean`（每帧平均幅度）
+  - `/wifi/csi/rate_hz`（每 5 s 报告窗口速率）
+  - `/wifi/csi/age_ms`（last_age 毫秒，无数据时不发）
+- `foxglove/termite_layout.json` 增加 `Plot!csi`（RSSI / 平均幅度 / 速率）并写入布局树底部三列
+  （`Plot!imu | Plot!csi | RosOut!logs`）；本地布局库已同步更新（备份 `...bak_csi`）。
+  本轮未重启 Foxglove Studio（进程未运行）；下次打开 App 会加载 8 个面板。
+- 容器内实测数值话题 3 s：`/wifi/csi/rssi` 153 条（≈51 Hz）、`amp_mean` 152 条、`rate_hz` 1 条 50.4、`age_ms` 1 条 3.0 ms；
+  `fusion_grid` 四项 pass；桥容器保持只读，不需要改镜像。

@@ -133,6 +133,31 @@
         }
       ]
     },
+    "Plot!csi": {
+      "paths": [
+        {
+          "value": "/wifi/csi/rssi.data",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#f97316",
+          "id": "a1b2c3d4-0010-4000-8000-000000000010"
+        },
+        {
+          "value": "/wifi/csi/amp_mean.data",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#06b6d4",
+          "id": "a1b2c3d4-0011-4000-8000-000000000011"
+        },
+        {
+          "value": "/wifi/csi/rate_hz.data",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "color": "#22c55e",
+          "id": "a1b2c3d4-0012-4000-8000-000000000012"
+        }
+      ]
+    },
     "RawMessages!radar": {
       "topicPath": "/termite/detection",
       "defaultExpanded": true
@@ -174,8 +199,13 @@
         "second": {
           "direction": "row",
           "first": "Plot!imu",
-          "second": "RosOut!logs",
-          "splitPercentage": 50
+          "second": {
+            "direction": "row",
+            "first": "Plot!csi",
+            "second": "RosOut!logs",
+            "splitPercentage": 50
+          },
+          "splitPercentage": 33
         },
         "splitPercentage": 40
       },

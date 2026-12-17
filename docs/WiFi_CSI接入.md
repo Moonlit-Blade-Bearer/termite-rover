@@ -76,6 +76,8 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   `skipped_bytes`、`seq_dropped`、`last_age_s`、`last_rssi`、`last_channel`、`last_csi_len`、`connected`、
   `trigger_ip/trigger_port/trigger_hz/trigger_sent/trigger_errors`、
   `mdns_host/mdns_discovery/mdns_resolved`。
+- 数值话题（`std_msgs/Float32`，Foxglove Plot 用）：`/wifi/csi/rssi`（每帧）、`/wifi/csi/amp_mean`（每帧）、
+  `/wifi/csi/rate_hz`（每 5 s）、`/wifi/csi/age_ms`（每 5 s，无数据时不发）。
 - `/fusion/state` — 增加 `wifi_csi` 摘要（device_seq/rssi/channel/csi_len）和 `age_ms.csi`；
   `/fusion/status` 增加 `csi` 的 age P50/P95、`limits_ms.csi=250`、`pass.csi`。
 - `/time_align_monitor` 的三路 `ApproximateTimeSynchronizer` 保持不变（scan/vision/radar）；
@@ -109,6 +111,8 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
    **板子保持 DHCP 自动获取 IP**：节点默认开启 `mdns_discovery`，周期解析
    `termite-esp32s3.local`（默认 5 s 一次），板子换 IP 后自动更新 `trigger_ip`
    （2026-12-18 PTY 实测：初始 `trigger_ip=192.168.0.108`，mDNS 解析到 `.107` 后 <1 s 自动切换并记日志）。
+   实测再次命中：LM90 重新分配租约/换信道后板子从 `.107` 变为 **`.100`**、信道 4→6，
+   容器重启后日志先显示 `mDNS termite-esp32s3.local -> 192.168.0.100（trigger_ip 已更新）`，CSI 自动恢复到 50 Hz。
    若板子未接/串口打不开时不会发触发包。
 4. 固件更新注意：PlatformIO 构建出的镜像头是 **DIO**；在 Jetson 上手动用 esptool（3.3.2）刷写时必须
    `--flash_mode dio --flash_freq 80m --flash_size 8MB`。若误用 `--flash_mode qio`，ROM 会以
@@ -138,14 +142,25 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   `rate` min 49.6 / P50 50.2 / P95 50.8 / max 51.2 Hz，0 个零速率窗口；
   `bad_crc=0`、`seq_drop=0`、`skip=0`；`/dev/esp32_csi` 0 缺失、容器 0 unhealthy；
   累计帧数 22,088 → 111,712；容器内存 401.6 → 482.1 MiB（含缓存）；日志 `/tmp/csi_soak_20261218_003336/csi_soak.log`。
+- **板子重启/重新 DHCP 自愈（12-18 约 01:52）**：停容器 → esptool `chip_id` 硬复位 → 串口启动日志回读
+  `connected host=termite-esp32s3 ip=192.168.0.100 rssi=-37 channel=6`、`mdns=...`、`udp listening 5000`、
+  `gateway_knock=ok gw=192.168.0.1:80`、`csi=on rc=0`；启动容器后 mDNS 自动解析、CSI 50 Hz、0 坏 CRC/丢序。
+- **Foxglove CSI 面板（12-18）**：`wifi_csi_receiver` 新增 `/wifi/csi/rssi`、`/wifi/csi/amp_mean`（约 50 Hz）与
+  `/wifi/csi/rate_hz`、`/wifi/csi/age_ms`（5 s）；3 s 容器探针实测 rssi 153 条、amp_mean 152 条、rate_hz 1 条 50.4、
+  age_ms 1 条 3.0 ms；布局库与 `foxglove/termite_layout.json` 增加第 8 个面板 `Plot!csi`（RSSI/幅度/速率）。
 - **整机重启后 + 真机录包冒烟（23:31）**：`termite_ros2` healthy，`health.sh` PASS（`/wifi/csi` 49.81 Hz、电池 12483 mV）；
   `mapping_session.sh --duration 3 --no-save-map` 预检 `wifi_csi_hz=50.38`、无 CSI 告警，bag 817 条中
   `WifiCsi` **167 条**（测试 bag 已清理）。
-- **回归**：纯逻辑单测 211 项通过（含 `test_wifi_csi_core.py` 10 项），ruff/mypy/compileall 通过。
+- **5 分钟真机 CSI 长录包 + 离线分析（12-18 01:48–01:53）PASS**：bag `map_20261218_014853`（41 MB）录到
+  `/wifi/csi` **15,049 条**；隔离 domain 43 以 2× 回放导出 15,049 行（0 丢）；`scripts/csi_analyze.py`
+  分析：时长 300.04 s、**50.15 Hz**、0 序号缺口、RSSI 均值 -43.47±1.45 dBm（-48..-39）、192 子载波中
+  **166 个活跃**（索引 6..190）、平均幅度 32.83±1.43；幅度最稳子载波 CV≈5.4%–6.3%（#188/#190/#187/#68/#66 等）；
+  原始绝对相位圆周 std≈169°–199°（未校准，后续优先用幅度或差分相位）。图与 summary 在
+  `out/csi_analysis_20261218/`，详见 `docs/CSI离线分析.md`。
+- **回归**：纯逻辑单测 225 项通过，ruff/mypy/compileall 通过。
 
 ## 尚未完成
 
-- 完整绕场建图时同步录含 CSI 的实测长 bag；已验证 60 s bag 导出 3019 行（≈50.3 Hz，列含 amp/phase 统计与 csi_hex），30 分钟静止浸泡 57 采样 PASS（49.6–51.2 Hz、0 零窗/坏 CRC/丢序/掉设备）。
-- 用户浏览器侧最终确认：LM90 接口已返回 `termite-esp32s3`，刷新页面应可见。
+- 场景对比（遮挡/手持移动/不同位置）与毫米波检测窗口对齐、双模特征融合（按 PPT 的 MB-CFNet 路线）。
+- 用户浏览器侧最终确认：LM90 接口已返回 `termite-esp32s3`（当前 `.100`），刷新页面应可见。
 - 双频 5 GHz CSI（ESP32-C5 板子已坏，暂缓；当前 ESP32-S3 2.4 GHz 路径已稳定）。
-- 毫米波 + Wi-Fi CSI 双模特征/融合（按 PPT 的 MB-CFNet 路线，待 CSI 实测长 bag 后做）。

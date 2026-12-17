@@ -13,6 +13,7 @@ from termite_bringup.wifi_csi_core import (
     crc16_ccitt,
     csi_amplitude_phase,
     csi_iq_pairs,
+    csi_mean_amplitude,
     csi_to_int8_list,
     format_mac,
     parse_mac,
@@ -141,6 +142,12 @@ def test_csi_feature_helpers():
     assert amps == [pytest.approx(5.0), 0.0]
     assert phases[0] == pytest.approx(math.atan2(3.0, 4.0))
     assert phases[1] == 0.0
+
+
+def test_csi_mean_amplitude():
+    # (imag, real): (0,4)->4, (3,0)->3, (0,-4)->4
+    assert csi_mean_amplitude(bytes([0, 4, 3, 0, 0, 0xFC])) == pytest.approx(11.0 / 3.0)
+    assert csi_mean_amplitude(b'') == 0.0
 
 
 def test_seq_gap_dropped():

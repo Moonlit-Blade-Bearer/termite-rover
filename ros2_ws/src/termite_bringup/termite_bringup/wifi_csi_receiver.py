@@ -17,10 +17,15 @@ import rclpy
 import serial
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from std_msgs.msg import String
+from std_msgs.msg import Float32, String
 from termite_interfaces.msg import WifiCsi
 
-from termite_bringup.wifi_csi_core import FrameParser, csi_to_int8_list, seq_gap_dropped
+from termite_bringup.wifi_csi_core import (
+    FrameParser,
+    csi_mean_amplitude,
+    csi_to_int8_list,
+    seq_gap_dropped,
+)
 from termite_bringup.mdns_resolve import resolve_a
 
 
@@ -56,6 +61,11 @@ class WifiCsiReceiver(Node):
         self.pub = self.create_publisher(WifiCsi, self.get_parameter('topic').value, 10)
         self.pub_status = self.create_publisher(
             String, self.get_parameter('status_topic').value, 10)
+        # 供 Foxglove Plot 面板直接绘图的数值话题
+        self.pub_rssi = self.create_publisher(Float32, '/wifi/csi/rssi', 10)
+        self.pub_amp = self.create_publisher(Float32, '/wifi/csi/amp_mean', 10)
+        self.pub_rate = self.create_publisher(Float32, '/wifi/csi/rate_hz', 10)
+        self.pub_age = self.create_publisher(Float32, '/wifi/csi/age_ms', 10)
 
         self.ser = None
         self.parser = FrameParser()
@@ -217,6 +227,13 @@ class WifiCsiReceiver(Node):
         msg.csi = csi_to_int8_list(frame.csi)
         self.pub.publish(msg)
 
+        rssi_msg = Float32()
+        rssi_msg.data = float(frame.rssi)
+        self.pub_rssi.publish(rssi_msg)
+        amp_msg = Float32()
+        amp_msg.data = float(csi_mean_amplitude(frame.csi))
+        self.pub_amp.publish(amp_msg)
+
         now = time.monotonic()
         with self.lock:
             if self.last_seq is not None:
@@ -265,6 +282,13 @@ class WifiCsiReceiver(Node):
         msg = String()
         msg.data = json.dumps(payload, sort_keys=True)
         self.pub_status.publish(msg)
+        rate_msg = Float32()
+        rate_msg.data = float(payload['rate_hz'])
+        self.pub_rate.publish(rate_msg)
+        if age is not None:
+            age_msg = Float32()
+            age_msg.data = float(age * 1000.0)
+            self.pub_age.publish(age_msg)
         self.get_logger().info(
             '[wifi_csi] rate=%.1fHz win=%d total=%d bad_crc=%d bad_len=%d '
             'skip=%d seq_drop=%d age=%s rssi=%d ch=%d len=%d trig=%d' % (

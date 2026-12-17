@@ -184,6 +184,17 @@ def csi_to_int8_list(csi: bytes) -> List[int]:
     return [b - 256 if b >= 128 else b for b in bytes(csi)]
 
 
+def csi_mean_amplitude(csi: bytes) -> float:
+    """CSI 所有 I/Q 对的平均幅度（sqrt(imag^2 + real^2)）。"""
+    vals = csi_to_int8_list(csi)
+    total = 0.0
+    count = 0
+    for i in range(0, len(vals) - 1, 2):
+        total += math.hypot(float(vals[i + 1]), float(vals[i]))
+        count += 1
+    return total / count if count else 0.0
+
+
 def seq_gap_dropped(prev_seq: int, seq: int) -> int:
     """32 位回绕序号之间丢了几个包；重复/乱序/重置返回 0。"""
     delta = (int(seq) - int(prev_seq)) & 0xFFFFFFFF
@@ -212,5 +223,6 @@ __all__ = [
     'MAGIC', 'VERSION', 'TYPE_CSI', 'HEADER_LENGTH', 'CRC_LENGTH',
     'MAX_CSI_LENGTH', 'WifiCsiFrame', 'crc16_ccitt', 'format_mac',
     'parse_mac', 'build_frame', 'FrameParser', 'csi_to_int8_list',
-    'seq_gap_dropped', 'csi_iq_pairs', 'csi_amplitude_phase',
+    'seq_gap_dropped', 'csi_mean_amplitude', 'csi_iq_pairs',
+    'csi_amplitude_phase',
 ]

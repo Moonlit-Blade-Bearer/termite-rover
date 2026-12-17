@@ -255,6 +255,7 @@ def test_foxglove_bridge_and_layout():
         "Plot!speed",
         "Plot!battery",
         "Plot!imu",
+        "Plot!csi",
         "RawMessages!radar",
         "RawMessages!vision",
         "RosOut!logs",
@@ -271,6 +272,12 @@ def test_foxglove_bridge_and_layout():
     imu_paths = {p["value"] for p in layout["configById"]["Plot!imu"]["paths"]}
     assert "/ros_robot_controller/imu_raw.linear_acceleration.x" in imu_paths
     assert "/ros_robot_controller/imu_raw.angular_velocity.z" in imu_paths
+    csi_paths = {p["value"] for p in layout["configById"]["Plot!csi"]["paths"]}
+    assert csi_paths == {
+        "/wifi/csi/rssi.data",
+        "/wifi/csi/amp_mean.data",
+        "/wifi/csi/rate_hz.data",
+    }
 
     used_ids = set()
 

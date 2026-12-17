@@ -27,7 +27,7 @@
 | [docs/plan.md](docs/plan.md) | **核心 roadmap**：M0–M12 里程碑、架构修订表、BOM、风险 |
 | [docs/todo.md](docs/todo.md) | 可勾选执行清单（Phase 0–12） |
 | [docs/操作卡片.md](docs/操作卡片.md) | 现场一页速查：不动车红线、部署/检查/建图/导航/巡检命令与故障对策 |
-| [docs/Foxglove与RemoteSSH.md](docs/Foxglove与RemoteSSH.md) | Foxglove Studio 1.87.0（离线免登录）+ Jetson 只读桥（8765）+ VS Code Remote-SSH；含电池/IMU/里程计 7 面板布局 |
+| [docs/Foxglove与RemoteSSH.md](docs/Foxglove与RemoteSSH.md) | Foxglove Studio 1.87.0（离线免登录）+ Jetson 只读桥（8765）+ VS Code Remote-SSH；含速度/电池/IMU/CSI 8 面板布局 |
 | [docs/盘点清单.md](docs/盘点清单.md) | 硬件盘点结论 + 采购清单 |
 | [docs/接线与上电checklist.md](docs/接线与上电checklist.md) | 固定接口、上电顺序、烧录流程、故障对策、日常自检 |
 | [docs/系统固化与运维.md](docs/系统固化与运维.md) | 容器自启、看门狗、断电恢复、健康检查 |
@@ -69,6 +69,7 @@
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标（含 Wi-Fi CSI 接入） |
 | [docs/WiFi_CSI接入.md](docs/WiFi_CSI接入.md) | ESP32-S3 Wi-Fi CSI：路由器看不到设备的原因、协议/节点/录包/融合实测与上板步骤 |
+| [docs/CSI离线分析.md](docs/CSI离线分析.md) | 5 分钟真机 CSI 录包导出（15049 帧/50.15Hz）与离线幅度/相位/子载波稳定性分析（含 PNG） |
 | [firmware/esp32s3-csi/README.md](firmware/esp32s3-csi/README.md) | ESP32-S3 CSI 采集固件构建、二进制帧协议、原厂 `csi_send` 备份与烧录说明 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
 | [docs/数据集划分审计.md](docs/数据集划分审计.md) | split.json 会话级/防泄漏复核、窗口总数、分布偏移 |
