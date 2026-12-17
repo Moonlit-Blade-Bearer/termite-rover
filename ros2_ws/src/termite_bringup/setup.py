@@ -34,6 +34,7 @@ setup(
             'wifi_csi_receiver = termite_bringup.wifi_csi_receiver:main',
             'csi_export = termite_bringup.csi_export:main',
             'csi_radar_align = termite_bringup.csi_radar_align:main',
+            'csi_radar_features = termite_bringup.csi_radar_features:main',
             'termite_detector = termite_bringup.termite_detector:main',
             'time_align_monitor = termite_bringup.time_align_monitor:main',
             'fusion_grid = termite_bringup.fusion_grid:main',

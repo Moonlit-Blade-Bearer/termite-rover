@@ -157,7 +157,12 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   **166 个活跃**（索引 6..190）、平均幅度 32.83±1.43；幅度最稳子载波 CV≈5.4%–6.3%（#188/#190/#187/#68/#66 等）；
   原始绝对相位圆周 std≈169°–199°（未校准，后续优先用幅度或差分相位）。图与 summary 在
   `out/csi_analysis_20261218/`，详见 `docs/CSI离线分析.md`。
-- **回归**：纯逻辑单测 225 项通过，ruff/mypy/compileall 通过。
+- **双模特征向量基线（12-18）**：新增 `csi_radar_features`（直接从 bag 输出 235×192 幅度/相位 cos/sin 向量 + 标量 + 雷达字段 NPZ/CSV）；`scripts/csi_feature_analyze.py` 做幅度 z-score PCA（前 5 主成分解释 98.07%，PC1 78.49%）与相关性分析：
+  静止基线下相关系数较弱（confidence: PC1 +0.206、RSSI -0.171；depth: frame_amp_std +0.239、RSSI -0.218；PC1 与时间 -0.426 慢漂移），`active_subcarriers=166` 全窗口恒定、原始相位 resultant 0.205；
+  输出在 `out/csi_feature_analysis_20261218/`（NPZ/CSV/JSON/2 图）；需遮挡/移动场景验证特征区分度。详见 `docs/CSI双模特征分析.md`。
+- **受控 WiFi 断线重连测试（12-18 02:51:34，LM90 重启）**：通过 `/apply.cgi action_mode=Reboot` 重启 LM90；板子重连后 DHCP `.100`、mDNS `termite-esp32s3.local -> .100`、`/lan_clients.asp` 的 `ipmonitor_last` 重新出现 `termite-esp32s3`（证明 `gateway_knock` 重发）；Jetson wlan0 IP `.106→.103` 后 `termite_ros2` 内 FastDDS 仍绑定旧 `.106` 导致所有话题 0 Hz，`docker restart termite_ros2` 后恢复（CSI 50.2 Hz、mDNS 自动跟 `.100`、health PASS；Foxglove 桥同步重启）。结论：LM90 重启若导致 Jetson DHCP 换 IP，需要重启容器/桥，或后续改为 loopback DDS 绑定。
+- **CSI 2 小时浸泡**：03:00:42 启动 `csi_soak.sh 7200`（预计 05:00:42 结束），日志 `/tmp/csi_soak_20261218_030042/csi_soak.log`，进行中。
+- **回归**：纯逻辑单测 233 项通过，ruff/mypy/compileall 通过。
 
 ## 尚未完成
 
