@@ -70,6 +70,7 @@
 | [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标（含 Wi-Fi CSI 接入） |
 | [docs/WiFi_CSI接入.md](docs/WiFi_CSI接入.md) | ESP32-S3 Wi-Fi CSI：路由器看不到设备的原因、协议/节点/录包/融合实测与上板步骤 |
 | [docs/CSI离线分析.md](docs/CSI离线分析.md) | 5 分钟真机 CSI 录包导出（15049 帧/50.15Hz）与离线幅度/相位/子载波稳定性分析（含 PNG） |
+| [docs/CSI雷达离线对齐.md](docs/CSI雷达离线对齐.md) | CSI 与毫米波检测 2.56s 窗口离线对齐（235 窗口/234 有 CSI）与输出字段说明 |
 | [firmware/esp32s3-csi/README.md](firmware/esp32s3-csi/README.md) | ESP32-S3 CSI 采集固件构建、二进制帧协议、原厂 `csi_send` 备份与烧录说明 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
 | [docs/数据集划分审计.md](docs/数据集划分审计.md) | split.json 会话级/防泄漏复核、窗口总数、分布偏移 |

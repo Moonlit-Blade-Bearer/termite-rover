@@ -55,6 +55,9 @@ jobs:
           --cov=termite_bringup.cmd_vel_core
           --cov=termite_bringup.waypoint_core
           --cov=termite_bringup.wifi_csi_core
+          --cov=termite_bringup.mdns_resolve
+          --cov=termite_bringup.csi_export_core
+          --cov=termite_bringup.csi_radar_align_core
           --cov-branch
           --cov-report=term-missing
           --cov-fail-under=93
