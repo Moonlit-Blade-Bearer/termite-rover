@@ -74,7 +74,8 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   `agc_gain`（S3 为 0）、`ant`、`int8[] csi`（384 字节；`[imag, real]` 交错）。
 - `/wifi/csi/status` — `std_msgs/String` JSON：每 5 s 发布窗口速率、累计帧数、`bad_crc`、`bad_length`、
   `skipped_bytes`、`seq_dropped`、`last_age_s`、`last_rssi`、`last_channel`、`last_csi_len`、`connected`、
-  `trigger_ip/trigger_port/trigger_hz/trigger_sent/trigger_errors`。
+  `trigger_ip/trigger_port/trigger_hz/trigger_sent/trigger_errors`、
+  `mdns_host/mdns_discovery/mdns_resolved`。
 - `/fusion/state` — 增加 `wifi_csi` 摘要（device_seq/rssi/channel/csi_len）和 `age_ms.csi`；
   `/fusion/status` 增加 `csi` 的 age P50/P95、`limits_ms.csi=250`、`pass.csi`。
 - `/time_align_monitor` 的三路 `ApproximateTimeSynchronizer` 保持不变（scan/vision/radar）；
@@ -105,8 +106,10 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
 
 3. 触发流量：`wifi_csi_receiver` 在串口打开后自动按 `trigger_hz`（默认 50 Hz）向
    `trigger_ip:trigger_port`（默认 `192.168.0.107:5000`）发 `csi-ping` UDP 包，实测 CSI 50 Hz。
-   若板子 DHCP 后 IP 变化，用 launch 参数或 `ros2 run` 参数覆盖 `trigger_ip`（`mapping.launch.py` 已显式写默认值）；
-   板子未接/串口打不开时不会发触发包。PC 联调脚本当时是 20 ms 一个 UDP 包触发。
+   **板子保持 DHCP 自动获取 IP**：节点默认开启 `mdns_discovery`，周期解析
+   `termite-esp32s3.local`（默认 5 s 一次），板子换 IP 后自动更新 `trigger_ip`
+   （2026-12-18 PTY 实测：初始 `trigger_ip=192.168.0.108`，mDNS 解析到 `.107` 后 <1 s 自动切换并记日志）。
+   若板子未接/串口打不开时不会发触发包。
 4. 固件更新注意：PlatformIO 构建出的镜像头是 **DIO**；在 Jetson 上手动用 esptool（3.3.2）刷写时必须
    `--flash_mode dio --flash_freq 80m --flash_size 8MB`。若误用 `--flash_mode qio`，ROM 会以
    `mode:QIO` 启动并在 `TG0WDT_SYS_RST` 复位循环，串口读到 `80 80 00...` 噪声（2026-12-17 踩过并已改正）。
@@ -138,7 +141,8 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
 
 ## 尚未完成
 
-- 完整绕场建图时同步录含 CSI 的实测长 bag（本次仅 3 s 录包冒烟并已清理）。
+- 完整绕场建图时同步录含 CSI 的实测长 bag；已验证 60 s bag 导出 3019 行（≈50.3 Hz，列含 amp/phase 统计与 csi_hex）。
+- 30 分钟 CSI 静止浸泡正在跑（`scripts/csi_soak.sh`，日志 `/tmp/csi_soak_<时间戳>/csi_soak.log`）。
 - 用户浏览器侧最终确认：LM90 接口已返回 `termite-esp32s3`，刷新页面应可见。
 - 双频 5 GHz CSI（需真正的 ESP32-C5 板）。
 - 毫米波 + Wi-Fi CSI 双模特征/融合（按 PPT 的 MB-CFNet 路线，待 CSI 实测长 bag 后做）。

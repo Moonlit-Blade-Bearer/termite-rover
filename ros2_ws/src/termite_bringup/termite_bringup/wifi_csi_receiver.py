@@ -21,6 +21,7 @@ from std_msgs.msg import String
 from termite_interfaces.msg import WifiCsi
 
 from termite_bringup.wifi_csi_core import FrameParser, csi_to_int8_list, seq_gap_dropped
+from termite_bringup.mdns_resolve import resolve_a
 
 
 class WifiCsiReceiver(Node):
@@ -36,6 +37,9 @@ class WifiCsiReceiver(Node):
         self.declare_parameter('trigger_ip', '192.168.0.107')
         self.declare_parameter('trigger_port', 5000)
         self.declare_parameter('trigger_hz', 50.0)
+        self.declare_parameter('mdns_discovery', True)
+        self.declare_parameter('mdns_host', 'termite-esp32s3.local')
+        self.declare_parameter('mdns_period', 5.0)
 
         self.port = str(self.get_parameter('port').value)
         self.baud = int(self.get_parameter('baud').value)
@@ -45,6 +49,9 @@ class WifiCsiReceiver(Node):
         self.trigger_ip = str(self.get_parameter('trigger_ip').value)
         self.trigger_port = int(self.get_parameter('trigger_port').value)
         self.trigger_hz = float(self.get_parameter('trigger_hz').value)
+        self.mdns_discovery = bool(self.get_parameter('mdns_discovery').value)
+        self.mdns_host = str(self.get_parameter('mdns_host').value)
+        self.mdns_period = float(self.get_parameter('mdns_period').value)
 
         self.pub = self.create_publisher(WifiCsi, self.get_parameter('topic').value, 10)
         self.pub_status = self.create_publisher(
@@ -70,18 +77,23 @@ class WifiCsiReceiver(Node):
         self.connected = False
         self.trigger_sent = 0
         self.trigger_errors = 0
+        self.mdns_resolved = None
 
         self.thread = threading.Thread(target=self._reader, daemon=True)
         self.thread.start()
         self.trigger_thread = threading.Thread(target=self._trigger_loop, daemon=True)
         if self.trigger_hz > 0.0:
             self.trigger_thread.start()
+        self.mdns_thread = threading.Thread(target=self._mdns_loop, daemon=True)
+        if self.mdns_discovery:
+            self.mdns_thread.start()
 
         self.create_timer(report_period, self._report)
         self.get_logger().info(
-            'wifi_csi_receiver: %s @ %d -> %s（串口打开后 UDP 触发 %.0fHz -> %s:%d）' % (
+            'wifi_csi_receiver: %s @ %d -> %s（串口打开后 UDP 触发 %.0fHz -> %s:%d；mDNS 发现 %s）' % (
                 self.port, self.baud, self.get_parameter('topic').value,
-                self.trigger_hz, self.trigger_ip, self.trigger_port))
+                self.trigger_hz, self.trigger_ip, self.trigger_port,
+                '开' if self.mdns_discovery else '关'))
 
     # ---------- 串口线程 ----------
     def _reader(self):
@@ -144,9 +156,11 @@ class WifiCsiReceiver(Node):
         while not self.stop and rclpy.ok():
             with self.lock:
                 connected = self.connected
+                tip = self.trigger_ip
+                tport = self.trigger_port
             if connected:
                 try:
-                    sock.sendto(b'csi-ping', (self.trigger_ip, self.trigger_port))
+                    sock.sendto(b'csi-ping', (tip, tport))
                     with self.lock:
                         self.trigger_sent += 1
                 except OSError as exc:
@@ -162,6 +176,28 @@ class WifiCsiReceiver(Node):
             else:
                 next_t = time.monotonic()
         sock.close()
+
+    def _mdns_loop(self):
+        """周期解析板子主机名，板子 DHCP 换 IP 后自动更新 trigger_ip。"""
+        if not self.mdns_discovery:
+            return
+        period = max(self.mdns_period, 1.0)
+        while not self.stop and rclpy.ok():
+            ip = resolve_a(self.mdns_host, timeout=2.0)
+            if ip:
+                with self.lock:
+                    changed = ip != self.trigger_ip
+                    first = self.mdns_resolved is None
+                    self.trigger_ip = ip
+                    self.mdns_resolved = ip
+                if changed or first:
+                    self.get_logger().info(
+                        '[wifi_csi] mDNS %s -> %s（%s）' % (
+                            self.mdns_host, ip,
+                            'trigger_ip 已更新' if changed else '首次解析'))
+            end = time.monotonic() + period
+            while not self.stop and time.monotonic() < end:
+                time.sleep(0.2)
 
     def _handle_frame(self, frame):
         msg = WifiCsi()
@@ -219,6 +255,9 @@ class WifiCsiReceiver(Node):
                 'trigger_hz': self.trigger_hz,
                 'trigger_sent': self.trigger_sent,
                 'trigger_errors': self.trigger_errors,
+                'mdns_host': self.mdns_host,
+                'mdns_discovery': self.mdns_discovery,
+                'mdns_resolved': self.mdns_resolved,
             }
             self.window_start = now
             self.window_frames = 0
@@ -248,6 +287,8 @@ class WifiCsiReceiver(Node):
             self.thread.join(timeout=1.0)
         if self.trigger_thread.is_alive():
             self.trigger_thread.join(timeout=1.0)
+        if self.mdns_thread.is_alive():
+            self.mdns_thread.join(timeout=1.0)
         try:
             if self.ser is not None:
                 self.ser.close()
