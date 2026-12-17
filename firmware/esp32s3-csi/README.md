@@ -41,9 +41,16 @@ D:\Python3.12\Scripts\pio.exe run
 D:\Python3.12\Scripts\pio.exe run -t upload   # 板子插 PC 时串口为 COM15
 ```
 
-2026-12-17 最终构建产物：`firmware.bin` **725,200** 字节，SHA256
-`3AC137A6C753DDA1FB846AD89727EB476940115D5291F9737680811B7A1AC553`；
+2026-12-17 最终构建产物：`firmware.bin` **738,464** 字节，SHA256
+`59DD8A53053234E46B393EA2B571BFDDBCC91F209F47A0BBC4AE34AFA11D8AFC`；
 PlatformIO 平台 `espressif32@6.9.0`（Arduino framework）。
+
+#### 网关 TCP 叩门（LM90 终端列表上榜）
+
+LM90 管理页的 `ipmonitor` 只收录向网关发过真实流量的客户端；仅 DHCP/被触发 UDP 仍会“隐身”。
+固件在 WiFi 连上且拿到 IP 后执行一次 `WiFiClient.connect(WiFi.gatewayIP(), 80, 2000)` 并立即 `stop()`，
+日志打印 `[esp32csi] gateway_knock=ok gw=192.168.0.1:80`；WiFi 掉线恢复后也会补一次。
+这对应旧 STM32+ESP8266 工程的 `ESP8266::KnockGateway("192.168.0.1", 80)` 方案。
 
 ### 在 Jetson 上手动刷写（无 PC 时）
 
@@ -93,5 +100,7 @@ PYTHONPATH=/tmp/esptool_pkg python3 -m esptool --chip esp32s3 --port /dev/esp32_
 
 - 真板接 Jetson `/dev/esp32_csi`（921600）：50.0 Hz、`bad_crc=0`、`seq_drop=0`、`skip=0`、384 字节、RSSI -44..-46；`fusion_grid` 的 `csi` age P95 10.5–13.3 ms；`health.sh` PASS；3 s 录包 167 帧。
 - 主机名：先 `setHostname` 再 `mode` 后，实际 netif 回读 `termite-esp32s3`，`ping termite-esp32s3.local` → 192.168.0.107（mDNS 正常）。
+- 上榜：启动日志 `gateway_knock=ok gw=192.168.0.1:80`；LM90 `/lan_clients.asp` 的 `ipmonitor_last` 已列出
+  `192.168.0.107 / 80:b5:4e:e3:20:0c / termite-esp32s3 / LM90-2.4G-8EE3`。
 - 主机侧上电打印 ASCII 启动行后即进入纯二进制帧输出；解析器会自动跳过启动文本。
 - Jetson 侧 `wifi_csi_receiver` 在串口打开后自动发 50 Hz UDP 触发包到 `trigger_ip:5000`（默认 `192.168.0.107`，可用参数覆盖）。

@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <WiFiClient.h>
 #include <WiFiUdp.h>
 #include <ESPmDNS.h>
 #include "esp_netif.h"
@@ -25,6 +26,7 @@ constexpr uint16_t kMaxCsiLen = 1024;
 constexpr uint8_t kMaxQueuedFrames = 8;
 constexpr uint32_t kSerialBaud = 921600;
 constexpr uint16_t kUdpPort = 5000;
+constexpr uint16_t kGatewayKnockPort = 80;
 constexpr char kHostname[] = "termite-esp32s3";
 
 struct CsiPacket {
@@ -38,6 +40,25 @@ volatile uint32_t g_callbacks = 0;
 volatile uint32_t g_dropped = 0;
 uint32_t g_seq = 0;
 uint32_t g_last_wifi_check = 0;
+bool g_wifi_was_connected = false;
+
+// LM90 等随身 WiFi 的终端管理页只收录“向网关发过真实流量的客户端”；
+// 入网后对网关 :80 做一次 TCP 连接并立刻关闭（STM32/ESP8266 老方案同款），
+// 让热点把本机记入 ipmonitor/终端列表，避免 DHCP 正常但仍“隐身”。
+bool knock_gateway() {
+  IPAddress gw = WiFi.gatewayIP();
+  if (gw == IPAddress(0, 0, 0, 0)) {
+    Serial.println("[esp32csi] gateway_knock=fail gw=none");
+    return false;
+  }
+  WiFiClient client;
+  bool ok = client.connect(gw, kGatewayKnockPort, 2000) == 1;
+  client.stop();
+  Serial.printf("[esp32csi] gateway_knock=%s gw=%s:%u\n",
+                ok ? "ok" : "fail", gw.toString().c_str(),
+                static_cast<unsigned>(kGatewayKnockPort));
+  return ok;
+}
 
 uint16_t crc16_ccitt(const uint8_t *data, size_t len) {
   uint16_t crc = 0xFFFF;
@@ -141,6 +162,8 @@ void connect_wifi() {
     } else {
       Serial.printf("[esp32csi] udp bind failed port=%u\n", kUdpPort);
     }
+    knock_gateway();
+    g_wifi_was_connected = true;
   } else {
     Serial.printf("[esp32csi] wifi connect failed status=%d\n", (int)WiFi.status());
   }
@@ -192,7 +215,20 @@ void loop() {
     }
   }
 
-  if (WiFi.status() != WL_CONNECTED) {
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!g_wifi_was_connected) {
+      g_wifi_was_connected = true;
+      Serial.printf("[esp32csi] wifi restored ip=%s\n",
+                    WiFi.localIP().toString().c_str());
+      MDNS.begin(kHostname);
+      g_udp.begin(kUdpPort);
+      knock_gateway();
+    }
+  } else {
+    if (g_wifi_was_connected) {
+      g_wifi_was_connected = false;
+      Serial.println("[esp32csi] wifi lost");
+    }
     uint32_t now = millis();
     if (now - g_last_wifi_check >= 5000) {
       g_last_wifi_check = now;

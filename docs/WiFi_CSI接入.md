@@ -22,16 +22,26 @@ SDK `lwipopts.h` 中 `LWIP_NETIF_HOSTNAME=1`，DHCP option 12 会携带 `termite
 主机名 `termite-esp32s3`，或按 IP `192.168.0.107` / MAC `80:b5:4e:e3:20:0c` 找；部分页面分 2.4G/5G，
 且当前没有路由器管理密码，我这边只能验证到局域网/DHCP/mDNS 层。若页面仍完全列不出该 MAC，需要看页面是否只显示部分设备。
 
-### 23:41 进一步抓包结论（LM90 管理页仍只列 3 台）
+### 根因与解决（23:54，参照 STM32/ESP8266 老方案）
 
-- 用户截图：LM90（固件 `Lenovo-LM90-AK-UN-3E-V0.5.2511`）“已连接设备”为空，“WiFi 终端列表”只有
-  `NX809J (.101)`、`LAPTOP-ICEA70HK (.103)`、`chl-desktop (.106)`，都在 `LM90-2.4G-8EE3`。
-- Jetson `wlan0` 原始 DHCP 抓包（强制板子重启后）确实看到板子 MAC `80:b5:4e:e3:20:0c` 的
-  `DHCP DISCOVER` 和 `DHCP REQUEST`，两者 option 12 hostname 都是 **`termite-esp32s3`**，REQUEST 请求 `192.168.0.107`。
-- PC 与 Jetson 的 `AP BSSID` 都是 `3c:67:c9:36:8e:e3`，与板子 CSI 回调 `src_mac` 相同 → 确认在同一 BSS/AP。
-- 结论：板子关联、DHCP 主机名、mDNS、局域网通信均正常；是 **LM90 管理页未显示/未刷新/只列部分终端**，
-  不是 ESP32 未连接。可先刷新或重新登录 `192.168.0.1`；若仍只有 3 台，重启 LM90 2.4G/整机刷新终端表，
-  或提供 LM90 管理员登录方式后进一步查其接口。
+- DHCP 抓包已确认板子 MAC `80:b5:4e:e3:20:0c` 发 `DISCOVER/REQUEST`，option 12 hostname 为
+  `termite-esp32s3`、请求 `192.168.0.107`；PC/Jetson 的 AP BSSID 与板子 CSI `src_mac` 同为
+  `3c:67:c9:36:8e:e3`，确认在同一 BSS。
+- 读 LM90 管理页接口 `/lan_clients.asp` 发现终端表 `ipmonitor_last` 只有 `.101/.103/.106` 三台；
+  LM90 的 `ipmonitor` **只收录向网关发过真实流量的客户端**（不是仅凭 DHCP 租约/关联）。
+- 参照用户旧的 STM32+ESP8266 工程 `D:\STM32\STM32`（`ESP8266::KnockGateway` + `app.cpp` 注释：
+  “向网关 80 端口短暂连接并断开，热点终端列表才上榜”），在 ESP32-S3 固件入网后增加同样的
+  **网关 TCP 叩门**：`WiFiClient.connect(WiFi.gatewayIP(), 80, 2000)` 后立即 `stop()`；WiFi 掉线重连后也补一次。
+- 烧录后启动日志：`[esp32csi] gateway_knock=ok gw=192.168.0.1:80`；随后直接查
+  `/lan_clients.asp`，`ipmonitor_last` 已新增第 4 项：
+
+  ```text
+  ["192.168.0.107", "80:b5:4e:e3:20:0c", "termite-esp32s3", "0", "0", "0", "LM90-2.4G-8EE3", "-", "-"]
+  ```
+
+  刷新 `http://192.168.0.1/` 的“网络地图 → WiFi 终端列表”即可看到 `termite-esp32s3`。
+- 结论：不是 DHCP 名字或刷新问题，而是 LM90 终端表需要一次“主动流量上榜”；Wi-Fi 密码仅在本地
+  `wifi_secrets.h`，路由器管理登录信息只现场使用，均不写入仓库/文档/日志。
 注意本板是 **ESP32-S3（单 2.4 GHz）**，不是 PPT 里的双频 ESP32-C5；双频 5 GHz 路径需另换 C5 板。
 
 ## 已完成链路
@@ -116,6 +126,11 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   `host=termite-esp32s3 ip=192.168.0.107` / `mdns=termite-esp32s3.local`；PC `ping termite-esp32s3.local` 解析到 `.107`。
   真机稳态 `/wifi/csi` **50.0 Hz**、`bad_crc=0`、`bad_len=0`、`skip=0`、`seq_drop=0`、`len=384`、RSSI -44..-46；
   `fusion_grid` 实测 `csi` age P50 9.8 ms / P95 10.5–13.3 ms，scan/vision/radar/csi **四项 pass 全 true**。
+- **网关 TCP 叩门上榜（12-17 23:54）**：ESP32-S3 固件加入 `knock_gateway()`（TCP 连 `WiFi.gatewayIP():80` 后立即断开，
+  WiFi 恢复重连后也会补一次）；启动日志 `gateway_knock=ok gw=192.168.0.1:80`。查 LM90
+  `/lan_clients.asp`：`ipmonitor_last` 已含
+  `["192.168.0.107", "80:b5:4e:e3:20:0c", "termite-esp32s3", ..., "LM90-2.4G-8EE3", ...]`，
+  管理页“WiFi 终端列表”可见（解决原只列 3 台的问题）；CSI 保持约 50 Hz、0 坏 CRC/丢序。
 - **整机重启后 + 真机录包冒烟（23:31）**：`termite_ros2` healthy，`health.sh` PASS（`/wifi/csi` 49.81 Hz、电池 12483 mV）；
   `mapping_session.sh --duration 3 --no-save-map` 预检 `wifi_csi_hz=50.38`、无 CSI 告警，bag 817 条中
   `WifiCsi` **167 条**（测试 bag 已清理）。
@@ -124,7 +139,6 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
 ## 尚未完成
 
 - 完整绕场建图时同步录含 CSI 的实测长 bag（本次仅 3 s 录包冒烟并已清理）。
-- LM90 管理页（V0.5.2511）仍未在用户侧显示 `termite-esp32s3`：已抓包确认板子发 DHCP DISCOVER/REQUEST 带
-  hostname=`termite-esp32s3`、BSSID 与 PC/Jetson 相同；需刷新/重启 LM90 或登录其管理后台进一步排查页面本身。
+- 用户浏览器侧最终确认：LM90 接口已返回 `termite-esp32s3`，刷新页面应可见。
 - 双频 5 GHz CSI（需真正的 ESP32-C5 板）。
 - 毫米波 + Wi-Fi CSI 双模特征/融合（按 PPT 的 MB-CFNet 路线，待 CSI 实测长 bag 后做）。
