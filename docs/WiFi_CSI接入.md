@@ -161,7 +161,12 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   静止基线下相关系数较弱（confidence: PC1 +0.206、RSSI -0.171；depth: frame_amp_std +0.239、RSSI -0.218；PC1 与时间 -0.426 慢漂移），`active_subcarriers=166` 全窗口恒定、原始相位 resultant 0.205；
   输出在 `out/csi_feature_analysis_20261218/`（NPZ/CSV/JSON/2 图）；需遮挡/移动场景验证特征区分度。详见 `docs/CSI双模特征分析.md`。
 - **受控 WiFi 断线重连测试（12-18 02:51:34，LM90 重启）**：通过 `/apply.cgi action_mode=Reboot` 重启 LM90；板子重连后 DHCP `.100`、mDNS `termite-esp32s3.local -> .100`、`/lan_clients.asp` 的 `ipmonitor_last` 重新出现 `termite-esp32s3`（证明 `gateway_knock` 重发）；Jetson wlan0 IP `.106→.103` 后 `termite_ros2` 内 FastDDS 仍绑定旧 `.106` 导致所有话题 0 Hz，`docker restart termite_ros2` 后恢复（CSI 50.2 Hz、mDNS 自动跟 `.100`、health PASS；Foxglove 桥同步重启）。结论：LM90 重启若导致 Jetson DHCP 换 IP，需要重启容器/桥，或后续改为 loopback DDS 绑定。
-- **CSI 2 小时浸泡**：03:00:42 启动 `csi_soak.sh 7200`（预计 05:00:42 结束），日志 `/tmp/csi_soak_20261218_030042/csi_soak.log`，进行中。
+- **CSI 2 小时浸泡（03:00:42–05:00:31）完成**：227 个 30s 采样；连续 5s 窗口速率 min **10.2** / P50 **50.2** / P95 50.8 / max 51.0 Hz；**0 个零速率窗口、0 设备缺失、0 unhealthy**；累计最后 `total=368,609` 帧、`trig=370,239`。
+  存在少量瞬态：`bad_crc=1`、`skip=3367 B`、`seq_drop=35`（约 0.009%），分别出现在
+  03:08（rate 16.8/30.8Hz，skip+2035，seq_drop+3）、03:31–03:32（rate 10.2Hz，seq_drop+27）、03:41（37.6Hz）、
+  04:18/04:27（seq_drop +3/+2）、04:32（bad_crc+1，skip+1332）；容器内存 441.9→506.5 MiB。
+  按 0 零窗口/不掉设备/容器健康判据 **PASS**，但记录有短时串口噪声/丢帧；结束 `health.sh` PASS（`/wifi/csi 49.46 Hz`）。
+  日志与汇总：`out/csi_soak_2h_20261218/csi_soak.log`、`summary.json`；Jetson 原日志 `/tmp/csi_soak_20261218_030042/csi_soak.log`。
 - **回归**：纯逻辑单测 233 项通过，ruff/mypy/compileall 通过。
 
 ## 尚未完成

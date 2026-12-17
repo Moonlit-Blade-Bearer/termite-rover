@@ -1,0 +1,31 @@
+{
+  "start": "2026-12-18 03:00:42",
+  "end": "2026-12-18 05:00:31",
+  "duration_s": 7200,
+  "samples": 227,
+  "rate_hz": {
+    "min": 10.2,
+    "p50": 50.2,
+    "p95": 50.8,
+    "max": 51.0
+  },
+  "zero_rate_windows": 0,
+  "dev_missing": 0,
+  "unhealthy": 0,
+  "bad_crc_total": 1,
+  "skip_bytes_total": 3367,
+  "seq_drop_total": 35,
+  "frames_last_total": 368609,
+  "trig_last_total": 370239,
+  "mem_mib_first_last": [441.9, 506.5],
+  "transients": [
+    "03:08:06 rate=16.8Hz, 03:08:38 rate=30.8Hz, skip +2035 bytes, seq_drop +3",
+    "03:31:58 rate=10.2Hz (win=51), 03:32:30 seq_drop +27",
+    "03:41:00 rate=37.6Hz (win=188)",
+    "04:18:06 seq_drop +3",
+    "04:27:39 seq_drop +2",
+    "04:32:25 bad_crc +1, skip +1332 bytes"
+  ],
+  "result": "PASS（0 零速率窗口 / 0 设备缺失 / 0 unhealthy）；存在少量瞬态串口噪声/丢帧，累计 bad_crc=1、skip=3367B、seq_drop=35/约37万帧",
+  "log": "/tmp/csi_soak_20261218_030042/csi_soak.log"
+}
