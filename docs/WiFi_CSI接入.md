@@ -21,6 +21,17 @@ SDK `lwipopts.h` 中 `LWIP_NETIF_HOSTNAME=1`，DHCP option 12 会携带 `termite
 如 LM90 管理页仍不显示：请**刷新/重新登录管理页**或等 DHCP 租约刷新，在 **2.4G 客户端列表/设备管理** 找
 主机名 `termite-esp32s3`，或按 IP `192.168.0.107` / MAC `80:b5:4e:e3:20:0c` 找；部分页面分 2.4G/5G，
 且当前没有路由器管理密码，我这边只能验证到局域网/DHCP/mDNS 层。若页面仍完全列不出该 MAC，需要看页面是否只显示部分设备。
+
+### 23:41 进一步抓包结论（LM90 管理页仍只列 3 台）
+
+- 用户截图：LM90（固件 `Lenovo-LM90-AK-UN-3E-V0.5.2511`）“已连接设备”为空，“WiFi 终端列表”只有
+  `NX809J (.101)`、`LAPTOP-ICEA70HK (.103)`、`chl-desktop (.106)`，都在 `LM90-2.4G-8EE3`。
+- Jetson `wlan0` 原始 DHCP 抓包（强制板子重启后）确实看到板子 MAC `80:b5:4e:e3:20:0c` 的
+  `DHCP DISCOVER` 和 `DHCP REQUEST`，两者 option 12 hostname 都是 **`termite-esp32s3`**，REQUEST 请求 `192.168.0.107`。
+- PC 与 Jetson 的 `AP BSSID` 都是 `3c:67:c9:36:8e:e3`，与板子 CSI 回调 `src_mac` 相同 → 确认在同一 BSS/AP。
+- 结论：板子关联、DHCP 主机名、mDNS、局域网通信均正常；是 **LM90 管理页未显示/未刷新/只列部分终端**，
+  不是 ESP32 未连接。可先刷新或重新登录 `192.168.0.1`；若仍只有 3 台，重启 LM90 2.4G/整机刷新终端表，
+  或提供 LM90 管理员登录方式后进一步查其接口。
 注意本板是 **ESP32-S3（单 2.4 GHz）**，不是 PPT 里的双频 ESP32-C5；双频 5 GHz 路径需另换 C5 板。
 
 ## 已完成链路
@@ -113,6 +124,7 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
 ## 尚未完成
 
 - 完整绕场建图时同步录含 CSI 的实测长 bag（本次仅 3 s 录包冒烟并已清理）。
-- LM90 管理页仍未在用户侧确认出现 `termite-esp32s3`（DHCP/mDNS 层已就绪；需刷新页面/按 MAC 查找，若仍列不出需排查页面本身）。
+- LM90 管理页（V0.5.2511）仍未在用户侧显示 `termite-esp32s3`：已抓包确认板子发 DHCP DISCOVER/REQUEST 带
+  hostname=`termite-esp32s3`、BSSID 与 PC/Jetson 相同；需刷新/重启 LM90 或登录其管理后台进一步排查页面本身。
 - 双频 5 GHz CSI（需真正的 ESP32-C5 板）。
 - 毫米波 + Wi-Fi CSI 双模特征/融合（按 PPT 的 MB-CFNet 路线，待 CSI 实测长 bag 后做）。
