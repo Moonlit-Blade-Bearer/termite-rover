@@ -134,6 +134,10 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   `/lan_clients.asp`：`ipmonitor_last` 已含
   `["192.168.0.107", "80:b5:4e:e3:20:0c", "termite-esp32s3", ..., "LM90-2.4G-8EE3", ...]`，
   管理页“WiFi 终端列表”可见（解决原只列 3 台的问题）；CSI 保持约 50 Hz、0 坏 CRC/丢序。
+- **30 分钟 CSI 静止浸泡（12-18 00:33:36–01:03:36）PASS**：`scripts/csi_soak.sh 1800` 共 57 个 30s 采样，
+  `rate` min 49.6 / P50 50.2 / P95 50.8 / max 51.2 Hz，0 个零速率窗口；
+  `bad_crc=0`、`seq_drop=0`、`skip=0`；`/dev/esp32_csi` 0 缺失、容器 0 unhealthy；
+  累计帧数 22,088 → 111,712；容器内存 401.6 → 482.1 MiB（含缓存）；日志 `/tmp/csi_soak_20261218_003336/csi_soak.log`。
 - **整机重启后 + 真机录包冒烟（23:31）**：`termite_ros2` healthy，`health.sh` PASS（`/wifi/csi` 49.81 Hz、电池 12483 mV）；
   `mapping_session.sh --duration 3 --no-save-map` 预检 `wifi_csi_hz=50.38`、无 CSI 告警，bag 817 条中
   `WifiCsi` **167 条**（测试 bag 已清理）。
@@ -141,8 +145,7 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
 
 ## 尚未完成
 
-- 完整绕场建图时同步录含 CSI 的实测长 bag；已验证 60 s bag 导出 3019 行（≈50.3 Hz，列含 amp/phase 统计与 csi_hex）。
-- 30 分钟 CSI 静止浸泡正在跑（`scripts/csi_soak.sh`，日志 `/tmp/csi_soak_<时间戳>/csi_soak.log`）。
+- 完整绕场建图时同步录含 CSI 的实测长 bag；已验证 60 s bag 导出 3019 行（≈50.3 Hz，列含 amp/phase 统计与 csi_hex），30 分钟静止浸泡 57 采样 PASS（49.6–51.2 Hz、0 零窗/坏 CRC/丢序/掉设备）。
 - 用户浏览器侧最终确认：LM90 接口已返回 `termite-esp32s3`，刷新页面应可见。
-- 双频 5 GHz CSI（需真正的 ESP32-C5 板）。
+- 双频 5 GHz CSI（ESP32-C5 板子已坏，暂缓；当前 ESP32-S3 2.4 GHz 路径已稳定）。
 - 毫米波 + Wi-Fi CSI 双模特征/融合（按 PPT 的 MB-CFNet 路线，待 CSI 实测长 bag 后做）。
