@@ -4,7 +4,7 @@
 
 ![当前架构图](docs/架构图_当前.png)
 
-> 当前架构图（2026-12-18）在旧版基础上增补 Wi-Fi CSI / LM90 / Foxglove 等已接入链路；旧版保留在 `docs/架构图.png`，矢量源文件 `docs/架构图_当前.svg` 由 `scripts/gen_architecture_diagram.py` 生成。
+> 当前架构图（2026-12-18）：在旧版 `docs/架构图.png` 原图基础上**仅新增 Wi-Fi CSI 分支**（Lenovo LM90 5G MiFi + ESP32-S3 CSI 节点，含 PPT 目标 C5 双频说明），并清理旧图右上角水印；旧版原图保留，矢量源文件 `docs/架构图_当前.svg` 由 `scripts/gen_architecture_diagram.py` 生成。
 
 ## 当前状态（2026-12-16）
 
