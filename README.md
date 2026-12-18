@@ -2,7 +2,9 @@
 
 基于 **Jetson Nano B01**（ROS2 Humble 容器）的阿克曼式无人车，搭载 **60GHz 毫米波雷达（TI IWR6843AOPEVM）**、声学/低频雷达备选通道、机械臂与 K230 视觉载荷，用于木材/建筑场景的地下白蚁活动探测，并构建/标注相关数据集。
 
-![架构图](docs/架构图.png)
+![当前架构图](docs/架构图_当前.png)
+
+> 当前架构图（2026-12-18）在旧版基础上增补 Wi-Fi CSI / LM90 / Foxglove 等已接入链路；旧版保留在 `docs/架构图.png`，矢量源文件 `docs/架构图_当前.svg` 由 `scripts/gen_architecture_diagram.py` 生成。
 
 ## 当前状态（2026-12-16）
 
