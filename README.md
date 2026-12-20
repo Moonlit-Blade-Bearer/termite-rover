@@ -74,6 +74,7 @@
 | [docs/CSI离线分析.md](docs/CSI离线分析.md) | 5 分钟真机 CSI 录包导出（15049 帧/50.15Hz）与离线幅度/相位/子载波稳定性分析（含 PNG） |
 | [docs/CSI雷达离线对齐.md](docs/CSI雷达离线对齐.md) | CSI 与毫米波检测 2.56s 窗口离线对齐（235 窗口/234 有 CSI）与输出字段说明 |
 | [docs/CSI双模特征分析.md](docs/CSI双模特征分析.md) | 192 子载波幅度/相位窗口特征向量、PCA 与毫米波字段相关性基线（NPZ/图） |
+| [docs/CSI场景对比实验.md](docs/CSI场景对比实验.md) | 场景对比实验流程：一键录制/分析管线、对比报告（MD/CSV/JSON/图）与指标说明；基线归档 `out/csi_scenes/empty/` |
 | [firmware/esp32s3-csi/README.md](firmware/esp32s3-csi/README.md) | ESP32-S3 CSI 采集固件构建、二进制帧协议、原厂 `csi_send` 备份与烧录说明 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
 | [docs/数据集划分审计.md](docs/数据集划分审计.md) | split.json 会话级/防泄漏复核、窗口总数、分布偏移 |

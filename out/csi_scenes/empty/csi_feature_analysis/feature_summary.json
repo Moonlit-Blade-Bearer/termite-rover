@@ -1,0 +1,218 @@
+{
+  "npz": "D:\\Users\\As仙阁~神男\\Desktop\\项目\\out\\csi_scenes\\empty\\csi_radar_features\\csi_radar_features.npz",
+  "windows_total": 235,
+  "windows_valid": 234,
+  "subcarriers": 192,
+  "pca_amplitude_explained_variance_ratio": [
+    0.784873,
+    0.13708,
+    0.032688,
+    0.014052,
+    0.011977
+  ],
+  "pca_amplitude_cumulative": 0.98067,
+  "scalar_feature_mean": {
+    "csi_rssi_mean": -43.466316,
+    "csi_rssi_std": 0.948162,
+    "csi_amp_mean": 32.82505,
+    "csi_frame_amp_mean": 32.82505,
+    "csi_frame_amp_std": 1.331721,
+    "csi_subcarrier_time_std_mean": 2.156723,
+    "csi_active_subcarriers": 166.0,
+    "csi_phase_resultant_mean": 0.205349,
+    "csi_last_gap_ms": 10.484376,
+    "csi_span_ms": 2527.900526
+  },
+  "correlations": {
+    "radar_confidence": {
+      "csi_rssi_mean": -0.171372,
+      "csi_rssi_std": -0.132654,
+      "csi_amp_mean": -0.006395,
+      "csi_frame_amp_mean": -0.00639,
+      "csi_frame_amp_std": 0.063536,
+      "csi_subcarrier_time_std_mean": -0.0014,
+      "csi_active_subcarriers": null,
+      "csi_phase_resultant_mean": 0.006526,
+      "csi_last_gap_ms": 0.059278,
+      "csi_span_ms": -0.061614,
+      "amp_pc1": 0.206477,
+      "amp_pc2": -0.144171,
+      "amp_pc3": -0.032221,
+      "amp_pc4": -0.097378,
+      "amp_pc5": 0.111433
+    },
+    "radar_depth_mm": {
+      "csi_rssi_mean": -0.218427,
+      "csi_rssi_std": -0.137537,
+      "csi_amp_mean": -0.185804,
+      "csi_frame_amp_mean": -0.185805,
+      "csi_frame_amp_std": 0.239478,
+      "csi_subcarrier_time_std_mean": 0.202841,
+      "csi_active_subcarriers": null,
+      "csi_phase_resultant_mean": -0.047919,
+      "csi_last_gap_ms": 0.034245,
+      "csi_span_ms": -0.096563,
+      "amp_pc1": 0.039141,
+      "amp_pc2": -0.175212,
+      "amp_pc3": 0.140631,
+      "amp_pc4": -0.0439,
+      "amp_pc5": -0.004159
+    },
+    "radar_infer_ms": {
+      "csi_rssi_mean": 0.23671,
+      "csi_rssi_std": 0.081627,
+      "csi_amp_mean": 0.0724,
+      "csi_frame_amp_mean": 0.072399,
+      "csi_frame_amp_std": -0.153338,
+      "csi_subcarrier_time_std_mean": -0.147019,
+      "csi_active_subcarriers": null,
+      "csi_phase_resultant_mean": 0.014218,
+      "csi_last_gap_ms": 0.034032,
+      "csi_span_ms": 0.02119,
+      "amp_pc1": 0.131824,
+      "amp_pc2": 0.01543,
+      "amp_pc3": -0.070517,
+      "amp_pc4": 0.001399,
+      "amp_pc5": -0.000322
+    },
+    "window_index": {
+      "csi_rssi_mean": -0.062065,
+      "csi_rssi_std": -0.027073,
+      "csi_amp_mean": 0.099841,
+      "csi_frame_amp_mean": 0.099838,
+      "csi_frame_amp_std": -0.273893,
+      "csi_subcarrier_time_std_mean": -0.209267,
+      "csi_active_subcarriers": null,
+      "csi_phase_resultant_mean": 0.026609,
+      "csi_last_gap_ms": -0.005998,
+      "csi_span_ms": 0.134679,
+      "amp_pc1": -0.425653,
+      "amp_pc2": -0.039708,
+      "amp_pc3": -0.072048,
+      "amp_pc4": 0.12678,
+      "amp_pc5": -0.143012
+    },
+    "time_s": {
+      "csi_rssi_mean": -0.062126,
+      "csi_rssi_std": -0.027143,
+      "csi_amp_mean": 0.099855,
+      "csi_frame_amp_mean": 0.099852,
+      "csi_frame_amp_std": -0.273979,
+      "csi_subcarrier_time_std_mean": -0.209359,
+      "csi_active_subcarriers": null,
+      "csi_phase_resultant_mean": 0.026624,
+      "csi_last_gap_ms": -0.006022,
+      "csi_span_ms": 0.134771,
+      "amp_pc1": -0.425688,
+      "amp_pc2": -0.039636,
+      "amp_pc3": -0.072075,
+      "amp_pc4": 0.126774,
+      "amp_pc5": -0.142933
+    }
+  },
+  "top_correlations": {
+    "radar_confidence": [
+      {
+        "feature": "amp_pc1",
+        "pearson_r": 0.206477
+      },
+      {
+        "feature": "csi_rssi_mean",
+        "pearson_r": -0.171372
+      },
+      {
+        "feature": "amp_pc2",
+        "pearson_r": -0.144171
+      },
+      {
+        "feature": "csi_rssi_std",
+        "pearson_r": -0.132654
+      },
+      {
+        "feature": "amp_pc5",
+        "pearson_r": 0.111433
+      },
+      {
+        "feature": "amp_pc4",
+        "pearson_r": -0.097378
+      },
+      {
+        "feature": "csi_frame_amp_std",
+        "pearson_r": 0.063536
+      },
+      {
+        "feature": "csi_span_ms",
+        "pearson_r": -0.061614
+      }
+    ],
+    "radar_depth_mm": [
+      {
+        "feature": "csi_frame_amp_std",
+        "pearson_r": 0.239478
+      },
+      {
+        "feature": "csi_rssi_mean",
+        "pearson_r": -0.218427
+      },
+      {
+        "feature": "csi_subcarrier_time_std_mean",
+        "pearson_r": 0.202841
+      },
+      {
+        "feature": "csi_frame_amp_mean",
+        "pearson_r": -0.185805
+      },
+      {
+        "feature": "csi_amp_mean",
+        "pearson_r": -0.185804
+      },
+      {
+        "feature": "amp_pc2",
+        "pearson_r": -0.175212
+      },
+      {
+        "feature": "amp_pc3",
+        "pearson_r": 0.140631
+      },
+      {
+        "feature": "csi_rssi_std",
+        "pearson_r": -0.137537
+      }
+    ],
+    "radar_infer_ms": [
+      {
+        "feature": "csi_rssi_mean",
+        "pearson_r": 0.23671
+      },
+      {
+        "feature": "csi_frame_amp_std",
+        "pearson_r": -0.153338
+      },
+      {
+        "feature": "csi_subcarrier_time_std_mean",
+        "pearson_r": -0.147019
+      },
+      {
+        "feature": "amp_pc1",
+        "pearson_r": 0.131824
+      },
+      {
+        "feature": "csi_rssi_std",
+        "pearson_r": 0.081627
+      },
+      {
+        "feature": "csi_amp_mean",
+        "pearson_r": 0.0724
+      },
+      {
+        "feature": "csi_frame_amp_mean",
+        "pearson_r": 0.072399
+      },
+      {
+        "feature": "amp_pc3",
+        "pearson_r": -0.070517
+      }
+    ]
+  },
+  "notes": "5 分钟静止基线数据（无移动/遮挡）；相关性仅作探索，不能代表动态场景下的因果或预测能力。"
+}

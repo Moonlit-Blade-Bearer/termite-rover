@@ -1,0 +1,107 @@
+{
+  "generated_utc": "2026-12-20T20:09:21Z",
+  "frames": 15049,
+  "time_source": "stamp_ns",
+  "duration_s": 300.0433,
+  "rate_hz": 50.1528,
+  "csi_lengths": [
+    384
+  ],
+  "subcarriers": 192,
+  "seq_gaps": 0,
+  "seq_dropped_est": 0,
+  "rssi": {
+    "mean": -43.4658,
+    "std": 1.4521,
+    "min": -48,
+    "max": -39
+  },
+  "amp": {
+    "frame_mean": 32.8287,
+    "frame_std": 1.4284,
+    "all_mean": 32.8287,
+    "all_std": 22.7539
+  },
+  "subcarrier_counts": {
+    "mean_gt_0.5": 166,
+    "mean_gt_1.0": 166,
+    "mean_gt_2.0": 166,
+    "mean_le_1.0": 26
+  },
+  "active_subcarrier_range": [
+    6,
+    190
+  ],
+  "stable_subcarriers_top10": [
+    {
+      "subcarrier": 188,
+      "mean_amp": 60.882,
+      "std_amp": 3.2998,
+      "cv_percent": 5.4199,
+      "phase_std_deg": 169.2221
+    },
+    {
+      "subcarrier": 190,
+      "mean_amp": 60.0522,
+      "std_amp": 3.3122,
+      "cv_percent": 5.5155,
+      "phase_std_deg": 174.6726
+    },
+    {
+      "subcarrier": 187,
+      "mean_amp": 62.1561,
+      "std_amp": 3.5874,
+      "cv_percent": 5.7715,
+      "phase_std_deg": 171.1713
+    },
+    {
+      "subcarrier": 68,
+      "mean_amp": 60.1954,
+      "std_amp": 3.611,
+      "cv_percent": 5.9988,
+      "phase_std_deg": 186.7429
+    },
+    {
+      "subcarrier": 66,
+      "mean_amp": 60.3555,
+      "std_amp": 3.6452,
+      "cv_percent": 6.0395,
+      "phase_std_deg": 199.3855
+    },
+    {
+      "subcarrier": 189,
+      "mean_amp": 61.1157,
+      "std_amp": 3.6953,
+      "cv_percent": 6.0464,
+      "phase_std_deg": 169.5073
+    },
+    {
+      "subcarrier": 185,
+      "mean_amp": 61.4189,
+      "std_amp": 3.7587,
+      "cv_percent": 6.1198,
+      "phase_std_deg": 172.8249
+    },
+    {
+      "subcarrier": 70,
+      "mean_amp": 59.9588,
+      "std_amp": 3.7262,
+      "cv_percent": 6.2146,
+      "phase_std_deg": 192.4856
+    },
+    {
+      "subcarrier": 181,
+      "mean_amp": 58.2358,
+      "std_amp": 3.6356,
+      "cv_percent": 6.2429,
+      "phase_std_deg": 171.9556
+    },
+    {
+      "subcarrier": 67,
+      "mean_amp": 60.7183,
+      "std_amp": 3.8495,
+      "cv_percent": 6.3399,
+      "phase_std_deg": 185.9088
+    }
+  ]
+}

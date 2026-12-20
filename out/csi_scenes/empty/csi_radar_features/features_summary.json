@@ -1,0 +1,33 @@
+{
+  "bag": "map_20261218_014853",
+  "window_s": 2.56,
+  "radar_messages": 235,
+  "csi_messages": 15049,
+  "subcarriers": 192,
+  "windows_with_csi": 234,
+  "windows_without_csi": 1,
+  "vector_shapes": {
+    "csi_amp_vec": [
+      235,
+      192
+    ],
+    "csi_amp_time_std_vec": [
+      235,
+      192
+    ],
+    "csi_phase_cos_vec": [
+      235,
+      192
+    ],
+    "csi_phase_sin_vec": [
+      235,
+      192
+    ]
+  },
+  "csi_frames_per_window": {
+    "mean": 127.32765957446809,
+    "std": 10.720783198756916,
+    "min": 0.0,
+    "max": 133.0
+  }
+}
