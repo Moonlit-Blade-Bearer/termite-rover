@@ -76,6 +76,7 @@
 | [docs/CSI双模特征分析.md](docs/CSI双模特征分析.md) | 192 子载波幅度/相位窗口特征向量、PCA 与毫米波字段相关性基线（NPZ/图） |
 | [docs/CSI场景对比实验.md](docs/CSI场景对比实验.md) | 场景对比实验流程：一键录制/分析管线、对比报告（MD/CSV/JSON/图）与指标说明；基线归档 `out/csi_scenes/empty/` |
 | [docs/CSI双模融合离线基线.md](docs/CSI双模融合离线基线.md) | 双模融合离线基线：1.28/2.56/5.12s 窗口、子载波选择、相位差分、radar/csi/fusion 岭回归对比（`scripts/csi_fusion_baseline.py`） |
+| [docs/延迟标定.md](docs/延迟标定.md) | T10.2 每条链路延迟标定：探针 `tools/latency_probe.py` 实测 CSI/视觉/雷达/激光/里程计/IMU 固定延迟与采样/推理耗时 |
 | [firmware/esp32s3-csi/README.md](firmware/esp32s3-csi/README.md) | ESP32-S3 CSI 采集固件构建、二进制帧协议、原厂 `csi_send` 备份与烧录说明 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
 | [docs/数据集划分审计.md](docs/数据集划分审计.md) | split.json 会话级/防泄漏复核、窗口总数、分布偏移 |

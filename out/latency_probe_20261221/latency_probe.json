@@ -1,0 +1,221 @@
+{
+  "duration_s": 20.23,
+  "generated_epoch": 1797799389.85,
+  "topics": {
+    "/wifi/csi": {
+      "count": 1007,
+      "age_ms": {
+        "n": 1007,
+        "min": 1.919,
+        "p50": 2.411,
+        "p95": 5.516,
+        "max": 55.125,
+        "mean": 3.072
+      },
+      "interval_ms": {
+        "n": 1006,
+        "min": 2.393,
+        "p50": 19.972,
+        "p95": 23.918,
+        "max": 49.769,
+        "mean": 19.869
+      },
+      "device_ts_offset_spread_ms": 53.341,
+      "serial_theory": {
+        "baud": 921600,
+        "frame_bytes": 414,
+        "frame_wire_ms": 4.492
+      }
+    },
+    "/detections": {
+      "count": 179,
+      "age_ms": {
+        "n": 179,
+        "min": 1.733,
+        "p50": 53.156,
+        "p95": 99.275,
+        "max": 107.063,
+        "mean": 53.258
+      },
+      "interval_ms": {
+        "n": 178,
+        "min": 93.986,
+        "p50": 101.59,
+        "p95": 202.572,
+        "max": 206.292,
+        "mean": 111.791
+      }
+    },
+    "/termite/detection": {
+      "source": "bag:/root/ros2_ws/bags/map_20261218_014853",
+      "count": 235,
+      "age_ms": {
+        "n": 235,
+        "min": 59.185,
+        "p50": 190.917,
+        "p95": 466.913,
+        "max": 2380.101,
+        "mean": 235.45
+      },
+      "interval_ms": null,
+      "publish_latency_ms": {
+        "n": 235,
+        "min": 56.7,
+        "p50": 188.3,
+        "p95": 466.27,
+        "max": 2379.6,
+        "mean": 233.904
+      },
+      "infer_ms": {
+        "n": 235,
+        "min": 48.734,
+        "p50": 182.168,
+        "p95": 413.176,
+        "max": 2372.95,
+        "mean": 215.712
+      },
+      "queue_ms": {
+        "n": 235,
+        "min": 3.918,
+        "p50": 6.709,
+        "p95": 12.61,
+        "max": 1095.099,
+        "mean": 18.193
+      },
+      "dds_ms": {
+        "n": 235,
+        "min": 0.433,
+        "p50": 0.63,
+        "p95": 5.888,
+        "max": 30.697,
+        "mean": 1.546
+      }
+    },
+    "/scan": {
+      "count": 130,
+      "age_ms": {
+        "n": 130,
+        "min": 140.906,
+        "p50": 155.115,
+        "p95": 167.206,
+        "max": 181.317,
+        "mean": 155.859
+      },
+      "interval_ms": {
+        "n": 129,
+        "min": 135.868,
+        "p50": 154.459,
+        "p95": 165.499,
+        "max": 180.584,
+        "mean": 154.452
+      },
+      "scan_time_ms": {
+        "n": 130,
+        "min": 132.476,
+        "p50": 152.154,
+        "p95": 162.5,
+        "max": 172.575,
+        "mean": 152.073
+      }
+    },
+    "/odom_raw": {
+      "count": 935,
+      "age_ms": {
+        "n": 935,
+        "min": 2.689,
+        "p50": 3.306,
+        "p95": 6.278,
+        "max": 13.813,
+        "mean": 3.768
+      },
+      "interval_ms": {
+        "n": 934,
+        "min": 12.049,
+        "p50": 21.265,
+        "p95": 24.559,
+        "max": 32.656,
+        "mean": 21.395
+      }
+    },
+    "/ros_robot_controller/imu_raw": {
+      "count": 393,
+      "age_ms": {
+        "n": 393,
+        "min": 1.929,
+        "p50": 3.08,
+        "p95": 7.436,
+        "max": 11.496,
+        "mean": 3.72
+      },
+      "interval_ms": {
+        "n": 392,
+        "min": 35.57,
+        "p50": 52.147,
+        "p95": 56.911,
+        "max": 61.245,
+        "mean": 50.957
+      }
+    },
+    "/ros_robot_controller/battery": {
+      "count": 20,
+      "age_ms": null,
+      "interval_ms": {
+        "n": 19,
+        "min": 1039.652,
+        "p50": 1050.647,
+        "p95": 1054.506,
+        "max": 1057.744,
+        "mean": 1049.289
+      }
+    }
+  },
+  "status_snapshot": {
+    "time_align": "{\"window_s\": 10.0, \"rates_hz\": {\"scan\": 6.4, \"vision\": 8.9, \"radar\": 0.0}, \"matched\": 0, \"align_rate\": 0.0, \"spread_p50_ms\": null, \"spread_p95_ms\": null, \"pair_p50_ms\": {\"scan_vision\": null, \"scan_radar\": null, \"vision_radar\": null}, \"pair_p95_ms\": {\"scan_vision\": null, \"scan_radar\": null, \"vision_radar\": null}}",
+    "fusion": "{\"window_s\": 10.0, \"age_p50_ms\": {\"scan\": 80.1, \"vision\": 113.0, \"radar\": null, \"csi\": 12.1}, \"age_p95_ms\": {\"scan\": 151.6, \"vision\": 184.5, \"radar\": null, \"csi\": 14.3}, \"limits_ms\": {\"vision\": 300.0, \"scan\": 250.0, \"radar\": 3000.0, \"csi\": 250.0}, \"pass\": {\"scan\": true, \"vision\": true, \"radar\": false, \"csi\": true}}"
+  },
+  "radar_bag": {
+    "source": "bag:/root/ros2_ws/bags/map_20261218_014853",
+    "count": 235,
+    "age_ms": {
+      "n": 235,
+      "min": 59.185,
+      "p50": 190.917,
+      "p95": 466.913,
+      "max": 2380.101,
+      "mean": 235.45
+    },
+    "interval_ms": null,
+    "publish_latency_ms": {
+      "n": 235,
+      "min": 56.7,
+      "p50": 188.3,
+      "p95": 466.27,
+      "max": 2379.6,
+      "mean": 233.904
+    },
+    "infer_ms": {
+      "n": 235,
+      "min": 48.734,
+      "p50": 182.168,
+      "p95": 413.176,
+      "max": 2372.95,
+      "mean": 215.712
+    },
+    "queue_ms": {
+      "n": 235,
+      "min": 3.918,
+      "p50": 6.709,
+      "p95": 12.61,
+      "max": 1095.099,
+      "mean": 18.193
+    },
+    "dds_ms": {
+      "n": 235,
+      "min": 0.433,
+      "p50": 0.63,
+      "p95": 5.888,
+      "max": 30.697,
+      "mean": 1.546
+    }
+  }
+}
