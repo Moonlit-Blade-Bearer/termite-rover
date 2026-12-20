@@ -115,22 +115,44 @@ class TermiteDetector(Node):
         with open(cfg_file) as f:
             lines = [line.strip() for line in f
                      if line.strip() and not line.strip().startswith('%')]
-        s = serial.Serial(self.get_parameter('cfg_port').value, 115200, timeout=0.25)
-        try:
-            time.sleep(0.3)
-            s.write(b'\r')
-            time.sleep(0.3)
-            s.read(256)
-            for line in lines:
-                s.write((line + '\r').encode())
-                time.sleep(0.05)
-                resp = s.read(512).decode(errors='replace')
-                if 'error' in resp.lower():
-                    self.get_logger().warn('雷达配置报错：%s -> %s' % (line, resp.strip()[-60:]))
-                if line == 'configDataPort 921600 1':
-                    time.sleep(0.3)
-        finally:
-            s.close()
+        cfg_port = self.get_parameter('cfg_port').value
+        last_exc = None
+        for attempt in range(1, 4):
+            s = None
+            try:
+                s = serial.Serial(cfg_port, 115200, timeout=0.1)
+                time.sleep(0.3)
+                s.write(b'\r')
+                time.sleep(0.2)
+                s.read(256)
+                # 2026-12-21：若雷达已在 streaming（如检测节点单独重启），直接发
+                # configDataPort/flushCfg 会触发 CP2105 USB 复位/读超时导致配置失败；
+                # 先 sensorStop 再按 cfg 文件配置，并允许失败后等待 USB 重枚举重试。
+                s.write(b'sensorStop\r')
+                time.sleep(0.1)
+                s.read(256)
+                for line in lines:
+                    s.write((line + '\r').encode())
+                    time.sleep(0.05)
+                    resp = s.read(512).decode(errors='replace')
+                    if 'error' in resp.lower():
+                        self.get_logger().warn('雷达配置报错：%s -> %s' % (line, resp.strip()[-60:]))
+                    if line == 'configDataPort 921600 1':
+                        time.sleep(0.3)
+                return
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                self.get_logger().warn(
+                    '雷达配置失败（第 %d/3 次）：%s；等待 USB 重新枚举后重试' % (attempt, exc))
+            finally:
+                if s is not None:
+                    try:
+                        s.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+            time.sleep(2.0)
+        if last_exc is not None:
+            raise last_exc
 
     def _read_loop(self):
         if self.get_parameter('configure_radar').value:
