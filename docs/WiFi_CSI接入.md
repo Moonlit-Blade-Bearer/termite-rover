@@ -179,6 +179,7 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   - 逐条检查容器内最近 2h 的 **1,785 条 5s 状态日志**：`d_seq/d_skip/d_crc/d_len/bdrop_d` 全为 0，`[wifi_csi_anomaly]` **0 条**。
   - 结束 `health.sh` **PASS**（`/wifi/csi 50.00Hz`、`/termite/detection 0.83Hz`、`/detections 9.00Hz`、`/scan 6.67Hz`、`/odom_raw 46.83Hz`、`map 91×78@0.05`、TF 正常；电池 12283mV 偏低提示）。
   - 日志/汇总：`out/csi_soak_2h_20261221/csi_soak.log`、`summary.json`；Jetson 原日志 `/tmp/csi_soak_20261221_013313/csi_soak.log`。
+- **LM90 真重启全链路复测（12-21 03:42，新固件 + DDS 固定 docker0，PASS）**：通过管理页 `/apply.cgi action_mode= Reboot ` 重启；03:42:38 断网 → 03:42:44 CSI 0Hz（`d_skip=135`）→ 03:43:05 wlan0 IP 暂时消失 → 03:43:38 板子先恢复（CSI 0.2→1.6Hz）→ 03:44:11 Jetson wlan0 回到同一 `.103/24`、网关恢复 → 03:44:18 CSI 恢复 50.2Hz；网络中断约 93s、CSI 50Hz 恢复约 100s。`termite_ros2` StartedAt 未变/`restarts=0`/全程 healthy，Foxglove 桥全程 up 未重启（IP 未变未触发 watchdog）；mDNS 自动 `termite-esp32s3.local -> 192.168.0.100`、LM90 信道 4→9、`ipmonitor_last` 重新出现 `termite-esp32s3`（gateway_knock 重发）；期间 `[wifi_csi_anomaly]` 记录 `d_skip=135/88`（bad_crc/seq_drop/bdrop 全 0）；结束 `health.sh` PASS（scan 6.66/odom_raw 45.64/imu 19.99/detections 9.16/radar 0.83/csi 48.97Hz/map 91×78，电池 12274mV 偏低）。详见 `docs/系统固化与运维.md` 第八节。
 - **回归**：纯逻辑单测 238 项通过，ruff/mypy/compileall 通过。
 
 ## 尚未完成
