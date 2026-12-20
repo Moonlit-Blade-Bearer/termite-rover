@@ -101,3 +101,5 @@ python scripts/csi_feature_analyze.py \
 ![feature scatter](../out/csi_feature_analysis_20261218/feature_scatter.png)
 
 ![feature timeseries](../out/csi_feature_analysis_20261218/feature_timeseries.png)
+
+> 后续窗口长度/子载波选择/相位差分与特征级融合离线基线见 `docs/CSI双模融合离线基线.md`（`scripts/csi_fusion_baseline.py`）。

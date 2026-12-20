@@ -1,0 +1,446 @@
+{
+  "generated": "2026-12-21 04:26:57",
+  "alpha": 10.0,
+  "split": "chronological 70/30",
+  "note": "静止空场景基线，仅作离线融合流程/特征对比验证，不代表检测性能；目标为雷达字段。",
+  "cases": [
+    {
+      "window_s": 1.28,
+      "npz": "out\\csi_fusion_baseline_20261221\\windows\\window_1.28.npz",
+      "windows_total": 235,
+      "windows_valid": 234,
+      "n_train": 164,
+      "n_test": 70,
+      "pca_explained_variance_ratio": [
+        0.7562,
+        0.136297,
+        0.044079,
+        0.022654,
+        0.014204
+      ],
+      "pca_cumulative5": 0.973434,
+      "mean_baseline": {
+        "radar_confidence": {
+          "mae": 0.09687,
+          "rmse": 0.130603,
+          "r2": -0.325313,
+          "pearson_r": null,
+          "n_test": 70
+        },
+        "radar_depth_mm": {
+          "mae": 2.536724,
+          "rmse": 3.410847,
+          "r2": -0.51569,
+          "pearson_r": null,
+          "n_test": 70
+        }
+      },
+      "radar_only": {
+        "radar_confidence": {
+          "mae": 0.092149,
+          "rmse": 0.123062,
+          "r2": -0.176675,
+          "pearson_r": 0.178355,
+          "n_test": 70
+        },
+        "radar_depth_mm": {
+          "mae": 2.195881,
+          "rmse": 3.089693,
+          "r2": -0.243702,
+          "pearson_r": 0.192896,
+          "n_test": 70
+        }
+      },
+      "best": {
+        "radar_confidence": {
+          "r2": -0.023391,
+          "feature_set": "amp_all",
+          "model": "fusion",
+          "mae": 0.085343,
+          "pearson_r": 0.332274
+        },
+        "radar_depth_mm": {
+          "r2": 0.005988,
+          "feature_set": "amp_all",
+          "model": "fusion",
+          "mae": 1.929583,
+          "pearson_r": 0.401006
+        }
+      },
+      "top_correlations": {
+        "radar_confidence": [
+          {
+            "feature": "amp_all:amp[6]",
+            "pearson_r": -0.293558
+          },
+          {
+            "feature": "amp_active:amp[6]",
+            "pearson_r": -0.293558
+          },
+          {
+            "feature": "amp_all:amp[7]",
+            "pearson_r": -0.286675
+          },
+          {
+            "feature": "amp_active:amp[7]",
+            "pearson_r": -0.286675
+          },
+          {
+            "feature": "amp_all:amp[138]",
+            "pearson_r": -0.285155
+          }
+        ],
+        "radar_depth_mm": [
+          {
+            "feature": "time_std:amp_std[38]",
+            "pearson_r": 0.209269
+          },
+          {
+            "feature": "time_std:amp_std[37]",
+            "pearson_r": 0.20157
+          },
+          {
+            "feature": "time_std:amp_std[45]",
+            "pearson_r": 0.198786
+          },
+          {
+            "feature": "time_std:amp_std[49]",
+            "pearson_r": 0.19638
+          },
+          {
+            "feature": "time_std:amp_std[67]",
+            "pearson_r": 0.195387
+          }
+        ],
+        "time_s": [
+          {
+            "feature": "amp_all:amp[14]",
+            "pearson_r": 0.446132
+          },
+          {
+            "feature": "amp_active:amp[14]",
+            "pearson_r": 0.446132
+          },
+          {
+            "feature": "amp_all:amp[16]",
+            "pearson_r": 0.443284
+          },
+          {
+            "feature": "amp_active:amp[16]",
+            "pearson_r": 0.443284
+          },
+          {
+            "feature": "amp_all:amp[23]",
+            "pearson_r": 0.436785
+          }
+        ]
+      },
+      "target_stats": {
+        "radar_confidence": {
+          "mean": 0.881022,
+          "std": 0.100364,
+          "min": 0.392516,
+          "max": 0.994358
+        },
+        "radar_depth_mm": {
+          "mean": 29.232847,
+          "std": 3.072413,
+          "min": 17.57169,
+          "max": 36.287956
+        }
+      }
+    },
+    {
+      "window_s": 2.56,
+      "npz": "out\\csi_feature_analysis_20261218\\csi_radar_features.npz",
+      "windows_total": 235,
+      "windows_valid": 234,
+      "n_train": 164,
+      "n_test": 70,
+      "pca_explained_variance_ratio": [
+        0.784873,
+        0.13708,
+        0.032688,
+        0.014052,
+        0.011977
+      ],
+      "pca_cumulative5": 0.98067,
+      "mean_baseline": {
+        "radar_confidence": {
+          "mae": 0.09687,
+          "rmse": 0.130603,
+          "r2": -0.325313,
+          "pearson_r": null,
+          "n_test": 70
+        },
+        "radar_depth_mm": {
+          "mae": 2.536724,
+          "rmse": 3.410847,
+          "r2": -0.51569,
+          "pearson_r": null,
+          "n_test": 70
+        }
+      },
+      "radar_only": {
+        "radar_confidence": {
+          "mae": 0.092149,
+          "rmse": 0.123062,
+          "r2": -0.176675,
+          "pearson_r": 0.178355,
+          "n_test": 70
+        },
+        "radar_depth_mm": {
+          "mae": 2.195881,
+          "rmse": 3.089693,
+          "r2": -0.243702,
+          "pearson_r": 0.192896,
+          "n_test": 70
+        }
+      },
+      "best": {
+        "radar_confidence": {
+          "r2": -0.067301,
+          "feature_set": "amp_all",
+          "model": "fusion",
+          "mae": 0.085876,
+          "pearson_r": 0.261171
+        },
+        "radar_depth_mm": {
+          "r2": 0.056045,
+          "feature_set": "amp_all",
+          "model": "fusion",
+          "mae": 1.879548,
+          "pearson_r": 0.439962
+        }
+      },
+      "top_correlations": {
+        "radar_confidence": [
+          {
+            "feature": "amp_all:amp[6]",
+            "pearson_r": -0.271609
+          },
+          {
+            "feature": "amp_active:amp[6]",
+            "pearson_r": -0.271609
+          },
+          {
+            "feature": "amp_all:amp[138]",
+            "pearson_r": -0.26988
+          },
+          {
+            "feature": "amp_active:amp[138]",
+            "pearson_r": -0.26988
+          },
+          {
+            "feature": "amp_all:amp[7]",
+            "pearson_r": -0.268711
+          }
+        ],
+        "radar_depth_mm": [
+          {
+            "feature": "time_std:amp_std[37]",
+            "pearson_r": 0.284931
+          },
+          {
+            "feature": "amp_pca8:amp_pc8",
+            "pearson_r": 0.284281
+          },
+          {
+            "feature": "time_std:amp_std[44]",
+            "pearson_r": 0.263524
+          },
+          {
+            "feature": "time_std:amp_std[56]",
+            "pearson_r": 0.261586
+          },
+          {
+            "feature": "time_std:amp_std[177]",
+            "pearson_r": 0.256583
+          }
+        ],
+        "time_s": [
+          {
+            "feature": "amp_all:amp[14]",
+            "pearson_r": 0.45619
+          },
+          {
+            "feature": "amp_active:amp[14]",
+            "pearson_r": 0.45619
+          },
+          {
+            "feature": "amp_all:amp[16]",
+            "pearson_r": 0.453112
+          },
+          {
+            "feature": "amp_active:amp[16]",
+            "pearson_r": 0.453112
+          },
+          {
+            "feature": "amp_all:amp[23]",
+            "pearson_r": 0.449197
+          }
+        ]
+      },
+      "target_stats": {
+        "radar_confidence": {
+          "mean": 0.881022,
+          "std": 0.100364,
+          "min": 0.392516,
+          "max": 0.994358
+        },
+        "radar_depth_mm": {
+          "mean": 29.232847,
+          "std": 3.072413,
+          "min": 17.57169,
+          "max": 36.287956
+        }
+      }
+    },
+    {
+      "window_s": 5.12,
+      "npz": "out\\csi_fusion_baseline_20261221\\windows\\window_5.12.npz",
+      "windows_total": 235,
+      "windows_valid": 234,
+      "n_train": 164,
+      "n_test": 70,
+      "pca_explained_variance_ratio": [
+        0.808967,
+        0.137108,
+        0.024281,
+        0.009121,
+        0.006917
+      ],
+      "pca_cumulative5": 0.986394,
+      "mean_baseline": {
+        "radar_confidence": {
+          "mae": 0.09687,
+          "rmse": 0.130603,
+          "r2": -0.325313,
+          "pearson_r": null,
+          "n_test": 70
+        },
+        "radar_depth_mm": {
+          "mae": 2.536724,
+          "rmse": 3.410847,
+          "r2": -0.51569,
+          "pearson_r": null,
+          "n_test": 70
+        }
+      },
+      "radar_only": {
+        "radar_confidence": {
+          "mae": 0.092149,
+          "rmse": 0.123062,
+          "r2": -0.176675,
+          "pearson_r": 0.178355,
+          "n_test": 70
+        },
+        "radar_depth_mm": {
+          "mae": 2.195881,
+          "rmse": 3.089693,
+          "r2": -0.243702,
+          "pearson_r": 0.192896,
+          "n_test": 70
+        }
+      },
+      "best": {
+        "radar_confidence": {
+          "r2": 0.1079,
+          "feature_set": "time_std",
+          "model": "csi_only",
+          "mae": 0.081252,
+          "pearson_r": 0.338527
+        },
+        "radar_depth_mm": {
+          "r2": -0.003744,
+          "feature_set": "amp_pca8",
+          "model": "fusion",
+          "mae": 1.941382,
+          "pearson_r": 0.430055
+        }
+      },
+      "top_correlations": {
+        "radar_confidence": [
+          {
+            "feature": "amp_all:amp[140]",
+            "pearson_r": -0.290863
+          },
+          {
+            "feature": "amp_active:amp[140]",
+            "pearson_r": -0.290863
+          },
+          {
+            "feature": "amp_all:amp[138]",
+            "pearson_r": -0.289335
+          },
+          {
+            "feature": "amp_active:amp[138]",
+            "pearson_r": -0.289335
+          },
+          {
+            "feature": "amp_all:amp[141]",
+            "pearson_r": -0.289228
+          }
+        ],
+        "radar_depth_mm": [
+          {
+            "feature": "time_std:amp_std[37]",
+            "pearson_r": 0.417485
+          },
+          {
+            "feature": "time_std:amp_std[56]",
+            "pearson_r": 0.407547
+          },
+          {
+            "feature": "time_std:amp_std[44]",
+            "pearson_r": 0.37077
+          },
+          {
+            "feature": "amp_pca8:amp_pc8",
+            "pearson_r": 0.363252
+          },
+          {
+            "feature": "time_std:amp_std[45]",
+            "pearson_r": 0.360148
+          }
+        ],
+        "time_s": [
+          {
+            "feature": "time_std:amp_std[37]",
+            "pearson_r": -0.497142
+          },
+          {
+            "feature": "time_std:amp_std[40]",
+            "pearson_r": -0.493038
+          },
+          {
+            "feature": "time_std:amp_std[38]",
+            "pearson_r": -0.489839
+          },
+          {
+            "feature": "amp_all:amp[14]",
+            "pearson_r": 0.473725
+          },
+          {
+            "feature": "amp_active:amp[14]",
+            "pearson_r": 0.473725
+          }
+        ]
+      },
+      "target_stats": {
+        "radar_confidence": {
+          "mean": 0.881022,
+          "std": 0.100364,
+          "min": 0.392516,
+          "max": 0.994358
+        },
+        "radar_depth_mm": {
+          "mean": 29.232847,
+          "std": 3.072413,
+          "min": 17.57169,
+          "max": 36.287956
+        }
+      }
+    }
+  ]
+}
