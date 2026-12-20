@@ -174,6 +174,11 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   - **固件加固**：队列 8→48 帧（约 50KB；分配失败自动降级 24/8）；新增 type=2 统计帧（每 5s：callbacks/dropped/udp_packets/queue_high_water/queue_capacity/max_tx_us）；
   - **接收端**：`wifi_csi_core` 解析统计帧 + `counter_deltas`；`/wifi/csi/status` 与日志追加 `d_seq/d_skip/d_crc/d_trig/tgap/bdrop/bdrop_d/bcb/bqhw/btx_us` 与 `board_*` 字段，出现异常额外输出 `[wifi_csi_anomaly]` 告警行；
   - 新固件（738,992 B，SHA256 `85E73BC1…79AA4`）已通过 Jetson esptool 3.3.2（`--flash_mode dio`）刷写并验证：`/wifi/csi` 50.2 Hz、`bdrop=0`、`bqhw` 1–8/48、`btx_us≈3.9–5.2 ms`、`health.sh` PASS。
+- **新固件 2 小时浸泡（12-21 01:33:13–03:33:01）PASS（全清）**：227 个 30s 采样；速率 min **27.2** / P50 **50.2** / P95 50.6 / max 51.2 Hz；**0 零速率窗口、0 设备缺失、0 unhealthy**；累计 `bad_crc=0`、`bad_length=0`、`skip=0`、`seq_drop=0`、`bdrop=0`；末值 `total=377,240`、`trig=378,984`、`bcb=377,020`；队列高水位最大 **11/48**、单帧 `Serial.write` 最大 **5,192 µs**、触发间隔最大 **50 ms**；容器内存 426.5→444.7 MiB。
+  - 5 个 30s 采样速率偏低（01:40:07 40.6Hz、02:18:48 43.2Hz、03:03:20 42.6Hz、**03:04:55 27.2Hz**、03:10:13 41.6Hz），但 **0 丢帧/0 板端丢弃**（03:04:55 队列高水位 11/48），说明 WiFi 短时卡顿已被 48 帧队列吸收。
+  - 逐条检查容器内最近 2h 的 **1,785 条 5s 状态日志**：`d_seq/d_skip/d_crc/d_len/bdrop_d` 全为 0，`[wifi_csi_anomaly]` **0 条**。
+  - 结束 `health.sh` **PASS**（`/wifi/csi 50.00Hz`、`/termite/detection 0.83Hz`、`/detections 9.00Hz`、`/scan 6.67Hz`、`/odom_raw 46.83Hz`、`map 91×78@0.05`、TF 正常；电池 12283mV 偏低提示）。
+  - 日志/汇总：`out/csi_soak_2h_20261221/csi_soak.log`、`summary.json`；Jetson 原日志 `/tmp/csi_soak_20261221_013313/csi_soak.log`。
 - **回归**：纯逻辑单测 238 项通过，ruff/mypy/compileall 通过。
 
 ## 尚未完成

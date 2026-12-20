@@ -1,0 +1,40 @@
+{
+  "start": "2026-12-21 01:33:13",
+  "end": "2026-12-21 03:33:01",
+  "duration_s": 7200,
+  "firmware": "esp32s3-csi queue=48 + type=2 stats (738992 B, sha256 85E73BC154F66CCCDD101CFFC59611DD625448A5AD8C0E0313A7961289279AA4)",
+  "samples": 227,
+  "rate_hz": {
+    "min": 27.2,
+    "p50": 50.2,
+    "p95": 50.6,
+    "max": 51.2
+  },
+  "zero_rate_windows": 0,
+  "dev_missing": 0,
+  "unhealthy": 0,
+  "bad_crc_total": 0,
+  "bad_length_total": 0,
+  "skip_bytes_total": 0,
+  "seq_drop_total": 0,
+  "board_dropped_total": 0,
+  "frames_last_total": 377240,
+  "trig_last_total": 378984,
+  "board_callbacks_last": 377020,
+  "board_queue_high_water_max": 11,
+  "board_queue_capacity": 48,
+  "board_max_tx_us": 5192,
+  "trigger_gap_max_ms": 50,
+  "mem_mib_first_last": [426.5, 444.7],
+  "low_rate_samples": [
+    "01:40:07 40.6Hz",
+    "02:18:48 43.2Hz",
+    "03:03:20 42.6Hz",
+    "03:04:55 27.2Hz (win=136, qhw=11/48)",
+    "03:10:13 41.6Hz"
+  ],
+  "receiver_5s_reports_checked": 1785,
+  "receiver_anomaly_lines": 0,
+  "result": "PASS（0 零速率窗口 / 0 设备缺失 / 0 unhealthy；0 bad_crc / 0 skip / 0 seq_drop / 0 板端丢弃；5 个低速率窗口无丢帧，队列高水位 11/48）",
+  "log": "/tmp/csi_soak_20261221_013313/csi_soak.log"
+}
