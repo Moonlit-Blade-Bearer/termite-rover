@@ -167,7 +167,14 @@ ESP32-S3 (CSI 采集, 921600 二进制帧)
   04:18/04:27（seq_drop +3/+2）、04:32（bad_crc+1，skip+1332）；容器内存 441.9→506.5 MiB。
   按 0 零窗口/不掉设备/容器健康判据 **PASS**，但记录有短时串口噪声/丢帧；结束 `health.sh` PASS（`/wifi/csi 49.46 Hz`）。
   日志与汇总：`out/csi_soak_2h_20261218/csi_soak.log`、`summary.json`；Jetson 原日志 `/tmp/csi_soak_20261218_030042/csi_soak.log`。
-- **回归**：纯逻辑单测 233 项通过，ruff/mypy/compileall 通过。
+- **2h 浸泡瞬态复盘 + 诊断增强（12-21）**：
+  - 逐 30s 采样重算 `trig` 增量：46.9–56.5/s（≈50 Hz）全程未停 → 主机触发线程没有卡死；
+  - 低速率窗口（03:08 16.8Hz、03:31 10.2Hz/age 0.349s、03:41 37.6Hz）为 LM90/WiFi 空口到板子的 CSI 回包短时卡顿（触发照发但板端回调少），不是串口丢；
+  - `seq_drop` 增量（03:08 +3、03:32 +27、04:18 +3、04:27 +2 = 35）发生时 `skip/bad_crc` 均不变 → 帧根本没发上串口，判定为**固件队列满（`xQueueSend` 失败）**；03:08 同时 `skip+2035`、04:32 `skip+1332+bad_crc+1`（seq 无缺口）为串口/USB 突发损坏；
+  - **固件加固**：队列 8→48 帧（约 50KB；分配失败自动降级 24/8）；新增 type=2 统计帧（每 5s：callbacks/dropped/udp_packets/queue_high_water/queue_capacity/max_tx_us）；
+  - **接收端**：`wifi_csi_core` 解析统计帧 + `counter_deltas`；`/wifi/csi/status` 与日志追加 `d_seq/d_skip/d_crc/d_trig/tgap/bdrop/bdrop_d/bcb/bqhw/btx_us` 与 `board_*` 字段，出现异常额外输出 `[wifi_csi_anomaly]` 告警行；
+  - 新固件（738,992 B，SHA256 `85E73BC1…79AA4`）已通过 Jetson esptool 3.3.2（`--flash_mode dio`）刷写并验证：`/wifi/csi` 50.2 Hz、`bdrop=0`、`bqhw` 1–8/48、`btx_us≈3.9–5.2 ms`、`health.sh` PASS。
+- **回归**：纯逻辑单测 238 项通过，ruff/mypy/compileall 通过。
 
 ## 尚未完成
 

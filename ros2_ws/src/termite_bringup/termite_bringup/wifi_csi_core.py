@@ -12,14 +12,16 @@ CSI 原始字节按 Espressif 约定为有符号 int8 的 (imag, real) 交错对
 """
 import math
 import struct
-from typing import List, NamedTuple, Sequence, Tuple, Union
+from typing import Dict, List, Mapping, NamedTuple, Sequence, Tuple, Union
 
 MAGIC = b'\xa5\x5a'
 VERSION = 1
 TYPE_CSI = 1
+TYPE_STATS = 2
 HEADER_LENGTH = 28
 CRC_LENGTH = 2
 MAX_CSI_LENGTH = 2048
+STATS_LENGTH = 20
 
 
 class WifiCsiFrame(NamedTuple):
@@ -35,6 +37,18 @@ class WifiCsiFrame(NamedTuple):
     agc_gain: int
     ant: int
     csi: bytes
+
+
+class WifiCsiStats(NamedTuple):
+    """固件每 5 s 上报的板端统计帧（type=2，旧固件不发，向后兼容）。"""
+    seq: int
+    timestamp: int
+    callbacks: int
+    dropped: int
+    udp_packets: int
+    queue_high_water: int
+    queue_capacity: int
+    max_tx_us: int
 
 
 def _make_crc_table() -> Tuple[int, ...]:
@@ -105,6 +119,52 @@ def build_frame(seq: int, timestamp: int, mac: Union[str, Sequence[int]],
     return bytes(frame) + struct.pack('<H', crc)
 
 
+def build_stats_frame(seq: int, timestamp: int, callbacks: int, dropped: int,
+                      udp_packets: int, queue_high_water: int,
+                      queue_capacity: int, max_tx_us: int) -> bytes:
+    """构造固件统计帧（type=2），测试/模拟器用。"""
+    for value in (callbacks, dropped, udp_packets, queue_high_water,
+                  queue_capacity, max_tx_us):
+        if value < 0:
+            raise ValueError('统计字段不能为负')
+    if queue_high_water > 0xFFFF or queue_capacity > 0xFFFF or max_tx_us > 0xFFFFFFFF:
+        raise ValueError('统计字段超出范围')
+    payload = struct.pack('<IIIHHI', int(callbacks), int(dropped),
+                          int(udp_packets), int(queue_high_water),
+                          int(queue_capacity), int(max_tx_us))
+    header = bytearray()
+    header += MAGIC
+    header += struct.pack('<BBII', VERSION, TYPE_STATS,
+                          int(seq) & 0xFFFFFFFF, int(timestamp) & 0xFFFFFFFF)
+    header += b'\x00' * 6
+    header += struct.pack('<BbBBBbBBH', 0, 0, 0, 0, 0, 0, 0, 0, len(payload))
+    frame = header + payload
+    crc = crc16_ccitt(bytes(frame[2:]))
+    return bytes(frame) + struct.pack('<H', crc)
+
+
+def parse_stats(seq: int, timestamp: int, payload: bytes) -> WifiCsiStats:
+    if len(payload) != STATS_LENGTH:
+        raise ValueError('统计负载长度应为 %d，实际 %d' % (STATS_LENGTH, len(payload)))
+    (callbacks, dropped, udp_packets, queue_high_water,
+     queue_capacity, max_tx_us) = struct.unpack('<IIIHHI', payload)
+    return WifiCsiStats(seq=seq, timestamp=timestamp, callbacks=callbacks,
+                        dropped=dropped, udp_packets=udp_packets,
+                        queue_high_water=queue_high_water,
+                        queue_capacity=queue_capacity, max_tx_us=max_tx_us)
+
+
+def counter_deltas(prev: Mapping[str, int],
+                   curr: Mapping[str, int]) -> Dict[str, int]:
+    """同一组累计计数器在两次上报间的增量；计数回退（重连/清零）按 0 处理。"""
+    out = {}
+    for key, value in curr.items():
+        old = prev.get(key, value)
+        delta = int(value) - int(old)
+        out[str(key)] = delta if delta >= 0 else 0
+    return out
+
+
 class FrameParser:
     """流式解析串口字节流，支持半包/粘包/垃圾字节/CRC 校验。"""
 
@@ -121,10 +181,10 @@ class FrameParser:
     def reset(self) -> None:
         self.buf = bytearray()
 
-    def feed(self, data: bytes) -> List[WifiCsiFrame]:
+    def feed(self, data: bytes) -> List[Union[WifiCsiFrame, WifiCsiStats]]:
         if data:
             self.buf.extend(data)
-        out = []
+        out: List[Union[WifiCsiFrame, WifiCsiStats]] = []
         while True:
             idx = self.buf.find(MAGIC)
             if idx < 0:
@@ -151,7 +211,12 @@ class FrameParser:
                 break
             raw = bytes(self.buf[:total])
             version, typ = raw[2], raw[3]
-            if version != VERSION or typ != TYPE_CSI:
+            if version != VERSION or typ not in (TYPE_CSI, TYPE_STATS):
+                self.bad_length += 1
+                self.skipped_bytes += 1
+                del self.buf[0]
+                continue
+            if typ == TYPE_STATS and csi_len != STATS_LENGTH:
                 self.bad_length += 1
                 self.skipped_bytes += 1
                 del self.buf[0]
@@ -164,6 +229,12 @@ class FrameParser:
                 del self.buf[0]
                 continue
             seq, timestamp = struct.unpack_from('<II', raw, 4)
+            if typ == TYPE_STATS:
+                payload = raw[HEADER_LENGTH:HEADER_LENGTH + STATS_LENGTH]
+                out.append(parse_stats(seq, timestamp, payload))
+                self.frames += 1
+                del self.buf[:total]
+                continue
             mac = format_mac(raw[12:18])
             (channel, rssi, rate, sig_mode, mcs, noise_floor,
              agc_gain, ant, csi_len2) = struct.unpack_from('<BbBBBbBBH', raw, 18)
@@ -220,9 +291,10 @@ def csi_amplitude_phase(csi: bytes) -> Tuple[List[float], List[float]]:
 
 
 __all__ = [
-    'MAGIC', 'VERSION', 'TYPE_CSI', 'HEADER_LENGTH', 'CRC_LENGTH',
-    'MAX_CSI_LENGTH', 'WifiCsiFrame', 'crc16_ccitt', 'format_mac',
-    'parse_mac', 'build_frame', 'FrameParser', 'csi_to_int8_list',
-    'seq_gap_dropped', 'csi_mean_amplitude', 'csi_iq_pairs',
-    'csi_amplitude_phase',
+    'MAGIC', 'VERSION', 'TYPE_CSI', 'TYPE_STATS', 'HEADER_LENGTH',
+    'CRC_LENGTH', 'MAX_CSI_LENGTH', 'STATS_LENGTH', 'WifiCsiFrame',
+    'WifiCsiStats', 'crc16_ccitt', 'format_mac', 'parse_mac',
+    'build_frame', 'build_stats_frame', 'parse_stats', 'counter_deltas',
+    'FrameParser', 'csi_to_int8_list', 'seq_gap_dropped',
+    'csi_mean_amplitude', 'csi_iq_pairs', 'csi_amplitude_phase',
 ]

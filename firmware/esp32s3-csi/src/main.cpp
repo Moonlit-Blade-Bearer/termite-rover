@@ -23,7 +23,18 @@ namespace {
 constexpr uint16_t kHeaderLen = 28;
 constexpr uint16_t kCrcLen = 2;
 constexpr uint16_t kMaxCsiLen = 1024;
-constexpr uint8_t kMaxQueuedFrames = 8;
+constexpr uint8_t kTypeCsi = 1;
+constexpr uint8_t kTypeStats = 2;
+// 统计帧固定负载：callbacks(u32) dropped(u32) udp_packets(u32)
+//                   queue_high_water(u16) queue_capacity(u16) max_tx_us(u32)
+constexpr uint16_t kStatsLen = 20;
+// 2026-12-18 2h 浸泡 seq_drop=35：skip/bad_crc 均未变，判定为板端队列满丢弃
+// （突发回调时 8 帧队列溢出约 27 帧）。队列加大到 48（约 50 KB 内部 RAM），
+// 分配失败自动降级 24/8，并通过统计帧上报 dropped/队列高水位/max_tx_us。
+constexpr uint8_t kMaxQueuedFrames = 48;
+constexpr uint8_t kQueueFallback1 = 24;
+constexpr uint8_t kQueueFallback2 = 8;
+constexpr uint32_t kStatsPeriodMs = 5000;
 constexpr uint32_t kSerialBaud = 921600;
 constexpr uint16_t kUdpPort = 5000;
 constexpr uint16_t kGatewayKnockPort = 80;
@@ -35,11 +46,16 @@ struct CsiPacket {
 };
 
 QueueHandle_t g_queue = nullptr;
+uint8_t g_queue_cap = 0;
 WiFiUDP g_udp;
 volatile uint32_t g_callbacks = 0;
 volatile uint32_t g_dropped = 0;
+volatile uint32_t g_udp_packets = 0;
+volatile uint32_t g_q_high_water = 0;
+volatile uint32_t g_max_tx_us = 0;
 uint32_t g_seq = 0;
 uint32_t g_last_wifi_check = 0;
+uint32_t g_last_stats_ms = 0;
 bool g_wifi_was_connected = false;
 
 // LM90 等随身 WiFi 的终端管理页只收录“向网关发过真实流量的客户端”；
@@ -103,7 +119,7 @@ void csi_callback(void *ctx, wifi_csi_info_t *info) {
   b[0] = 0xA5;
   b[1] = 0x5A;
   b[2] = 1;  // version
-  b[3] = 1;  // type = CSI
+  b[3] = kTypeCsi;
   write_le32(b + 4, g_seq++);
   write_le32(b + 8, static_cast<uint32_t>(info->rx_ctrl.timestamp));
   memcpy(b + 12, info->mac, 6);
@@ -125,7 +141,37 @@ void csi_callback(void *ctx, wifi_csi_info_t *info) {
   pkt.len = total;
   if (xQueueSend(g_queue, &pkt, 0) != pdTRUE) {
     g_dropped++;
+  } else {
+    const uint32_t used = static_cast<uint32_t>(uxQueueMessagesWaiting(g_queue));
+    if (used > g_q_high_water) {
+      g_q_high_water = used;
+    }
   }
+}
+
+void send_stats_frame() {
+  uint8_t b[kHeaderLen + kStatsLen + kCrcLen];
+  memset(b, 0, sizeof(b));
+  b[0] = 0xA5;
+  b[1] = 0x5A;
+  b[2] = 1;  // version
+  b[3] = kTypeStats;
+  write_le32(b + 4, g_seq);
+  write_le32(b + 8, static_cast<uint32_t>(millis()));
+  write_le16(b + 26, kStatsLen);
+  uint8_t *p = b + kHeaderLen;
+  write_le32(p, g_callbacks);
+  write_le32(p + 4, g_dropped);
+  write_le32(p + 8, g_udp_packets);
+  const uint32_t qhw = g_q_high_water > 0xFFFFu ? 0xFFFFu : g_q_high_water;
+  write_le16(p + 12, static_cast<uint16_t>(qhw));
+  write_le16(p + 14, static_cast<uint16_t>(g_queue_cap));
+  write_le32(p + 16, g_max_tx_us);
+  write_le16(b + kHeaderLen + kStatsLen,
+             crc16_ccitt(b + 2, kHeaderLen + kStatsLen - 2));
+  Serial.write(b, sizeof(b));
+  g_q_high_water = 0;
+  g_max_tx_us = 0;
 }
 
 void connect_wifi() {
@@ -181,8 +227,21 @@ void setup() {
   Serial.printf("\n[esp32csi] boot binary v1 baud=%u\n", (unsigned)kSerialBaud);
 
   g_queue = xQueueCreate(kMaxQueuedFrames, sizeof(CsiPacket));
+  if (g_queue) {
+    g_queue_cap = kMaxQueuedFrames;
+  }
+  if (!g_queue) {
+    g_queue = xQueueCreate(kQueueFallback1, sizeof(CsiPacket));
+    if (g_queue) g_queue_cap = kQueueFallback1;
+  }
+  if (!g_queue) {
+    g_queue = xQueueCreate(kQueueFallback2, sizeof(CsiPacket));
+    if (g_queue) g_queue_cap = kQueueFallback2;
+  }
   if (!g_queue) {
     Serial.println("[esp32csi] queue alloc failed");
+  } else {
+    Serial.printf("[esp32csi] queue cap=%u\n", (unsigned)g_queue_cap);
   }
 
   connect_wifi();
@@ -199,6 +258,7 @@ void setup() {
   if (rc == ESP_OK) rc = esp_wifi_set_csi_config(&cfg);
   if (rc == ESP_OK) rc = esp_wifi_set_csi(true);
   Serial.printf("[esp32csi] csi=%s rc=%d\n", rc == ESP_OK ? "on" : "error", (int)rc);
+  g_last_stats_ms = millis();
 }
 
 void loop() {
@@ -206,13 +266,25 @@ void loop() {
   int psz = g_udp.parsePacket();
   if (psz > 0) {
     while (g_udp.available()) g_udp.read();
+    g_udp_packets++;
   }
 
   if (g_queue) {
     static CsiPacket tx;
     while (xQueueReceive(g_queue, &tx, 0) == pdTRUE) {
+      const uint32_t t0 = micros();
       Serial.write(tx.data, tx.len);
+      const uint32_t dt = micros() - t0;
+      if (dt > g_max_tx_us) {
+        g_max_tx_us = dt;
+      }
     }
+  }
+
+  const uint32_t now_ms = millis();
+  if (now_ms - g_last_stats_ms >= kStatsPeriodMs) {
+    g_last_stats_ms = now_ms;
+    send_stats_frame();
   }
 
   if (WiFi.status() == WL_CONNECTED) {

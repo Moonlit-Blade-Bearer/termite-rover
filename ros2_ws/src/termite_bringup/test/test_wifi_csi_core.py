@@ -7,9 +7,15 @@ import pytest
 
 from termite_bringup.wifi_csi_core import (
     MAGIC,
+    STATS_LENGTH,
+    TYPE_CSI,
+    TYPE_STATS,
     WifiCsiFrame,
+    WifiCsiStats,
     FrameParser,
     build_frame,
+    build_stats_frame,
+    counter_deltas,
     crc16_ccitt,
     csi_amplitude_phase,
     csi_iq_pairs,
@@ -17,6 +23,7 @@ from termite_bringup.wifi_csi_core import (
     csi_to_int8_list,
     format_mac,
     parse_mac,
+    parse_stats,
     seq_gap_dropped,
 )
 
@@ -157,3 +164,69 @@ def test_seq_gap_dropped():
     assert seq_gap_dropped(5, 9) == 3
     assert seq_gap_dropped(0xFFFFFFFE, 2) == 3
     assert seq_gap_dropped(100, 0) == 0
+
+
+def test_stats_frame_roundtrip_and_interleave():
+    stats = build_stats_frame(500, 1234, 500, 3, 501, 7, 48, 5123)
+    assert stats[3] == TYPE_STATS
+    assert len(stats) == 28 + STATS_LENGTH + 2
+    csi = _frame(seq=500)
+    parser = FrameParser()
+    frames = parser.feed(csi + stats + _frame(seq=501))
+    assert len(frames) == 3
+    assert isinstance(frames[0], WifiCsiFrame)
+    assert isinstance(frames[1], WifiCsiStats)
+    assert isinstance(frames[2], WifiCsiFrame)
+    st = frames[1]
+    assert (st.seq, st.timestamp) == (500, 1234)
+    assert (st.callbacks, st.dropped, st.udp_packets) == (500, 3, 501)
+    assert (st.queue_high_water, st.queue_capacity, st.max_tx_us) == (7, 48, 5123)
+    assert parser.frames == 3
+    assert parser.bad_crc == 0
+    assert parser.bad_length == 0
+    assert parser.skipped_bytes == 0
+
+
+def test_stats_frame_chunked_and_bad_length():
+    stats = build_stats_frame(1, 2, 3, 4, 5, 6, 7, 8)
+    parser = FrameParser()
+    got = []
+    for i in range(len(stats)):
+        got.extend(parser.feed(stats[i:i + 1]))
+    assert len(got) == 1
+    assert isinstance(got[0], WifiCsiStats)
+    assert got[0].max_tx_us == 8
+
+    # 统计帧 csi_len 不是 STATS_LENGTH → bad_length 并重新同步
+    # 构造一个总长正确的坏统计帧（type=2 但长度 4）
+    payload = b'\x01\x02\x03\x04'
+    hdr = bytearray(MAGIC + bytes([1, TYPE_STATS]) + struct.pack('<II', 1, 2)
+                     + b'\x00' * 6 + struct.pack('<BbBBBbBBH', 0, 0, 0, 0, 0, 0, 0, 0, 4)
+                     + payload)
+    raw = bytes(hdr) + struct.pack('<H', crc16_ccitt(bytes(hdr[2:])))
+    p2 = FrameParser()
+    assert p2.feed(raw) == []
+    assert p2.bad_length == 1
+    assert p2.feed(_frame(seq=9))[0].seq == 9
+
+
+def test_parse_stats_and_build_validation():
+    with pytest.raises(ValueError):
+        parse_stats(1, 2, b'\x00' * 19)
+    with pytest.raises(ValueError):
+        build_stats_frame(1, 2, -1, 0, 0, 0, 8, 0)
+    with pytest.raises(ValueError):
+        build_stats_frame(1, 2, 0, 0, 0, 0x10000, 8, 0)
+
+
+def test_type_csi_constant():
+    assert TYPE_CSI == 1
+
+
+def test_counter_deltas():
+    prev = {'a': 10, 'b': 5, 'c': 100}
+    curr = {'a': 13, 'b': 5, 'c': 2}
+    assert counter_deltas(prev, curr) == {'a': 3, 'b': 0, 'c': 0}
+    # 第一次上报 prev 为空：以 curr 自身为基准（增量为 0）
+    assert counter_deltas({}, {'a': 7}) == {'a': 0}
+    assert counter_deltas({'x': 1}, {'x': 2, 'y': 4}) == {'x': 1, 'y': 0}

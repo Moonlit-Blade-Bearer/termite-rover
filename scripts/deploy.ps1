@@ -30,7 +30,7 @@ $stageScripts = Join-Path $stage 'scripts'
 $stageVendor = Join-Path $stage 'vendor'
 New-Item -ItemType Directory -Path $stageDocker, $stageScripts, $stageVendor -Force | Out-Null
 
-$dockerFiles = Get-ChildItem "$Repo\docker" -File | Where-Object { $_.Name -in @('entrypoint.sh', 'fixes.sh', 'compose.yaml', 'Dockerfile', 'nav2.Dockerfile', 'foxglove.Dockerfile', 'rrc_guard.py') }
+$dockerFiles = Get-ChildItem "$Repo\docker" -File | Where-Object { $_.Name -in @('entrypoint.sh', 'fixes.sh', 'compose.yaml', 'Dockerfile', 'nav2.Dockerfile', 'foxglove.Dockerfile', 'rrc_guard.py', 'cyclonedds_docker0.xml') }
 Copy-Item -Path $dockerFiles.FullName -Destination $stageDocker -Force
 
 $scriptFiles = Get-ChildItem "$Repo\scripts" -File | Where-Object { $_.Extension -in @('.sh', '.service', '.timer', '.rules') }

@@ -12,6 +12,8 @@ services:
     privileged: true              # 外设/GPIO/摄像头访问
     environment:
       - ROS_DOMAIN_ID=42
+      # 固定 DDS 绑定 docker0（不跟 wlan0 DHCP IP 变化）；见 docker/cyclonedds_docker0.xml
+      - CYCLONEDDS_URI=file:///root/docker/cyclonedds_docker0.xml
     volumes:
       - /home/chl/ros2_ws:/root/ros2_ws          # 工作空间常驻宿主，容器重建不丢
       # 直接挂宿主 /dev：容器启动后再插拔的串口也能用，且 udev 软链 /dev/rrc 原样可见

@@ -77,7 +77,7 @@ PYTHONPATH=/tmp/esptool_pkg python3 -m esptool --chip esp32s3 --port /dev/esp32_
 | --- | --- | --- | --- |
 | 0 | 2 | magic | `A5 5A` |
 | 2 | 1 | version | `1` |
-| 3 | 1 | type | `1` = CSI |
+| 3 | 1 | type | `1` = CSI；`2` = 板端统计（2026-12-21 起每 5s 一帧） |
 | 4 | 4 | seq | 固件递增序号（u32） |
 | 8 | 4 | device_ts | `rx_ctrl.timestamp` 微秒（u32，板端） |
 | 12 | 6 | src_mac | 触发帧源 MAC |
@@ -95,6 +95,12 @@ PYTHONPATH=/tmp/esptool_pkg python3 -m esptool --chip esp32s3 --port /dev/esp32_
 
 说明：若 `first_word_invalid=true`，固件把 CSI 前 4 字节清零后再打包。
 主机侧解析实现：`ros2_ws/src/termite_bringup/termite_bringup/wifi_csi_core.py`（流式解析、半包/粘包/垃圾字节/CRC 校验，Py3.6+ 兼容）。
+
+**type=2 统计帧（2026-12-21 新增）**：头部仍为 28 字节（`seq`=当前固件序号，`device_ts`=millis，MAC/射频字段全 0），
+`csi_len` 固定 20，负载小端 `<IIIHHI>`：`callbacks`（CSI 回调累计）、`dropped`（队列满累计丢帧，即板端 `seq_drop` 来源）、
+`udp_packets`（累计收到触发包）、`queue_high_water`（本 5s 窗口队列占用峰值）、`queue_capacity`（队列容量，48；分配失败降级 24/8）、
+`max_tx_us`（本 5s 窗口单帧 `Serial.write` 最大耗时 µs）。末尾 CRC 规则同 CSI 帧。
+队列容量从 8 提升到 48，用于吸收 WiFi 短时卡顿恢复后的回调突发（12-18 2h 浸泡 `seq_drop=35` 即队列满丢弃）。
 
 ## 实测
 

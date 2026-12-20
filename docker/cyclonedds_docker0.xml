@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+  CycloneDDS 固定绑定 docker0（172.17.0.1），不跟随 wlan0 的 DHCP IP 变化。
+  背景：2026-12-18 受控重启 LM90 后 Jetson wlan0 从 .106 变 .103，容器内 DDS
+  仍绑旧 IP，所有话题掉 0 Hz，必须 docker restart termite_ros2。
+  现在主栈（CycloneDDS）只走 docker0；Foxglove 桥 / Nav2 等 termite-nav2 / foxglove
+  容器仍是默认 FastDDS（ROS_LOCALHOST_ONLY=0，监听所有接口，含 docker0），
+  两者在 docker0 上互通，wlan0 IP 变化不再影响 ROS 通信。
+-->
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain id="any">
+    <General>
+      <Interfaces>
+        <NetworkInterface name="docker0"/>
+      </Interfaces>
+    </General>
+  </Domain>
+</CycloneDDS>

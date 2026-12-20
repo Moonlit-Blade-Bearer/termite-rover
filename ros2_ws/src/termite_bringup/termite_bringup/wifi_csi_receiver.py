@@ -22,6 +22,8 @@ from termite_interfaces.msg import WifiCsi
 
 from termite_bringup.wifi_csi_core import (
     FrameParser,
+    WifiCsiStats,
+    counter_deltas,
     csi_mean_amplitude,
     csi_to_int8_list,
     seq_gap_dropped,
@@ -87,7 +89,12 @@ class WifiCsiReceiver(Node):
         self.connected = False
         self.trigger_sent = 0
         self.trigger_errors = 0
+        self.trigger_gap_max = 0.0
         self.mdns_resolved = None
+        self.prev_report = {}
+        self.prev_board_report = {}
+        self.board = None
+        self.board_rx = None
 
         self.thread = threading.Thread(target=self._reader, daemon=True)
         self.thread.start()
@@ -163,7 +170,15 @@ class WifiCsiReceiver(Node):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         period = 1.0 / self.trigger_hz
         next_t = time.monotonic()
+        last_tick = None
         while not self.stop and rclpy.ok():
+            now = time.monotonic()
+            if last_tick is not None:
+                gap_ms = (now - last_tick) * 1000.0
+                with self.lock:
+                    if gap_ms > self.trigger_gap_max:
+                        self.trigger_gap_max = gap_ms
+            last_tick = now
             with self.lock:
                 connected = self.connected
                 tip = self.trigger_ip
@@ -210,6 +225,9 @@ class WifiCsiReceiver(Node):
                 time.sleep(0.2)
 
     def _handle_frame(self, frame):
+        if isinstance(frame, WifiCsiStats):
+            self._handle_stats(frame)
+            return
         msg = WifiCsi()
         msg.header.stamp = self.get_clock().now().to_msg()
         msg.header.frame_id = self.frame_id
@@ -246,6 +264,20 @@ class WifiCsiReceiver(Node):
             self.last_channel = int(frame.channel)
             self.last_csi_len = len(frame.csi)
 
+    def _handle_stats(self, frame):
+        """固件 5s 统计帧：记录板端回调/队列丢弃/高水位/最大串口写耗时。"""
+        now = time.monotonic()
+        with self.lock:
+            self.board = {
+                'callbacks': int(frame.callbacks),
+                'dropped': int(frame.dropped),
+                'udp_packets': int(frame.udp_packets),
+                'queue_high_water': int(frame.queue_high_water),
+                'queue_capacity': int(frame.queue_capacity),
+                'max_tx_us': int(frame.max_tx_us),
+            }
+            self.board_rx = now
+
     # ---------- 频率/age 诊断 ----------
     def _report(self):
         now = time.monotonic()
@@ -276,6 +308,57 @@ class WifiCsiReceiver(Node):
                 'mdns_discovery': self.mdns_discovery,
                 'mdns_resolved': self.mdns_resolved,
             }
+            cur = {
+                'bad_crc': self.bad_crc,
+                'bad_length': self.bad_length,
+                'skipped_bytes': self.skipped_bytes,
+                'seq_dropped': self.seq_dropped,
+                'trigger_sent': self.trigger_sent,
+                'trigger_errors': self.trigger_errors,
+            }
+            deltas = counter_deltas(self.prev_report, cur)
+            self.prev_report = cur
+            payload.update({
+                'bad_crc_window': deltas['bad_crc'],
+                'bad_length_window': deltas['bad_length'],
+                'skipped_bytes_window': deltas['skipped_bytes'],
+                'seq_dropped_window': deltas['seq_dropped'],
+                'trigger_sent_window': deltas['trigger_sent'],
+                'trigger_errors_window': deltas['trigger_errors'],
+                'trigger_gap_max_ms': round(self.trigger_gap_max, 1),
+            })
+            self.trigger_gap_max = 0.0
+
+            board = None
+            board_age = None
+            bdeltas = None
+            if self.board is not None:
+                board = dict(self.board)
+                board_age = round(max(now - self.board_rx, 0.0), 3)
+                cur_board = {
+                    'callbacks': board['callbacks'],
+                    'dropped': board['dropped'],
+                    'udp_packets': board['udp_packets'],
+                }
+                bdeltas = counter_deltas(self.prev_board_report, cur_board)
+                self.prev_board_report = cur_board
+            payload.update({
+                'board_dropped': None if board is None else board['dropped'],
+                'board_callbacks': None if board is None else board['callbacks'],
+                'board_udp_packets': None if board is None else board['udp_packets'],
+                'board_queue_high_water': (
+                    None if board is None else board['queue_high_water']),
+                'board_queue_capacity': (
+                    None if board is None else board['queue_capacity']),
+                'board_max_tx_us': None if board is None else board['max_tx_us'],
+                'board_age_s': board_age,
+                'board_dropped_window': (
+                    None if bdeltas is None else bdeltas['dropped']),
+                'board_callbacks_window': (
+                    None if bdeltas is None else bdeltas['callbacks']),
+                'board_udp_window': (
+                    None if bdeltas is None else bdeltas['udp_packets']),
+            })
             self.window_start = now
             self.window_frames = 0
 
@@ -289,15 +372,42 @@ class WifiCsiReceiver(Node):
             age_msg = Float32()
             age_msg.data = float(age * 1000.0)
             self.pub_age.publish(age_msg)
+
+        def _fmt(value):
+            return '-' if value is None else str(value)
+
         self.get_logger().info(
             '[wifi_csi] rate=%.1fHz win=%d total=%d bad_crc=%d bad_len=%d '
-            'skip=%d seq_drop=%d age=%s rssi=%d ch=%d len=%d trig=%d' % (
+            'skip=%d seq_drop=%d age=%s rssi=%d ch=%d len=%d trig=%d '
+            'd_seq=%d d_skip=%d d_crc=%d d_trig=%d tgap=%.0fms '
+            'bdrop=%s bdrop_d=%s bcb=%s bqhw=%s btx_us=%s' % (
                 payload['rate_hz'], frames, payload['total_frames'],
                 payload['bad_crc'], payload['bad_length'], payload['skipped_bytes'],
                 payload['seq_dropped'],
                 'none' if age is None else '%.3fs' % age,
                 payload['last_rssi'], payload['last_channel'], payload['last_csi_len'],
-                payload['trigger_sent']))
+                payload['trigger_sent'],
+                deltas['seq_dropped'], deltas['skipped_bytes'], deltas['bad_crc'],
+                deltas['trigger_sent'], payload['trigger_gap_max_ms'],
+                _fmt(payload['board_dropped']),
+                _fmt(payload['board_dropped_window']),
+                _fmt(payload['board_callbacks']),
+                '%s/%s' % (_fmt(payload['board_queue_high_water']),
+                           _fmt(payload['board_queue_capacity'])),
+                _fmt(payload['board_max_tx_us'])))
+        anomaly = (deltas['seq_dropped'] or deltas['skipped_bytes'] or
+                   deltas['bad_crc'] or deltas['bad_length'] or
+                   (bdeltas is not None and bdeltas['dropped']))
+        if anomaly:
+            self.get_logger().warn(
+                '[wifi_csi_anomaly] window_s=%.1f rate=%.1fHz d_seq=%d '
+                'd_skip=%d d_crc=%d d_len=%d board_drop_d=%s '
+                'trig_gap=%.0fms' % (
+                    payload['window_s'], payload['rate_hz'],
+                    deltas['seq_dropped'], deltas['skipped_bytes'],
+                    deltas['bad_crc'], deltas['bad_length'],
+                    _fmt(None if bdeltas is None else bdeltas['dropped']),
+                    payload['trigger_gap_max_ms']))
         if age is None or age > self.stale_sec:
             self.get_logger().warn(
                 'ESP32 CSI %s 无有效帧（port=%s；检查 /dev/esp32_csi / 固件 / LM90 连接）' % (
