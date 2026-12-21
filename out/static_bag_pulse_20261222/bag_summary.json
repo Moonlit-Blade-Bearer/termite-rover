@@ -20,6 +20,7 @@
     "/fusion/status": 5
   },
   "decode_errors": 0,
+  "unknown_topics": 0,
   "header_age_ms": {
     "/scan": {
       "recv_minus_stamp": {

@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 # 宿主机一键体检：容器 + ROS 直连探针（不走 ros2 CLI daemon，断电重启后也稳）。
-# 用法：~/termite-rover/scripts/health.sh
+# 用法：~/termite-rover/scripts/health.sh [--strict]
+#   --strict：RESULT 为 WARN 时退出码 1（默认 WARN 仍返回 0，兼容现有调用）
 set -u
+
+STRICT=0
+for arg in "$@"; do
+  case "$arg" in
+    --strict) STRICT=1 ;;
+    -h|--help) echo "用法：$0 [--strict]"; exit 0 ;;
+    *) echo "未知参数：$arg（用法：$0 [--strict]）" >&2; exit 2 ;;
+  esac
+done
 
 C=termite_ros2
 ROS='source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=42'
@@ -40,8 +50,9 @@ else
 fi
 
 echo "=== ROS 直连体检（6s 采样，不依赖 ros2 CLI daemon）==="
-docker exec -i -e PULSE_OK="$pulse_ok" "$C" bash -lc "$ROS && nice -n 19 python3 -" <<'PY'
+docker exec -i -e PULSE_OK="$pulse_ok" -e HEALTH_STRICT="$STRICT" "$C" bash -lc "$ROS && nice -n 19 python3 -" <<'PY'
 import os
+import sys
 import time
 
 import rclpy
@@ -131,8 +142,14 @@ has_all = (hz['scan'] > 0 and hz['odom'] > 0 and hz['odom_raw'] > 0 and
 print('RESULT:', 'PASS' if has_all else 'WARN（有检查项未通过，按上面逐项排查）')
 node.destroy_node()
 rclpy.shutdown()
+if not has_all and os.environ.get('HEALTH_STRICT', '0') == '1':
+    sys.exit(10)
 PY
 rc=$?
+if [ "$rc" -eq 10 ]; then
+  # --strict 下 WARN → 退出码 1（RESULT 行已输出）
+  exit 1
+fi
 if [ "$rc" -ne 0 ]; then
   echo "（体检探针执行失败 rc=$rc）"
   exit "$rc"

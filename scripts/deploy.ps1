@@ -38,7 +38,9 @@ $scriptFiles = Get-ChildItem "$Repo\scripts" -File | Where-Object { $_.Extension
 Copy-Item -Path $scriptFiles.FullName -Destination $stageScripts -Force
 
 # 宿主机工具（K230 脉冲捕获/探针、延迟探针）：容器挂载 /home/chl/ros2_ws -> /root/ros2_ws
-foreach ($name in @('k230_pulse_capture.py', 'k230_pulse_probe.py', 'latency_probe.py')) {
+foreach ($name in @('k230_pulse_capture.py', 'k230_pulse_probe.py', 'latency_probe.py',
+                     'radar_observe.py', 'analyze_static_bag.py', 'replay_check.py',
+                     'bench_detector.py')) {
     $srcTool = Join-Path $Repo "tools\$name"
     if (Test-Path $srcTool) {
         Copy-Item -Path $srcTool -Destination $stageTools -Force

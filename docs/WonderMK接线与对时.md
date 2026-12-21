@@ -84,7 +84,7 @@
   sudo systemctl daemon-reload
   sudo systemctl enable --now termite-k230-pulse.service
   ```
-- 日常部署：`scripts/deploy.ps1` 会自动把 `tools/k230_pulse_capture.py`、`tools/k230_pulse_probe.py`、`tools/latency_probe.py` 同步到宿主机 `~/ros2_ws/tools/`，并检查 3 个 systemd 单元是否与仓库一致；有差异时若免密 sudo 可用就自动安装，否则打印手工 `sudo cp ... && sudo systemctl daemon-reload` 命令。
+- 日常部署：`scripts/deploy.ps1` 会自动把 `tools/k230_pulse_capture.py`、`k230_pulse_probe.py`、`latency_probe.py`、`radar_observe.py`、`analyze_static_bag.py`、`replay_check.py`、`bench_detector.py` 同步到宿主机 `~/ros2_ws/tools/`，并检查 3 个 systemd 单元是否与仓库一致；有差异时若免密 sudo 可用就自动安装，否则打印手工 `sudo cp ... && sudo systemctl daemon-reload` 命令。
 
 ### 4.3 `vision_receiver` 在线映射（`ros2_ws/src/termite_bringup/termite_bringup/vision_core.py` / `vision_receiver.py`）
 
@@ -143,12 +143,13 @@ systemctl is-active termite-k230-pulse.service
 wc -l /home/chl/ros2_ws/k230_pulses.log
 docker logs --tail 80 termite_ros2 2>&1 | grep vision_receiver | tail -2
 
-# 一键体检（包含 K230 脉冲捕获检查，计入 RESULT）
+# 一键体检（包含 K230 脉冲捕获检查，计入 RESULT）；--strict 时 WARN 退出码 1
 bash ~/termite-rover/scripts/health.sh
+bash ~/termite-rover/scripts/health.sh --strict
 # 期望看到：K230 脉冲捕获: active（... 行，最后更新 0–1s 前） + RESULT: PASS
-# 负向自测（模拟服务/日志异常，应输出 WARN 且 RESULT: WARN）：
+# 负向自测（模拟服务/日志异常，应输出 WARN 且 RESULT: WARN；带 --strict 退出码 1）：
 PULSE_LOG=/tmp/does-not-exist-k230.log bash ~/termite-rover/scripts/health.sh
-PULSE_UNIT=termite-no-such.service bash ~/termite-rover/scripts/health.sh
+PULSE_LOG=/tmp/does-not-exist-k230.log bash ~/termite-rover/scripts/health.sh --strict
 
 # 离线复测绝对延迟
 sudo python3 /home/chl/ros2_ws/tools/k230_pulse_probe.py --duration 20 \
@@ -171,5 +172,8 @@ docker exec termite_ros2 bash -lc 'source /opt/ros/humble/install/setup.bash && 
 4. **串口 100ms 读超时**：`vision_receiver` 已改为 `timeout=0.02` + `in_waiting`；如再改串口读取逻辑，注意别退化。
 5. **`pkill -f 'vision_receiver --ros-args'` 会杀掉自己的 `docker exec bash -c`**：应 `pgrep -f 'vision_receiver --ros-[a]rgs'` 取 PID 再 `kill -STOP/-CONT`。
 6. **K230 SD 卡上传**：该固件 `binascii.a2b_base64` 只收 bytes，用 `ubinascii.a2b_base64(str)` 分块传；写完必须 `f.close()`；写卡报 EPERM/USB 卡住时断电重插或换读卡器。`main.py` 不能改名/删除，改了 `detector.py` 必须同步重生成 `main.py`（CRC 0xFB4C）。
-7. **USB Hub 重枚举 / K230 断流**：K230/雷达/激光雷达共享 Hub 时插拔可能让节点进程活着但串口 fd 失效；现由 `scripts/watchdog.sh` 单次 6s 轻量探针检查四路，`/termite/detection`、`/scan`、`/detections` 连续 2 轮无数据时：雷达/激光雷达直接 `pkill` 由 respawn 恢复；`/detections` 仅在 `/dev/k230` 存在时重拉 `vision_receiver`，设备不存在只记日志（等待枚举/重插）。若设备在而 K230 固件自身静默卡死，重拉接收节点可能仍无效，需重插/断电 K230。
+7. **USB Hub 重枚举 / K230 断流**：K230/雷达/激光雷达共享 Hub 时插拔可能让节点进程活着但串口 fd 失效；现由 `scripts/watchdog.sh` 单次 6s 轻量探针检查四路：
+   - `/termite/detection`、`/scan` 连续 2 轮无数据 → 直接 `pkill` 对应节点，由 launch respawn 恢复（重开串口）；
+   - `/detections` 连续 2 轮无数据 → `/dev/k230` 存在先重拉 `vision_receiver`（marker=1）；再连续 2 轮仍无数据 → `scripts/reset_k230_usb.sh` 只针对 `1209:abd1` 的 USB 设备 sysfs `authorized 0→1` 复位（marker=2）；再不行只记日志等人工；设备不存在只记日志等待枚举/重插。
+   - 台架实测：复位后 `/dev/k230` 从 `ttyACM0 → ttyACM1` 重新枚举，旧 `vision_receiver` 自动重连、`/detections` 8.82Hz、`health.sh` PASS，检测雷达/激光雷达/RRC 不受影响。若设备在而 K230 固件自身静默卡死，复位 USB 相当于软件重插；仍无效时需物理断电/重插 K230。
 8. **不烧 K230 固件**：`v0.9.0-firmware` 冻结，只改 SD 卡脚本；不要动默认 `COMMUNICATION_PROTOCOL="i2c"` 等固件配置。

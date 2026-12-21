@@ -26,6 +26,8 @@
 
 **2026-12-22 续（看门狗降载 / 检测雷达单线程 / 新基线 bag）**：`scripts/watchdog.sh` 改为单次 6s 轻量 rclpy 四路探针（`nice -n 19`，旧版每 2 分钟串行 3 个 `ros2 topic hz` 进程约 30–40s，实测抢 CPU 把检测雷达推理 P95 拖到 2.4s）；新增 K230 `/detections` 断流兜底（连续 2 轮无数据、`/dev/k230` 在则重拉 `vision_receiver`，设备不在只告警），雷达/激光/K230 四分支 SIGSTOP 故障注入均 PASS。`termite_detector.py` 固定 OpenBLAS/torch 单线程后：雷达推理 **infer P50 44.6 / P95 62.2ms**（优化前 585/2389ms）、总 age P50 54.3 / P95 73.4ms，`fusion_grid` radar age P50 714 / P95 1278ms（limit 3000），四项 pass；`health.sh` 探针同样 `nice -n 19`；最终 25s `latency_probe` `/detections` age P50 53.3 / P95 58.4ms。新录 **2026-12-22 脉冲对时版静止全链路 bag**（58.5s / 14,956 条 / 15 话题 / 8.2MB，`~/ros2_ws/bags/static_pulse_20261222`，含 CSI/fusion/time_align 状态），回放冒烟 PASS，详见 [docs/静止bag基线.md](docs/静止bag基线.md)、[docs/延迟标定.md](docs/延迟标定.md) 第 7 节。
 
+**2026-12-22 续②（验证脚本入库 / 严格体检 / K230 USB 复位兜底 / 20 分钟回归）**：新增 `tools/radar_observe.py`、`tools/bench_detector.py`、`tools/analyze_static_bag.py`、`tools/replay_check.py`（`deploy.ps1` 自动同步）；`health.sh --strict` 在 WARN 时退出码 1（默认仍 0，未知参数 2）；看门狗 K230 `/detections` 断流升级为：重拉 `vision_receiver` → 仍无数据则 `scripts/reset_k230_usb.sh` 只对 `1209:abd1` 做 USB sysfs `authorized 0→1` 复位 → 再不行只记日志；台架实测复位后 `/dev/k230` `ttyACM0→ttyACM1`、旧接收节点自动重连、`/detections` 8.82Hz、其他 USB 设备不受影响、`health.sh` PASS；CI 增加 `bash -n scripts/*.sh` 与 `tools/` 语法编译检查。**20 分钟短回归 PASS**（01:42:15–02:02:16，1201s）：脉冲 0.999Hz、`/detections` 8.837Hz（10,525 帧全部脉冲映射、fallback 恒 10、bad_crc/json=0）、检测雷达 fps 99.6–99.8、16/16 `health.sh` PASS（scan 中位 6.66、detections 8.83、radar 0.83、CSI 50.31Hz）、3 次雷达观察 infer P50 40.95–41.05 / P95 45.06–54.55ms、age P95 59.35–76.32ms、看门狗运行 10 次无异常、容器 `restarts=0`、内核 0 USB 事件；汇总见 `out/regression_final_20m_20261222/`。
+
 ## 文档导航
 
 | 文件 | 内容 |
@@ -88,7 +90,7 @@
 | [docs/FAST-LIO2适配评估.md](docs/FAST-LIO2适配评估.md) | FAST-LIO2 源码收编说明 + 2D 雷达限制与三条适配路线（2D SLAM / K230 点云 / 3D 雷达升级） |
 | [docs/无人车白蚁探测系统-技术栈与硬件架构.md](docs/无人车白蚁探测系统-技术栈与硬件架构.md) | 原始架构文档（路线图的依据） |
 | [docs/原始需求笔记.txt](docs/原始需求笔记.txt) | 项目最初需求记录 |
-| [tools/](tools/) | 数据集审计与配对信号检验脚本（audit_baiyi / npz_full_check / pair_energy2 等） |
+| [tools/](tools/) | 数据集审计/配对检验脚本（audit_baiyi / npz_full_check / pair_energy2 等）；车载验证脚本（`radar_observe.py` / `bench_detector.py` / `analyze_static_bag.py` / `replay_check.py`，随 deploy 同步到 Jetson） |
 
 ## 开发与测试
 

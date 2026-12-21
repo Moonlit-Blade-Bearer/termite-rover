@@ -70,6 +70,7 @@ docker exec -it termite_ros2 bash -lc '
 ## 3. 限制
 
 - 静止 bag 里里程计几乎不动，只能做接口/回放/融合基线，不能验证定位漂移、转弯/打滑、动态避障；
+- 复跑校验：`tools/analyze_static_bag.py --bag /root/ros2_ws/bags/static_pulse_20261222 --out .../summary.json` 可重算本页统计（已入库并随 `deploy.ps1` 同步到 `~/ros2_ws/tools/`）；回放冒烟订阅端用 `tools/replay_check.py --duration 6`（与 `ros2 bag play ... --clock` 同时跑，domain 43）；
 - `/map` 是 68×79 的原地小图，不是完整绕场地图；
 - 电池 12.232V 略低于建图建议的 12.3V；下次现场建图前先补电；
 - 以后实车绕场建图后再补一条运动 bag 做闭环回归。

@@ -8,7 +8,8 @@
 #        在 4 核 Jetson 上会明显抢占 CPU，导致检测雷达推理延迟尖峰）
 #   3) /odom_raw 连续 3 轮无数据 → docker restart 容器
 #      /termite/detection、/scan 连续 2 轮无数据 → pkill 对应节点，launch respawn 重开串口
-#      /detections 连续 2 轮无数据：/dev/k230 在则 pkill vision_receiver；设备不在则只记日志
+#      /detections 连续 2 轮无数据：/dev/k230 存在先重拉 vision_receiver；仍无数据（再 2 轮）
+#      则调用 reset_k230_usb.sh 按 1209:abd1 USB 设备节点复位；再不行只记日志等人工；设备不在只记日志
 #   注意：odom_publisher 实际发布的原始里程计话题是 /odom_raw，
 #        EKF 融合后的结果是 /odometry/filtered，不存在 /odom 这个话题。
 set -u
@@ -20,14 +21,16 @@ IP_STATE="$STATE_DIR/termite-watchdog.wlan0_ip"
 RADAR_STATE="$STATE_DIR/termite-watchdog.radar_fail"
 LIDAR_STATE="$STATE_DIR/termite-watchdog.lidar_fail"
 VISION_STATE="$STATE_DIR/termite-watchdog.vision_fail"
+VISION_RESTART_MARK="$STATE_DIR/termite-watchdog.vision_restarted"
 K230_DEV="${K230_DEV:-/dev/k230}"
+K230_RESET_SCRIPT="${K230_RESET_SCRIPT:-/home/chl/termite-rover/scripts/reset_k230_usb.sh}"
 FOXGLOVE_SCRIPT="${FOXGLOVE_SCRIPT:-/home/chl/termite-rover/scripts/foxglove_bridge.sh}"
 ROS='source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=42'
 
 log() { logger -t termite-watchdog "$*"; }
 
 reset_topic_states() {
-  rm -f "$RADAR_STATE" "$LIDAR_STATE" "$VISION_STATE"
+  rm -f "$RADAR_STATE" "$LIDAR_STATE" "$VISION_STATE" "$VISION_RESTART_MARK"
 }
 
 # ---- 0) wlan0 IP 变化检测 ----
@@ -177,9 +180,9 @@ check_topic_fail() {
 check_topic_fail /termite/detection "$RADAR_STATE" "$radar" 'termite_detector --ros-[a]rgs'
 check_topic_fail /scan "$LIDAR_STATE" "$scan" 'rplidar_node --ros-[a]rgs'
 
-# ---- K230 视觉：连续 2 轮无数据，设备在则重拉 vision_receiver；设备不在只告警 ----
+# ---- K230 视觉升级策略：连续 2 轮无数据 → 重拉 vision_receiver → 仍无数据 → 复位 K230 USB → 再不行只告警 ----
 if [ "$vision" -gt 0 ]; then
-  rm -f "$VISION_STATE"
+  rm -f "$VISION_STATE" "$VISION_RESTART_MARK"
 else
   vcnt=0
   [ -f "$VISION_STATE" ] && vcnt="$(cat "$VISION_STATE" 2>/dev/null || echo 0)"
@@ -189,10 +192,29 @@ else
   log "/detections 无数据（连续 $vcnt 次）"
   if [ "$vcnt" -ge 2 ]; then
     if [ -e "$K230_DEV" ]; then
-      log "/detections 连续 2 次无数据，重启节点 vision_receiver --ros-[a]rgs"
-      docker exec "$C" bash -lc "pkill -TERM -f 'vision_receiver --ros-[a]rgs' >/dev/null 2>&1 || true" >/dev/null 2>&1 || true
+      stage=0
+      [ -f "$VISION_RESTART_MARK" ] && stage="$(cat "$VISION_RESTART_MARK" 2>/dev/null || echo 0)"
+      case "$stage" in ''|*[!0-9]*) stage=0 ;; esac
+      if [ "$stage" -eq 0 ]; then
+        log "/detections 连续 2 次无数据，重启节点 vision_receiver --ros-[a]rgs"
+        docker exec "$C" bash -lc "pkill -TERM -f 'vision_receiver --ros-[a]rgs' >/dev/null 2>&1 || true" >/dev/null 2>&1 || true
+        echo 1 > "$VISION_RESTART_MARK"
+      elif [ "$stage" -eq 1 ]; then
+        log "vision_receiver 重启后 /detections 仍无数据，尝试复位 K230 USB（$K230_DEV）"
+        reset_out="$(bash "$K230_RESET_SCRIPT" --dev "$K230_DEV" 2>&1)"
+        reset_rc=$?
+        if [ "$reset_rc" -eq 0 ]; then
+          log "K230 USB 复位完成：$reset_out"
+        else
+          log "K230 USB 复位失败（rc=$reset_rc）：$reset_out"
+        fi
+        echo 2 > "$VISION_RESTART_MARK"
+      else
+        log "/detections 仍无数据（已重启 vision_receiver 并尝试复位 K230 USB，等待人工检查/重插）"
+      fi
     else
-      log "/detections 连续 2 次无数据，但 K230 设备 $K230_DEV 不存在，跳过重启（等待枚举/重插）"
+      log "/detections 连续 2 次无数据，但 K230 设备 $K230_DEV 不存在，跳过重启/复位（等待枚举/重插）"
+      rm -f "$VISION_RESTART_MARK"
     fi
     rm -f "$VISION_STATE"
   fi
