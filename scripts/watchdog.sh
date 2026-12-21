@@ -58,16 +58,37 @@ fi
 
 if docker exec "$C" bash -lc "$ROS && timeout 8 ros2 topic hz /odom_raw 2>/dev/null | grep -q average"; then
   echo 0 > "$STATE"
-  exit 0
+else
+  n=$(cat "$STATE" 2>/dev/null || echo 0)
+  n=$((n + 1))
+  echo "$n" > "$STATE"
+  log "/odom_raw 无数据（连续 $n 次）"
+  if [ "$n" -ge 3 ]; then
+    log "连续 3 次无数据，重启容器"
+    docker restart "$C" >/dev/null 2>&1
+    echo 0 > "$STATE"
+  fi
 fi
 
-n=$(cat "$STATE" 2>/dev/null || echo 0)
-n=$((n + 1))
-echo "$n" > "$STATE"
-log "/odom_raw 无数据（连续 $n 次）"
+# ---- 雷达/激光雷达断流自愈（USB Hub 重枚举后节点进程仍在但串口 fd 失效）----
+# 连续 2 轮无数据就 pkill 对应节点，launch 的 respawn=True 会自动拉起并重开串口。
+check_topic() {
+  local topic="$1" state="$2" pat="$3" timeout_s="${4:-12}"
+  if docker exec "$C" bash -lc "$ROS && timeout $timeout_s ros2 topic hz $topic 2>/dev/null | grep -q average"; then
+    rm -f "$state"
+    return 0
+  fi
+  local cnt=0
+  [ -f "$state" ] && cnt="$(cat "$state" 2>/dev/null || echo 0)"
+  cnt=$((cnt + 1))
+  echo "$cnt" > "$state"
+  log "$topic 无数据（连续 $cnt 次）"
+  if [ "$cnt" -ge 2 ]; then
+    log "$topic 连续 2 次无数据，重启节点 $pat"
+    docker exec "$C" bash -lc "pkill -TERM -f '$pat' >/dev/null 2>&1 || true" >/dev/null 2>&1 || true
+    rm -f "$state"
+  fi
+}
 
-if [ "$n" -ge 3 ]; then
-  log "连续 3 次无数据，重启容器"
-  docker restart "$C" >/dev/null 2>&1
-  echo 0 > "$STATE"
-fi
+check_topic /termite/detection "$STATE_DIR/termite-watchdog.radar_fail" 'termite_detector --ros-[a]rgs' 12
+check_topic /scan "$STATE_DIR/termite-watchdog.lidar_fail" 'rplidar_node --ros-[a]rgs' 12

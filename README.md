@@ -6,7 +6,7 @@
 
 > 当前架构图（2026-12-18）：在旧版 `docs/架构图.png` 原图基础上**仅新增 Wi-Fi CSI 分支**（Lenovo LM90 5G MiFi + ESP32-S3 CSI 节点，含 PPT 目标 C5 双频说明），并清理旧图右上角水印；旧版原图保留，矢量源文件 `docs/架构图_当前.svg` 由 `scripts/gen_architecture_diagram.py` 生成。
 
-## 当前状态（2026-12-21）
+## 当前状态（2026-12-22）
 
 | 线 | 状态 |
 | --- | --- |
@@ -21,6 +21,8 @@
 
 **当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
 详见 [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md)。
+
+**2026-12-22 新增（T10.2 收尾）**：K230 反向脉冲对时完成在线化——K230 IO50 每 1s 5ms 高脉冲 → Jetson pin7（GPIO216），宿主机 `termite-k230-pulse.service` 常驻捕获，`vision_receiver` 的 `PulseMapper` 用帧内 `p/pn` 线性映射给 `/detections` 打真实主机时间戳（回退旧 `OffsetEstimator`，K230 重启 `pn` 归零自动重配对）；离线绝对延迟 P50 **50.06ms** / P95 **51.44ms**，在线 `/detections` age P50 **57.59ms** / P95 **78.05ms**；15 分钟回归 PASS（898s，脉冲 1.00Hz、`/detections` 8.80Hz、0 坏帧、fallback 恒定、32/32 health PASS、容器 0 重启）。`scripts/watchdog.sh` 增加 `/termite/detection`、`/scan` 连续 2 轮无数据自动 `pkill` 节点由 respawn 重开串口（修掉 `/odom_raw` 正常时提前 `exit 0` 导致检查不执行的 bug），SIGSTOP 故障注入实测自动恢复、健康 PASS。接线/协议/踩坑见 [docs/WonderMK接线与对时.md](docs/WonderMK接线与对时.md)。
 
 ## 文档导航
 
@@ -77,6 +79,7 @@
 | [docs/CSI场景对比实验.md](docs/CSI场景对比实验.md) | 场景对比实验流程：一键录制/分析管线、对比报告（MD/CSV/JSON/图）与指标说明；基线归档 `out/csi_scenes/empty/` |
 | [docs/CSI双模融合离线基线.md](docs/CSI双模融合离线基线.md) | 双模融合离线基线：1.28/2.56/5.12s 窗口、子载波选择、相位差分、radar/csi/fusion 岭回归对比（`scripts/csi_fusion_baseline.py`） |
 | [docs/延迟标定.md](docs/延迟标定.md) | T10.2 每条链路延迟标定：探针 `tools/latency_probe.py` 实测 CSI/视觉/雷达/激光/里程计/IMU 固定延迟与采样/推理耗时 |
+| [docs/WonderMK接线与对时.md](docs/WonderMK接线与对时.md) | WonderMK K230 4P 座引脚/实物孔位、反向脉冲对时接线、在线 `PulseMapper`、复现与踩坑 |
 | [firmware/esp32s3-csi/README.md](firmware/esp32s3-csi/README.md) | ESP32-S3 CSI 采集固件构建、二进制帧协议、原厂 `csi_send` 备份与烧录说明 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |
 | [docs/数据集划分审计.md](docs/数据集划分审计.md) | split.json 会话级/防泄漏复核、窗口总数、分布偏移 |
@@ -106,13 +109,13 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `can_protocol`（CAN 2.0A 帧、ID 分配、心跳/命令/应答/毫米波/事件编解码）、
 `can_node`（心跳、命令/应答、参数、离线监控）、
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）、
-`vision_core`（K230 CRC/行解析、检测框归一化、ticks offset）、
+`vision_core`（K230 CRC/行解析、检测框归一化、ticks offset、反向脉冲 `PulseMapper`）、
 `depth_calibration`（薄板偏移、深度区间/置信度）、
 `ackermann_core`（转角/后轮差速、30° 限幅、R_min 0.3896m、倒车/原地旋转拦截）、
 `cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）、
 `waypoint_core`（航点校验、循环计划、8/10 门槛）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps/巡检配置）。
-当前 201 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
+当前 253 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 23 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：

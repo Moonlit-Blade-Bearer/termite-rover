@@ -1,0 +1,12 @@
+[Unit]
+Description=termite-rover K230 pulse capture (Jetson pin7 -> ros2_ws/k230_pulses.log)
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/chl/ros2_ws/tools/k230_pulse_capture.py --out /home/chl/ros2_ws/k230_pulses.log
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

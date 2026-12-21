@@ -140,3 +140,62 @@ def test_is_stale():
     assert not core.is_stale(0.0, 100.0, 3.0)
     assert not core.is_stale(100.0, 103.0, 3.0)
     assert core.is_stale(100.0, 103.001, 3.0)
+
+
+# ---------------------------------------------------------------- pulse mapper
+
+
+def test_pulse_mapper_pairs_and_maps():
+    mapper = core.PulseMapper()
+    mapper.add_edges([100.10, 101.02])
+    assert mapper.map(1, 1000, 1200, 100.2) is None          # 只有 1 对
+    assert mapper.pair_count == 1
+    # 同一 pn 不重复配对
+    mapper.map(1, 1000, 1500, 100.3)
+    assert mapper.pair_count == 1
+    assert mapper.map(2, 2000, 1500, 101.1) == int(round((100.10 + 0.92 * 0.5) * 1e9))
+    assert mapper.pair_count == 2
+    # 配对过旧（>2s）的边沿不参与配对，但不影响用已有两对做映射
+    mapper.add_edges([110.0])
+    assert mapper.map(3, 3000, 3000, 115.0) is not None
+    assert mapper.pair_count == 2
+
+
+def test_pulse_mapper_reset_edges_and_guards():
+    mapper = core.PulseMapper(max_pairs=2)
+    mapper.add_edges([1.0, 2.0, 3.0])
+    mapper.map(1, 100, 100, 1.1)
+    mapper.map(2, 200, 200, 2.1)
+    assert mapper.pair_count == 2
+    # 非法 pn/p 不产生新配对
+    cnt = mapper.pair_count
+    assert mapper.map(None, 300, 300, 3.1) is not None      # 仍可用已有最近两对映射
+    assert mapper.map(3, None, 300, 3.1) is not None
+    assert mapper.pair_count == cnt
+    # 重置边沿后仍保留历史配对
+    mapper.reset_edges()
+    mapper.add_edge(10.0)
+    mapper.map(4, 400, 350, 10.1)
+    assert mapper.pair_count == 2
+    # 超过 max_pairs 只保留最近两对
+    mapper.add_edge(11.0)
+    mapper.map(5, 500, 450, 11.1)
+    assert mapper.pair_count == 2
+
+
+def test_pulse_mapper_resets_when_pn_rewinds():
+    mapper = core.PulseMapper()
+    mapper.add_edges([10.0, 11.0])
+    mapper.map(10, 10000, 10000, 10.1)
+    mapper.map(11, 11000, 11000, 11.1)
+    assert mapper.pair_count == 2
+    # K230 重启：旧边沿超窗丢弃，新脉冲序号归零后重新攒两对
+    mapper.add_edges([20.0])
+    assert mapper.map(0, 50, 60, 20.1) is None
+    assert mapper.pair_count == 0
+    mapper.add_edges([21.0])
+    assert mapper.map(1, 1050, 200, 21.1) is None
+    assert mapper.pair_count == 1
+    mapper.add_edges([22.0])
+    assert mapper.map(2, 2050, 1500, 22.1) == int(round(21.45 * 1e9))
+    assert mapper.pair_count == 2

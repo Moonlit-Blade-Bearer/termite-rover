@@ -1,5 +1,5 @@
 [Unit]
-Description=termite-rover 看门狗（容器存活 + /odom 心跳）
+Description=termite-rover 看门狗（容器存活 + /odom_raw/雷达/激光雷达断流自愈）
 After=docker.service
 Requires=docker.service
 

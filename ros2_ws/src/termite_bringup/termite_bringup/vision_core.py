@@ -144,6 +144,75 @@ def parse_frame(data: dict) -> DetectionFrame:
     )
 
 
+class PulseMapper:
+    """K230 -> Jetson 对时脉冲映射（纯逻辑，线程内使用）。
+
+    输入：
+    - 主机捕获的 pin7 上升沿时间戳 edges（秒，按到达顺序）；
+    - 每帧来自 K230 的 (pn, p_tick, t_cap, rx_ts)。
+
+    做法：每次看到新的 pn，把它与帧到达前最近一个尚未配对的边沿配对，得到
+    (p_tick, host_edge_ts)；用最近两对脉冲做线性映射（外推一个脉冲周期内，
+    K230 石英漂移可忽略）：
+
+        host(t_cap) = T1 + (T2 - T1) * (t_cap - p1) / (p2 - p1)
+    """
+
+    def __init__(self, max_pairs: int = 8, pair_window_s: float = 2.0) -> None:
+        self._edges: List[float] = []
+        self._pairs: List[Tuple[int, float, float]] = []  # [(pn, p_tick_ms, host_edge_s)]
+        self._last_pn = 0
+        self._last_edge_idx = -1
+        self._max_pairs = max_pairs
+        self._pair_window_s = pair_window_s
+
+    def add_edge(self, host_ts: float) -> None:
+        self._edges.append(float(host_ts))
+
+    def add_edges(self, host_ts_values) -> None:
+        for value in host_ts_values:
+            self.add_edge(value)
+
+    def reset_edges(self) -> None:
+        """脉冲日志被截断/守护进程重启后调用：丢弃旧边沿，保留已有配对。"""
+        self._edges = []
+        self._last_edge_idx = -1
+
+    @property
+    def pair_count(self) -> int:
+        return len(self._pairs)
+
+    def map(self, pn, p_tick, t_cap, rx_ts: float):
+        """返回映射后的主机时间戳（int ns）；配对不足或参数非法返回 None。"""
+        if (isinstance(pn, int) and
+                isinstance(p_tick, (int, float)) and t_cap is not None):
+            if pn < self._last_pn:
+                # K230 重启后脉冲序号归零：丢弃旧映射，保留窗口内的新边沿后重新配对
+                self._pairs = []
+                self._edges = [e for e in self._edges
+                               if -0.005 <= rx_ts - e <= self._pair_window_s]
+                self._last_edge_idx = -1
+                self._last_pn = 0
+            if pn > self._last_pn:
+                for idx in range(len(self._edges) - 1, self._last_edge_idx, -1):
+                    delta = rx_ts - self._edges[idx]
+                    if -0.005 <= delta <= self._pair_window_s:
+                        self._pairs.append((pn, float(p_tick), self._edges[idx]))
+                        self._last_pn = pn
+                        self._last_edge_idx = idx
+                        if len(self._pairs) > self._max_pairs:
+                            self._pairs = self._pairs[-self._max_pairs:]
+                        break
+        if len(self._pairs) < 2 or t_cap is None:
+            return None
+        _pn1, p1, t1 = self._pairs[-2]
+        _pn2, p2, t2 = self._pairs[-1]
+        if p2 <= p1 or t2 <= t1:
+            return None
+        host_t = t1 + (t2 - t1) * (float(t_cap) - p1) / (p2 - p1)
+        return int(round(host_t * 1_000_000_000))
+
+
 class OffsetEstimator:
     """用 K230 ticks_ms 估计主机时间戳：offset 取滑动窗口最小值。"""
 
@@ -186,6 +255,7 @@ __all__ = [
     "parse_line",
     "Detection",
     "DetectionFrame",
+    "PulseMapper",
     "parse_frame",
     "OffsetEstimator",
     "is_stale",

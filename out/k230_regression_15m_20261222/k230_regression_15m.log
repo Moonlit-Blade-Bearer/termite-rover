@@ -1,0 +1,320 @@
+2026-12-22 00:04:47 pulses=585 | [vision_receiver-7] [INFO] [1797869086.192253661] [vision_receiver]: frames=972 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=964 fallback=8
+2026-12-22 00:04:47 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.99 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.30 Hz
+RESULT: PASS
+2026-12-22 00:04:47 HEALTH_END
+2026-12-22 00:05:04 pulses=602 | [vision_receiver-7] [INFO] [1797869101.192262909] [vision_receiver]: frames=1105 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=1097 fallback=8
+2026-12-22 00:05:09 pulses=607 | [vision_receiver-7] [INFO] [1797869106.192156632] [vision_receiver]: frames=1149 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=1141 fallback=8
+2026-12-22 00:05:14 pulses=612 | [vision_receiver-7] [INFO] [1797869111.192530365] [vision_receiver]: frames=1193 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1185 fallback=8
+2026-12-22 00:05:14 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        51.00 Hz
+RESULT: PASS
+2026-12-22 00:05:14 HEALTH_END
+2026-12-22 00:05:32 pulses=630 | [vision_receiver-7] [INFO] [1797869131.191796917] [vision_receiver]: frames=1370 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1362 fallback=8
+2026-12-22 00:05:37 pulses=635 | [vision_receiver-7] [INFO] [1797869136.191939968] [vision_receiver]: frames=1414 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1406 fallback=8
+2026-12-22 00:05:42 pulses=640 | [vision_receiver-7] [INFO] [1797869141.191878379] [vision_receiver]: frames=1459 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=1451 fallback=8
+2026-12-22 00:05:42 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        48.64 Hz
+RESULT: PASS
+2026-12-22 00:05:42 HEALTH_END
+2026-12-22 00:06:01 pulses=659 | [vision_receiver-7] [INFO] [1797869161.192157607] [vision_receiver]: frames=1636 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=1628 fallback=8
+2026-12-22 00:06:06 pulses=664 | [vision_receiver-7] [INFO] [1797869166.192284824] [vision_receiver]: frames=1680 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1672 fallback=8
+2026-12-22 00:06:12 pulses=670 | [vision_receiver-7] [INFO] [1797869171.192119379] [vision_receiver]: frames=1724 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1716 fallback=8
+2026-12-22 00:06:12 HEALTH_BEGIN
+/scan                            6.66 Hz
+/detections                      8.99 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        49.96 Hz
+RESULT: PASS
+2026-12-22 00:06:12 HEALTH_END
+2026-12-22 00:06:29 pulses=687 | [vision_receiver-7] [INFO] [1797869186.192547073] [vision_receiver]: frames=1857 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1849 fallback=8
+2026-12-22 00:06:34 pulses=692 | [vision_receiver-7] [INFO] [1797869191.192796324] [vision_receiver]: frames=1901 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1893 fallback=8
+2026-12-22 00:06:39 pulses=697 | [vision_receiver-7] [INFO] [1797869196.191837426] [vision_receiver]: frames=1945 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=1937 fallback=8
+2026-12-22 00:06:39 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        49.74 Hz
+RESULT: PASS
+2026-12-22 00:06:39 HEALTH_END
+2026-12-22 00:06:57 pulses=714 | [vision_receiver-7] [INFO] [1797869216.192228011] [vision_receiver]: frames=2122 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=2114 fallback=8
+2026-12-22 00:07:02 pulses=720 | [vision_receiver-7] [INFO] [1797869221.192754714] [vision_receiver]: frames=2166 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2158 fallback=8
+2026-12-22 00:07:07 pulses=725 | [vision_receiver-7] [INFO] [1797869226.192252440] [vision_receiver]: frames=2210 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2202 fallback=8
+2026-12-22 00:07:07 HEALTH_BEGIN
+/scan                            6.65 Hz
+/detections                      8.82 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        50.41 Hz
+RESULT: PASS
+2026-12-22 00:07:07 HEALTH_END
+2026-12-22 00:07:26 pulses=744 | [vision_receiver-7] [INFO] [1797869241.192134550] [vision_receiver]: frames=2343 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=2335 fallback=8
+2026-12-22 00:07:31 pulses=749 | [vision_receiver-7] [INFO] [1797869251.192061270] [vision_receiver]: frames=2431 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2423 fallback=8
+2026-12-22 00:07:36 pulses=754 | [vision_receiver-7] [INFO] [1797869256.205028315] [vision_receiver]: frames=2475 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2467 fallback=8
+2026-12-22 00:07:36 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.50 Hz
+/wifi/csi                        47.26 Hz
+RESULT: PASS
+2026-12-22 00:07:36 HEALTH_END
+2026-12-22 00:07:56 pulses=774 | [vision_receiver-7] [INFO] [1797869271.194051468] [vision_receiver]: frames=2608 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2600 fallback=8
+2026-12-22 00:08:01 pulses=779 | [vision_receiver-7] [INFO] [1797869281.192619568] [vision_receiver]: frames=2697 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=2689 fallback=8
+2026-12-22 00:08:06 pulses=784 | [vision_receiver-7] [INFO] [1797869286.192494697] [vision_receiver]: frames=2741 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=2733 fallback=8
+2026-12-22 00:08:06 HEALTH_BEGIN
+/scan                            6.66 Hz
+/detections                      8.99 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        49.92 Hz
+RESULT: PASS
+2026-12-22 00:08:06 HEALTH_END
+2026-12-22 00:08:25 pulses=803 | [vision_receiver-7] [INFO] [1797869301.191928100] [vision_receiver]: frames=2873 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2865 fallback=8
+2026-12-22 00:08:30 pulses=808 | [vision_receiver-7] [INFO] [1797869306.191937919] [vision_receiver]: frames=2917 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2909 fallback=8
+2026-12-22 00:08:35 pulses=813 | [vision_receiver-7] [INFO] [1797869311.192047011] [vision_receiver]: frames=2961 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=2953 fallback=8
+2026-12-22 00:08:35 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        49.28 Hz
+RESULT: PASS
+2026-12-22 00:08:35 HEALTH_END
+2026-12-22 00:08:52 pulses=830 | [vision_receiver-7] [INFO] [1797869331.192545462] [vision_receiver]: frames=3138 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=3130 fallback=8
+2026-12-22 00:08:57 pulses=835 | [vision_receiver-7] [INFO] [1797869336.192180430] [vision_receiver]: frames=3182 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=3174 fallback=8
+2026-12-22 00:09:02 pulses=840 | [vision_receiver-7] [INFO] [1797869341.193413033] [vision_receiver]: frames=3226 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=3218 fallback=8
+2026-12-22 00:09:02 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.33 Hz
+/wifi/csi                        49.65 Hz
+RESULT: PASS
+2026-12-22 00:09:02 HEALTH_END
+2026-12-22 00:09:20 pulses=858 | [vision_receiver-7] [INFO] [1797869356.192171476] [vision_receiver]: frames=3359 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=3351 fallback=8
+2026-12-22 00:09:25 pulses=863 | [vision_receiver-7] [INFO] [1797869361.193022873] [vision_receiver]: frames=3403 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=3395 fallback=8
+2026-12-22 00:09:30 pulses=868 | [vision_receiver-7] [INFO] [1797869366.198604882] [vision_receiver]: frames=3447 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=3439 fallback=8
+2026-12-22 00:09:30 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.50 Hz
+/wifi/csi                        47.77 Hz
+RESULT: PASS
+2026-12-22 00:09:30 HEALTH_END
+2026-12-22 00:09:50 pulses=888 | [vision_receiver-7] [INFO] [1797869386.192263515] [vision_receiver]: frames=3623 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=3615 fallback=8
+2026-12-22 00:09:55 pulses=893 | [vision_receiver-7] [INFO] [1797869391.191904733] [vision_receiver]: frames=3667 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=3659 fallback=8
+2026-12-22 00:10:00 pulses=898 | [vision_receiver-7] [INFO] [1797869396.195656394] [vision_receiver]: frames=3711 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=3703 fallback=8
+2026-12-22 00:10:00 HEALTH_BEGIN
+/scan                            6.67 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.16 Hz
+RESULT: PASS
+2026-12-22 00:10:00 HEALTH_END
+2026-12-22 00:10:20 pulses=918 | [vision_receiver-7] [INFO] [1797869416.192375971] [vision_receiver]: frames=3888 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=3880 fallback=8
+2026-12-22 00:10:26 pulses=924 | [vision_receiver-7] [INFO] [1797869421.191913698] [vision_receiver]: frames=3932 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=3924 fallback=8
+2026-12-22 00:10:31 pulses=929 | [vision_receiver-7] [INFO] [1797869431.192549181] [vision_receiver]: frames=4020 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4012 fallback=8
+2026-12-22 00:10:31 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      9.00 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.15 Hz
+RESULT: PASS
+2026-12-22 00:10:31 HEALTH_END
+2026-12-22 00:10:48 pulses=946 | [vision_receiver-7] [INFO] [1797869446.191912895] [vision_receiver]: frames=4153 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4145 fallback=8
+2026-12-22 00:10:54 pulses=951 | [vision_receiver-7] [INFO] [1797869451.192514601] [vision_receiver]: frames=4197 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4189 fallback=8
+2026-12-22 00:10:59 pulses=957 | [vision_receiver-7] [INFO] [1797869456.191759718] [vision_receiver]: frames=4241 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4233 fallback=8
+2026-12-22 00:10:59 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.27 Hz
+RESULT: PASS
+2026-12-22 00:10:59 HEALTH_END
+2026-12-22 00:11:16 pulses=974 | [vision_receiver-7] [INFO] [1797869476.192131291] [vision_receiver]: frames=4418 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4410 fallback=8
+2026-12-22 00:11:21 pulses=979 | [vision_receiver-7] [INFO] [1797869481.191845532] [vision_receiver]: frames=4462 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4454 fallback=8
+2026-12-22 00:11:26 pulses=984 | [vision_receiver-7] [INFO] [1797869486.192020249] [vision_receiver]: frames=4507 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=4499 fallback=8
+2026-12-22 00:11:26 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        50.11 Hz
+RESULT: PASS
+2026-12-22 00:11:26 HEALTH_END
+2026-12-22 00:11:44 pulses=1002 | [vision_receiver-7] [INFO] [1797869501.224062192] [vision_receiver]: frames=4639 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4631 fallback=8
+2026-12-22 00:11:49 pulses=1007 | [vision_receiver-7] [INFO] [1797869506.192333124] [vision_receiver]: frames=4683 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4675 fallback=8
+2026-12-22 00:11:54 pulses=1012 | [vision_receiver-7] [INFO] [1797869511.191946529] [vision_receiver]: frames=4727 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4719 fallback=8
+2026-12-22 00:11:54 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      9.00 Hz
+/termite/detection               0.33 Hz
+/wifi/csi                        50.49 Hz
+RESULT: PASS
+2026-12-22 00:11:54 HEALTH_END
+2026-12-22 00:12:12 pulses=1030 | [vision_receiver-7] [INFO] [1797869531.192035077] [vision_receiver]: frames=4904 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4896 fallback=8
+2026-12-22 00:12:17 pulses=1035 | [vision_receiver-7] [INFO] [1797869536.192326620] [vision_receiver]: frames=4948 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4940 fallback=8
+2026-12-22 00:12:22 pulses=1040 | [vision_receiver-7] [INFO] [1797869541.192354356] [vision_receiver]: frames=4992 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=4984 fallback=8
+2026-12-22 00:12:22 HEALTH_BEGIN
+/scan                            6.66 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        49.96 Hz
+RESULT: PASS
+2026-12-22 00:12:22 HEALTH_END
+2026-12-22 00:12:40 pulses=1058 | [vision_receiver-7] [INFO] [1797869556.191753592] [vision_receiver]: frames=5125 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=5117 fallback=8
+2026-12-22 00:12:45 pulses=1063 | [vision_receiver-7] [INFO] [1797869561.191993259] [vision_receiver]: frames=5169 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=5161 fallback=8
+2026-12-22 00:12:51 pulses=1069 | [vision_receiver-7] [INFO] [1797869566.192148445] [vision_receiver]: frames=5213 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=5205 fallback=8
+2026-12-22 00:12:51 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.17 Hz
+RESULT: PASS
+2026-12-22 00:12:51 HEALTH_END
+2026-12-22 00:13:09 pulses=1087 | [vision_receiver-7] [INFO] [1797869586.192203294] [vision_receiver]: frames=5390 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=5382 fallback=8
+2026-12-22 00:13:14 pulses=1092 | [vision_receiver-7] [INFO] [1797869591.191985713] [vision_receiver]: frames=5434 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=5426 fallback=8
+2026-12-22 00:13:19 pulses=1097 | [vision_receiver-7] [INFO] [1797869596.192538928] [vision_receiver]: frames=5478 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=5470 fallback=8
+2026-12-22 00:13:19 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        48.82 Hz
+RESULT: PASS
+2026-12-22 00:13:19 HEALTH_END
+2026-12-22 00:13:37 pulses=1114 | [vision_receiver-7] [INFO] [1797869616.192592162] [vision_receiver]: frames=5655 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=5647 fallback=8
+2026-12-22 00:13:42 pulses=1120 | [vision_receiver-7] [INFO] [1797869621.192464062] [vision_receiver]: frames=5699 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=5691 fallback=8
+2026-12-22 00:13:47 pulses=1125 | [vision_receiver-7] [INFO] [1797869626.193206343] [vision_receiver]: frames=5743 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=5735 fallback=8
+2026-12-22 00:13:47 HEALTH_BEGIN
+/scan                            6.67 Hz
+/detections                      9.00 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        46.99 Hz
+RESULT: PASS
+2026-12-22 00:13:47 HEALTH_END
+2026-12-22 00:14:07 pulses=1145 | [vision_receiver-7] [INFO] [1797869646.192140076] [vision_receiver]: frames=5920 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=5912 fallback=8
+2026-12-22 00:14:12 pulses=1150 | [vision_receiver-7] [INFO] [1797869651.191912078] [vision_receiver]: frames=5964 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=5956 fallback=8
+2026-12-22 00:14:17 pulses=1155 | [vision_receiver-7] [INFO] [1797869656.193393488] [vision_receiver]: frames=6008 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=6000 fallback=8
+2026-12-22 00:14:17 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        51.11 Hz
+RESULT: PASS
+2026-12-22 00:14:17 HEALTH_END
+2026-12-22 00:14:34 pulses=1172 | [vision_receiver-7] [INFO] [1797869671.192280787] [vision_receiver]: frames=6140 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=6132 fallback=8
+2026-12-22 00:14:39 pulses=1177 | [vision_receiver-7] [INFO] [1797869676.192567851] [vision_receiver]: frames=6185 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=6177 fallback=8
+2026-12-22 00:14:44 pulses=1182 | [vision_receiver-7] [INFO] [1797869681.192199017] [vision_receiver]: frames=6229 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=6221 fallback=8
+2026-12-22 00:14:44 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.82 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.12 Hz
+RESULT: PASS
+2026-12-22 00:14:44 HEALTH_END
+2026-12-22 00:15:02 pulses=1200 | [vision_receiver-7] [INFO] [1797869701.192577414] [vision_receiver]: frames=6405 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=6397 fallback=8
+2026-12-22 00:15:07 pulses=1205 | [vision_receiver-7] [INFO] [1797869706.193584647] [vision_receiver]: frames=6449 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=6441 fallback=8
+2026-12-22 00:15:12 pulses=1210 | [vision_receiver-7] [INFO] [1797869711.192371631] [vision_receiver]: frames=6494 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=6486 fallback=8
+2026-12-22 00:15:12 HEALTH_BEGIN
+/scan                            6.66 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.13 Hz
+RESULT: PASS
+2026-12-22 00:15:12 HEALTH_END
+2026-12-22 00:15:29 pulses=1227 | [vision_receiver-7] [INFO] [1797869726.192367597] [vision_receiver]: frames=6626 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=6618 fallback=8
+2026-12-22 00:15:34 pulses=1232 | [vision_receiver-7] [INFO] [1797869731.193202275] [vision_receiver]: frames=6670 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=6662 fallback=8
+2026-12-22 00:15:39 pulses=1237 | [vision_receiver-7] [INFO] [1797869736.195976522] [vision_receiver]: frames=6714 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=6706 fallback=8
+2026-12-22 00:15:39 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        42.99 Hz
+RESULT: PASS
+2026-12-22 00:15:39 HEALTH_END
+2026-12-22 00:15:58 pulses=1256 | [vision_receiver-7] [INFO] [1797869756.192922562] [vision_receiver]: frames=6891 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=6883 fallback=8
+2026-12-22 00:16:04 pulses=1261 | [vision_receiver-7] [INFO] [1797869761.193790001] [vision_receiver]: frames=6935 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=6927 fallback=8
+2026-12-22 00:16:09 pulses=1267 | [vision_receiver-7] [INFO] [1797869766.192122236] [vision_receiver]: frames=6979 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=6971 fallback=8
+2026-12-22 00:16:09 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.83 Hz
+RESULT: PASS
+2026-12-22 00:16:09 HEALTH_END
+2026-12-22 00:16:26 pulses=1284 | [vision_receiver-7] [INFO] [1797869786.192656261] [vision_receiver]: frames=7156 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7148 fallback=8
+2026-12-22 00:16:31 pulses=1289 | [vision_receiver-7] [INFO] [1797869791.193004784] [vision_receiver]: frames=7200 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7192 fallback=8
+2026-12-22 00:16:36 pulses=1294 | [vision_receiver-7] [INFO] [1797869796.193376172] [vision_receiver]: frames=7244 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7236 fallback=8
+2026-12-22 00:16:36 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        50.33 Hz
+RESULT: PASS
+2026-12-22 00:16:36 HEALTH_END
+2026-12-22 00:16:54 pulses=1312 | [vision_receiver-7] [INFO] [1797869811.192552436] [vision_receiver]: frames=7376 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=7368 fallback=8
+2026-12-22 00:16:59 pulses=1317 | [vision_receiver-7] [INFO] [1797869816.193467637] [vision_receiver]: frames=7421 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7413 fallback=8
+2026-12-22 00:17:04 pulses=1322 | [vision_receiver-7] [INFO] [1797869821.192482593] [vision_receiver]: frames=7465 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7457 fallback=8
+2026-12-22 00:17:04 HEALTH_BEGIN
+/scan                            6.67 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.16 Hz
+RESULT: PASS
+2026-12-22 00:17:04 HEALTH_END
+2026-12-22 00:17:21 pulses=1339 | [vision_receiver-7] [INFO] [1797869841.194010126] [vision_receiver]: frames=7642 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7634 fallback=8
+2026-12-22 00:17:26 pulses=1344 | [vision_receiver-7] [INFO] [1797869846.196496607] [vision_receiver]: frames=7686 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7678 fallback=8
+2026-12-22 00:17:31 pulses=1349 | [vision_receiver-7] [INFO] [1797869851.200220038] [vision_receiver]: frames=7730 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=7722 fallback=8
+2026-12-22 00:17:31 HEALTH_BEGIN
+/scan                            6.49 Hz
+/detections                      8.99 Hz
+/termite/detection               0.17 Hz
+/wifi/csi                        45.26 Hz
+RESULT: PASS
+2026-12-22 00:17:31 HEALTH_END
+2026-12-22 00:17:51 pulses=1369 | [vision_receiver-7] [INFO] [1797869871.192866256] [vision_receiver]: frames=7906 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=7898 fallback=8
+2026-12-22 00:17:57 pulses=1375 | [vision_receiver-7] [INFO] [1797869876.193655048] [vision_receiver]: frames=7950 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=7942 fallback=8
+2026-12-22 00:18:02 pulses=1380 | [vision_receiver-7] [INFO] [1797869881.192468855] [vision_receiver]: frames=7994 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=7986 fallback=8
+2026-12-22 00:18:02 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.50 Hz
+RESULT: PASS
+2026-12-22 00:18:02 HEALTH_END
+2026-12-22 00:18:22 pulses=1400 | [vision_receiver-7] [INFO] [1797869901.192032236] [vision_receiver]: frames=8171 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=8163 fallback=8
+2026-12-22 00:18:27 pulses=1405 | [vision_receiver-7] [INFO] [1797869906.192797173] [vision_receiver]: frames=8215 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=8207 fallback=8
+2026-12-22 00:18:33 pulses=1411 | [vision_receiver-7] [INFO] [1797869911.192637197] [vision_receiver]: frames=8259 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=8251 fallback=8
+2026-12-22 00:18:33 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.66 Hz
+RESULT: PASS
+2026-12-22 00:18:33 HEALTH_END
+2026-12-22 00:18:50 pulses=1428 | [vision_receiver-7] [INFO] [1797869926.193100985] [vision_receiver]: frames=8392 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=8384 fallback=8
+2026-12-22 00:18:55 pulses=1433 | [vision_receiver-7] [INFO] [1797869931.192512043] [vision_receiver]: frames=8436 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=8428 fallback=8
+2026-12-22 00:19:00 pulses=1438 | [vision_receiver-7] [INFO] [1797869936.192289462] [vision_receiver]: frames=8480 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=8472 fallback=8
+2026-12-22 00:19:00 HEALTH_BEGIN
+/scan                            6.67 Hz
+/detections                      9.00 Hz
+/termite/detection               0.67 Hz
+/wifi/csi                        49.66 Hz
+RESULT: PASS
+2026-12-22 00:19:00 HEALTH_END
+2026-12-22 00:19:18 pulses=1456 | [vision_receiver-7] [INFO] [1797869956.192063888] [vision_receiver]: frames=8657 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=8649 fallback=8
+2026-12-22 00:19:23 pulses=1461 | [vision_receiver-7] [INFO] [1797869961.192524341] [vision_receiver]: frames=8701 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=8693 fallback=8
+2026-12-22 00:19:28 pulses=1466 | [vision_receiver-7] [INFO] [1797869966.193790903] [vision_receiver]: frames=8745 dets=0 bad_crc=0 bad_json=0 last=0.1s offset_jitter=172.9ms pulse=8737 fallback=8
+2026-12-22 00:19:28 HEALTH_BEGIN
+/scan                            6.50 Hz
+/detections                      8.83 Hz
+/termite/detection               0.83 Hz
+/wifi/csi                        50.16 Hz
+RESULT: PASS
+2026-12-22 00:19:28 HEALTH_END
+2026-12-22 00:19:45 pulses=1483 | [vision_receiver-7] [INFO] [1797869981.192162008] [vision_receiver]: frames=8878 dets=0 bad_crc=0 bad_json=0 last=0.0s offset_jitter=172.9ms pulse=8870 fallback=8
+DONE 2026-12-22 00:19:50
