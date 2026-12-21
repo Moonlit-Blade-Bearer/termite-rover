@@ -14,8 +14,34 @@ if ! docker inspect -f '{{.State.Running}}' "$C" 2>/dev/null | grep -q true; the
   exit 1
 fi
 
+echo "=== K230 对时脉冲（宿主机） ==="
+PULSE_UNIT="${PULSE_UNIT:-termite-k230-pulse.service}"
+PULSE_LOG="${PULSE_LOG:-/home/chl/ros2_ws/k230_pulses.log}"
+pulse_ok=1
+if systemctl is-active --quiet "$PULSE_UNIT" 2>/dev/null; then
+  if [ -s "$PULSE_LOG" ]; then
+    now_s="$(date +%s)"
+    mtime_s="$(stat -c %Y "$PULSE_LOG" 2>/dev/null || echo 0)"
+    age_s=$((now_s - mtime_s))
+    lines="$(wc -l < "$PULSE_LOG" 2>/dev/null || echo 0)"
+    if [ "$age_s" -le 3 ]; then
+      echo "K230 脉冲捕获: active（${lines} 行，最后更新 ${age_s}s 前）"
+    else
+      echo "K230 脉冲捕获: WARN（${age_s}s 未更新，${lines} 行；/detections 会回退旧 OffsetEstimator）"
+      pulse_ok=0
+    fi
+  else
+    echo "K230 脉冲捕获: WARN（日志为空/不存在：$PULSE_LOG）"
+    pulse_ok=0
+  fi
+else
+  echo "K230 脉冲捕获: WARN（服务未运行：$PULSE_UNIT）"
+  pulse_ok=0
+fi
+
 echo "=== ROS 直连体检（6s 采样，不依赖 ros2 CLI daemon）==="
-docker exec -i "$C" bash -lc "$ROS && python3 -" <<'PY'
+docker exec -i -e PULSE_OK="$pulse_ok" "$C" bash -lc "$ROS && python3 -" <<'PY'
+import os
 import time
 
 import rclpy
@@ -97,10 +123,12 @@ print('%-32s %.2f Hz' % ('/termite/detection', hz['radar']))
 print('%-32s %.2f Hz' % ('/wifi/csi', hz['csi']))
 print('%-32s %s' % ('/map', map_txt))
 print('%-32s %s (tf %.1f Hz)' % ('TF', tf_txt, hz['tf']))
+pulse_ok = os.environ.get('PULSE_OK', '1') == '1'
 has_all = (hz['scan'] > 0 and hz['odom'] > 0 and hz['odom_raw'] > 0 and
            hz['imu'] > 0 and hz['bat'] > 0 and hz['det'] > 0 and
-           hz['radar'] > 0 and node.map_info is not None and tf_ok)
-print('RESULT:', 'PASS' if has_all else 'WARN（有话题无数据，按上面逐项排查）')
+           hz['radar'] > 0 and node.map_info is not None and tf_ok and
+           pulse_ok)
+print('RESULT:', 'PASS' if has_all else 'WARN（有检查项未通过，按上面逐项排查）')
 node.destroy_node()
 rclpy.shutdown()
 PY

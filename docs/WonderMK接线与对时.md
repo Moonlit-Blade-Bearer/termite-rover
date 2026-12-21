@@ -84,6 +84,7 @@
   sudo systemctl daemon-reload
   sudo systemctl enable --now termite-k230-pulse.service
   ```
+- 日常部署：`scripts/deploy.ps1` 会自动把 `tools/k230_pulse_capture.py`、`tools/k230_pulse_probe.py`、`tools/latency_probe.py` 同步到宿主机 `~/ros2_ws/tools/`，并检查 3 个 systemd 单元是否与仓库一致；有差异时若免密 sudo 可用就自动安装，否则打印手工 `sudo cp ... && sudo systemctl daemon-reload` 命令。
 
 ### 4.3 `vision_receiver` 在线映射（`ros2_ws/src/termite_bringup/termite_bringup/vision_core.py` / `vision_receiver.py`）
 
@@ -121,19 +122,28 @@
 - 32 次 `health.sh` **全部 PASS**：`/scan` 6.49–6.67（中位 6.50）、`/detections` 8.82–9.00（中位 8.83）、`/termite/detection` 0.17–0.83（中位 0.83，偶发 6s 窗口只含 1 帧）、`/wifi/csi` 42.99–51.11（中位 50.12）Hz；
 - 容器 `restarts=0`，期间内核无 USB/tty 事件，结束 `health.sh` PASS（scan 6.66 / detections 8.83 / radar 0.83 / csi 50.65Hz）。
 
+### 5.4 时间对齐 / 融合复测（2026-12-22 00:43–00:44）
+
+- 25.24s `latency_probe`（`out/time_align_pulse_20261222/latency_probe.json`）：`/detections` n=222，age P50 **57.89** / P95 **77.31ms**（min 50.86 / max 109.21）；`/time_align/status` align_rate 1.0、spread P50 60.7/P95 74.9ms；`fusion_grid` vision age P50 **110.3** / P95 **165.8ms**（<300ms，含 10Hz 栅格等待 0–113ms），scan/radar/csi/vision 四项 pass。
+- 23s 静止 bag（Jetson `~/ros2_ws/bags/pulse_check_20261222`，分析 `out/time_align_pulse_20261222/bag_check.json`）：204 帧 `/detections` 录包接收−stamp P50 **51.79** / P95 **54.94ms**、0 逆序；231 条 `/fusion/state` 中 230 条 `age_ms.vision` 与 `state.stamp − header.stamp` 误差 <1ms（唯一例外是录包前已到的首帧），确认下游无重复修正。详见 `docs/T10.3-时间对齐.md`。
+
 ## 6. 复现与日常检查
 
 ```powershell
-# PC 侧部署 ROS 节点 + 脚本
+# PC 侧部署 ROS 节点 + 脚本 + 宿主机 tools，并检查 systemd 单元（改完代码跑这个）
 powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
-
-# 同步宿主机工具（deploy.ps1 只同步 scripts/ 和 ros2_ws 源码）
-scp tools\k230_pulse_capture.py tools\k230_pulse_probe.py chl@chl-desktop.local:/home/chl/ros2_ws/tools/
 
 # Jetson 上确认服务
 systemctl is-active termite-k230-pulse.service
 wc -l /home/chl/ros2_ws/k230_pulses.log
 docker logs --tail 80 termite_ros2 2>&1 | grep vision_receiver | tail -2
+
+# 一键体检（包含 K230 脉冲捕获检查，计入 RESULT）
+bash ~/termite-rover/scripts/health.sh
+# 期望看到：K230 脉冲捕获: active（... 行，最后更新 0–1s 前） + RESULT: PASS
+# 负向自测（模拟服务/日志异常，应输出 WARN 且 RESULT: WARN）：
+PULSE_LOG=/tmp/does-not-exist-k230.log bash ~/termite-rover/scripts/health.sh
+PULSE_UNIT=termite-no-such.service bash ~/termite-rover/scripts/health.sh
 
 # 离线复测绝对延迟
 sudo python3 /home/chl/ros2_ws/tools/k230_pulse_probe.py --duration 20 \
@@ -145,6 +155,8 @@ docker exec termite_ros2 bash -lc 'source /opt/ros/humble/install/setup.bash && 
   python3 /root/ros2_ws/tools/latency_probe.py --duration 20 \
     --out /root/ros2_ws/latency_probe_pulse.json'
 ```
+
+> `health.sh` 的脉冲检查：宿主机上确认 `termite-k230-pulse.service` active 且 `k230_pulses.log` 非空、3s 内更新；服务或日志异常会输出 `WARN` 并让 `RESULT` 变成 `WARN`（避免静默退回旧 `OffsetEstimator` 而体检仍显示 PASS）。
 
 ## 7. 踩坑清单
 

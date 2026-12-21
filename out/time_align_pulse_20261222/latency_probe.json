@@ -1,0 +1,182 @@
+{
+  "duration_s": 25.24,
+  "generated_epoch": 1797871450.509,
+  "topics": {
+    "/wifi/csi": {
+      "count": 1267,
+      "age_ms": {
+        "n": 1267,
+        "min": 1.84,
+        "p50": 5.982,
+        "p95": 31.914,
+        "max": 190.055,
+        "mean": 10.608
+      },
+      "interval_ms": {
+        "n": 1266,
+        "min": 2.223,
+        "p50": 19.817,
+        "p95": 32.176,
+        "max": 57.683,
+        "mean": 19.751
+      },
+      "device_ts_offset_spread_ms": 188.529,
+      "serial_theory": {
+        "baud": 921600,
+        "frame_bytes": 414,
+        "frame_wire_ms": 4.492
+      }
+    },
+    "/detections": {
+      "count": 222,
+      "age_ms": {
+        "n": 222,
+        "min": 50.855,
+        "p50": 57.892,
+        "p95": 77.309,
+        "max": 109.211,
+        "mean": 60.824
+      },
+      "interval_ms": {
+        "n": 221,
+        "min": 64.714,
+        "p50": 112.914,
+        "p95": 131.426,
+        "max": 143.468,
+        "mean": 112.964
+      }
+    },
+    "/termite/detection": {
+      "count": 19,
+      "age_ms": {
+        "n": 19,
+        "min": 179.16,
+        "p50": 1083.243,
+        "p95": 4242.439,
+        "max": 5047.651,
+        "mean": 1290.316
+      },
+      "interval_ms": {
+        "n": 18,
+        "min": 478.958,
+        "p50": 1113.822,
+        "p95": 2348.828,
+        "max": 2763.433,
+        "mean": 1238.913
+      },
+      "publish_latency_ms": {
+        "n": 19,
+        "min": 170.0,
+        "p50": 1081.5,
+        "p95": 4225.99,
+        "max": 5035.9,
+        "mean": 1279.468
+      },
+      "infer_ms": {
+        "n": 19,
+        "min": 162.845,
+        "p50": 584.935,
+        "p95": 2388.865,
+        "max": 4125.386,
+        "mean": 941.763
+      },
+      "queue_ms": {
+        "n": 19,
+        "min": 5.551,
+        "p50": 12.393,
+        "p95": 1342.362,
+        "max": 2839.982,
+        "mean": 337.705
+      },
+      "dds_ms": {
+        "n": 19,
+        "min": 1.603,
+        "p50": 7.46,
+        "p95": 25.817,
+        "max": 32.395,
+        "mean": 10.848
+      }
+    },
+    "/scan": {
+      "count": 163,
+      "age_ms": {
+        "n": 163,
+        "min": 123.823,
+        "p50": 160.014,
+        "p95": 185.429,
+        "max": 201.346,
+        "mean": 159.862
+      },
+      "interval_ms": {
+        "n": 162,
+        "min": 102.063,
+        "p50": 152.32,
+        "p95": 180.562,
+        "max": 197.007,
+        "mean": 152.871
+      },
+      "scan_time_ms": {
+        "n": 163,
+        "min": 117.886,
+        "p50": 149.804,
+        "p95": 173.99,
+        "max": 177.161,
+        "mean": 148.938
+      }
+    },
+    "/odom_raw": {
+      "count": 1153,
+      "age_ms": {
+        "n": 1153,
+        "min": 2.808,
+        "p50": 7.334,
+        "p95": 31.887,
+        "max": 66.223,
+        "mean": 10.975
+      },
+      "interval_ms": {
+        "n": 1152,
+        "min": 3.578,
+        "p50": 21.274,
+        "p95": 35.039,
+        "max": 79.629,
+        "mean": 21.676
+      }
+    },
+    "/ros_robot_controller/imu_raw": {
+      "count": 491,
+      "age_ms": {
+        "n": 491,
+        "min": 1.926,
+        "p50": 7.832,
+        "p95": 29.577,
+        "max": 53.691,
+        "mean": 10.976
+      },
+      "interval_ms": {
+        "n": 490,
+        "min": 17.936,
+        "p50": 51.426,
+        "p95": 68.709,
+        "max": 88.818,
+        "mean": 50.96
+      }
+    },
+    "/ros_robot_controller/battery": {
+      "count": 23,
+      "age_ms": null,
+      "interval_ms": {
+        "n": 22,
+        "min": 994.986,
+        "p50": 1051.874,
+        "p95": 1075.607,
+        "max": 1087.246,
+        "mean": 1049.149
+      }
+    }
+  },
+  "status_snapshot": {
+    "time_align": "{\"window_s\": 10.0, \"rates_hz\": {\"scan\": 6.6, \"vision\": 8.8, \"radar\": 0.8}, \"matched\": 8, \"align_rate\": 1.0, \"spread_p50_ms\": 60.7, \"spread_p95_ms\": 74.9, \"pair_p50_ms\": {\"scan_vision\": 59.6, \"scan_radar\": 29.1, \"vision_radar\": 23.0}, \"pair_p95_ms\": {\"scan_vision\": 74.9, \"scan_radar\": 74.1, \"vision_radar\": 44.3}}",
+    "fusion": "{\"window_s\": 10.0, \"age_p50_ms\": {\"scan\": 81.8, \"vision\": 110.3, \"radar\": 1676.0, \"csi\": 19.1}, \"age_p95_ms\": {\"scan\": 157.0, \"vision\": 165.8, \"radar\": 2764.0, \"csi\": 23.6}, \"limits_ms\": {\"vision\": 300.0, \"scan\": 250.0, \"radar\": 3000.0, \"csi\": 250.0}, \"pass\": {\"scan\": true, \"vision\": true, \"radar\": true, \"csi\": true}}"
+  }
+}

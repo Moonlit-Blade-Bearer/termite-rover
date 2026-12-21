@@ -1,4 +1,4 @@
-﻿# Deploy termite_bringup + docker scripts to Jetson, then build the package.
+﻿# Deploy termite_bringup + docker/scripts/tools to Jetson, check systemd units, then build the package.
 # Usage (repo root): powershell -ExecutionPolicy Bypass -File scripts\deploy.ps1
 param(
     [switch]$SkipBuild,
@@ -28,13 +28,24 @@ $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("termite_sync_{0}" -f $PID
 $stageDocker = Join-Path $stage 'docker'
 $stageScripts = Join-Path $stage 'scripts'
 $stageVendor = Join-Path $stage 'vendor'
-New-Item -ItemType Directory -Path $stageDocker, $stageScripts, $stageVendor -Force | Out-Null
+$stageTools = Join-Path $stage 'tools'
+New-Item -ItemType Directory -Path $stageDocker, $stageScripts, $stageVendor, $stageTools -Force | Out-Null
 
 $dockerFiles = Get-ChildItem "$Repo\docker" -File | Where-Object { $_.Name -in @('entrypoint.sh', 'fixes.sh', 'compose.yaml', 'Dockerfile', 'nav2.Dockerfile', 'foxglove.Dockerfile', 'rrc_guard.py', 'cyclonedds_docker0.xml') }
 Copy-Item -Path $dockerFiles.FullName -Destination $stageDocker -Force
 
 $scriptFiles = Get-ChildItem "$Repo\scripts" -File | Where-Object { $_.Extension -in @('.sh', '.service', '.timer', '.rules') }
 Copy-Item -Path $scriptFiles.FullName -Destination $stageScripts -Force
+
+# 宿主机工具（K230 脉冲捕获/探针、延迟探针）：容器挂载 /home/chl/ros2_ws -> /root/ros2_ws
+foreach ($name in @('k230_pulse_capture.py', 'k230_pulse_probe.py', 'latency_probe.py')) {
+    $srcTool = Join-Path $Repo "tools\$name"
+    if (Test-Path $srcTool) {
+        Copy-Item -Path $srcTool -Destination $stageTools -Force
+    } else {
+        Write-Host "  (missing tools\$name, skip)"
+    }
+}
 
 $wheels = Get-ChildItem "$Repo\.cache" -Filter '*.whl' -File -ErrorAction SilentlyContinue
 if ($wheels) {
@@ -46,21 +57,55 @@ if ($wheels) {
 $syncTar = Join-Path ([System.IO.Path]::GetTempPath()) ("termite_rover_sync_{0}.tar.gz" -f $PID)
 # 在 PC 侧把文本统一成 LF（不要在远端用 sed 's/\r$//'：Jetson 的 sed 会把 \r 当字母 r，
 # 把行尾的 r 删掉，2026-12-17 曾把 health.sh 的 TransformListener 截成 TransformListene）
-foreach ($dir in @($stageDocker, $stageScripts)) {
+foreach ($dir in @($stageDocker, $stageScripts, $stageTools)) {
     Get-ChildItem $dir -Recurse -File | ForEach-Object {
         $text = [System.IO.File]::ReadAllText($_.FullName, [System.Text.Encoding]::UTF8)
         $text = $text.Replace("`r`n", "`n").Replace("`r", "`n")
         [System.IO.File]::WriteAllText($_.FullName, $text, (New-Object System.Text.UTF8Encoding($false)))
     }
 }
-& tar -czf $syncTar -C $stage docker scripts vendor
+& tar -czf $syncTar -C $stage docker scripts vendor tools
 if ($LASTEXITCODE -ne 0) { throw 'tar 打包同步文件失败' }
 scp -o BatchMode=yes $syncTar "${Jetson}:/tmp/termite_rover_sync.tar.gz"
 if ($LASTEXITCODE -ne 0) { throw 'scp 同步包失败' }
-ssh -o BatchMode=yes $Jetson 'rm -rf /tmp/termite_sync_stage && mkdir -p /tmp/termite_sync_stage ~/termite-rover/docker ~/termite-rover/scripts ~/ros2_ws/vendor && tar -xzf /tmp/termite_rover_sync.tar.gz -C /tmp/termite_sync_stage && cp -a /tmp/termite_sync_stage/docker/. ~/termite-rover/docker/ && cp -a /tmp/termite_sync_stage/scripts/. ~/termite-rover/scripts/ && if [ -d /tmp/termite_sync_stage/vendor ]; then cp -a /tmp/termite_sync_stage/vendor/. ~/ros2_ws/vendor/; fi && rm -rf /tmp/termite_sync_stage /tmp/termite_rover_sync.tar.gz && chmod +x ~/termite-rover/docker/*.sh ~/termite-rover/scripts/*.sh'
+ssh -o BatchMode=yes $Jetson 'rm -rf /tmp/termite_sync_stage && mkdir -p /tmp/termite_sync_stage ~/termite-rover/docker ~/termite-rover/scripts ~/ros2_ws/vendor ~/ros2_ws/tools && tar -xzf /tmp/termite_rover_sync.tar.gz -C /tmp/termite_sync_stage && cp -a /tmp/termite_sync_stage/docker/. ~/termite-rover/docker/ && cp -a /tmp/termite_sync_stage/scripts/. ~/termite-rover/scripts/ && if [ -d /tmp/termite_sync_stage/vendor ]; then cp -a /tmp/termite_sync_stage/vendor/. ~/ros2_ws/vendor/; fi && if [ -d /tmp/termite_sync_stage/tools ]; then cp -a /tmp/termite_sync_stage/tools/. ~/ros2_ws/tools/; fi && rm -rf /tmp/termite_sync_stage /tmp/termite_rover_sync.tar.gz && chmod +x ~/termite-rover/docker/*.sh ~/termite-rover/scripts/*.sh'
 if ($LASTEXITCODE -ne 0) { throw '远端解包同步文件失败' }
 Remove-Item $syncTar -Force -ErrorAction SilentlyContinue
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+
+Write-Host '[2b/4] check systemd units'
+$unitScript = @(
+    'changed=""',
+    'for u in termite-watchdog.service termite-watchdog.timer termite-k230-pulse.service; do',
+    '  if ! cmp -s ~/termite-rover/scripts/$u /etc/systemd/system/$u; then changed="$changed $u"; fi',
+    'done',
+    'if [ -n "$changed" ]; then echo "CHANGED:$changed"; else echo OK; fi'
+) -join "`n"
+$unitCheck = $unitScript | ssh -o BatchMode=yes $Jetson "tr -d '\r' | bash -s"
+if ($LASTEXITCODE -ne 0) { throw '检查 systemd 单元失败' }
+if ($unitCheck -match '^CHANGED:(.*)$') {
+    $changedUnits = $Matches[1].Trim()
+    $installScript = @(
+        'if sudo -n true 2>/dev/null; then',
+        '  for u in termite-watchdog.service termite-watchdog.timer termite-k230-pulse.service; do',
+        '    sudo -n cp ~/termite-rover/scripts/$u /etc/systemd/system/$u',
+        '  done',
+        '  sudo -n systemctl daemon-reload',
+        '  echo INSTALLED',
+        'else',
+        '  echo NEED_SUDO',
+        'fi'
+    ) -join "`n"
+    $installRes = $installScript | ssh -o BatchMode=yes $Jetson "tr -d '\r' | bash -s"
+    if ($installRes -match 'INSTALLED') {
+        Write-Host "  systemd 单元已更新（daemon-reload）：$changedUnits"
+    } else {
+        Write-Host "  systemd 单元有变化但 sudo 需要密码：$changedUnits"
+        Write-Host "  请手动执行：ssh $Jetson 'sudo cp ~/termite-rover/scripts/termite-watchdog.service ~/termite-rover/scripts/termite-watchdog.timer ~/termite-rover/scripts/termite-k230-pulse.service /etc/systemd/system/ && sudo systemctl daemon-reload'"
+    }
+} else {
+    Write-Host '  systemd 单元一致'
+}
 
 if (-not $SkipBuild) {
     Write-Host '[3/4] colcon build termite_interfaces + termite_bringup'

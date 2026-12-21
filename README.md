@@ -22,7 +22,7 @@
 **当前基线**：`v0.9.0-firmware`（2026-12-11），hex SHA256 `BA112EF3…3902AE`，
 详见 [docs/发布说明-v0.9.0.md](docs/发布说明-v0.9.0.md)。
 
-**2026-12-22 新增（T10.2 收尾）**：K230 反向脉冲对时完成在线化——K230 IO50 每 1s 5ms 高脉冲 → Jetson pin7（GPIO216），宿主机 `termite-k230-pulse.service` 常驻捕获，`vision_receiver` 的 `PulseMapper` 用帧内 `p/pn` 线性映射给 `/detections` 打真实主机时间戳（回退旧 `OffsetEstimator`，K230 重启 `pn` 归零自动重配对）；离线绝对延迟 P50 **50.06ms** / P95 **51.44ms**，在线 `/detections` age P50 **57.59ms** / P95 **78.05ms**；15 分钟回归 PASS（898s，脉冲 1.00Hz、`/detections` 8.80Hz、0 坏帧、fallback 恒定、32/32 health PASS、容器 0 重启）。`scripts/watchdog.sh` 增加 `/termite/detection`、`/scan` 连续 2 轮无数据自动 `pkill` 节点由 respawn 重开串口（修掉 `/odom_raw` 正常时提前 `exit 0` 导致检查不执行的 bug），SIGSTOP 故障注入实测自动恢复、健康 PASS。接线/协议/踩坑见 [docs/WonderMK接线与对时.md](docs/WonderMK接线与对时.md)。
+**2026-12-22 新增（T10.2 收尾）**：K230 反向脉冲对时完成在线化——K230 IO50 每 1s 5ms 高脉冲 → Jetson pin7（GPIO216），宿主机 `termite-k230-pulse.service` 常驻捕获，`vision_receiver` 的 `PulseMapper` 用帧内 `p/pn` 线性映射给 `/detections` 打真实主机时间戳（回退旧 `OffsetEstimator`，K230 重启 `pn` 归零自动重配对）；离线绝对延迟 P50 **50.06ms** / P95 **51.44ms**，在线 `/detections` age P50 **57.59ms** / P95 **78.05ms**；15 分钟回归 PASS（898s，脉冲 1.00Hz、`/detections` 8.80Hz、0 坏帧、fallback 恒定、32/32 health PASS、容器 0 重启）。`scripts/watchdog.sh` 增加 `/termite/detection`、`/scan` 连续 2 轮无数据自动 `pkill` 节点由 respawn 重开串口（修掉 `/odom_raw` 正常时提前 `exit 0` 导致检查不执行的 bug），SIGSTOP 故障注入实测自动恢复、健康 PASS。接线/协议/踩坑见 [docs/WonderMK接线与对时.md](docs/WonderMK接线与对时.md)。**后续收尾**：`scripts/deploy.ps1` 自动同步宿主机 3 个 tools 脚本并检查 systemd 单元一致性；`scripts/health.sh` 增加 K230 脉冲捕获服务/日志新鲜度检查（计入 `RESULT: PASS`，负向自测触发 `WARN`）；`/scan` 分支 SIGSTOP `rplidar_node` 故障注入同样自动 respawn 恢复、健康 PASS。脉冲映射后融合复测：`/detections` age P50 **57.89** / P95 **77.31ms**（25s），`fusion_grid` vision age P50 **110.3** / P95 **165.8ms**（<300ms，四项 pass），23s 静止 bag 核对 204 帧接收−stamp P50 51.79 / P95 54.94ms、231 条融合状态与 header stamp 关系 230/231 误差 <1ms（无重复修正），详见 [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md)。
 
 ## 文档导航
 
@@ -71,7 +71,7 @@
 | [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证（`-Mode patrol`）与现场用法 |
 | [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 15 分钟浸泡 PASS；K230 静默离线事件；30 分钟 dmesg/udev 监测 PASS；2 小时长稳 FAIL 并定位约 60min 停帧规律；MAX_SEC=0 修复后 70 分钟复测 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
-| [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标（含 Wi-Fi CSI 接入） |
+| [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md) | 10 Hz 公共栅格与 age P95 指标（含 Wi-Fi CSI 接入、2026-12-22 脉冲对时后复测） |
 | [docs/WiFi_CSI接入.md](docs/WiFi_CSI接入.md) | ESP32-S3 Wi-Fi CSI：路由器看不到设备的原因、协议/节点/录包/融合实测与上板步骤 |
 | [docs/CSI离线分析.md](docs/CSI离线分析.md) | 5 分钟真机 CSI 录包导出（15049 帧/50.15Hz）与离线幅度/相位/子载波稳定性分析（含 PNG） |
 | [docs/CSI雷达离线对齐.md](docs/CSI雷达离线对齐.md) | CSI 与毫米波检测 2.56s 窗口离线对齐（235 窗口/234 有 CSI）与输出字段说明 |

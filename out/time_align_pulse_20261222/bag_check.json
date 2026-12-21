@@ -1,0 +1,120 @@
+{
+  "bag": "/root/ros2_ws/bags/pulse_check_20261222",
+  "counts": {
+    "det": 204,
+    "fstate": 231,
+    "fstatus": 3,
+    "tstatus": 3
+  },
+  "detections": {
+    "recv_minus_stamp_ms": {
+      "n": 204,
+      "min": 49.205,
+      "p50": 51.785,
+      "p95": 54.943,
+      "max": 58.299,
+      "mean": 52.086
+    },
+    "interval_ms": {
+      "n": 203,
+      "min": 104.942,
+      "p50": 112.696,
+      "p95": 118.455,
+      "max": 121.114,
+      "mean": 113.086
+    },
+    "stamp_inversions": 0,
+    "stamp_span_s": 22.956,
+    "age_below_minus_5ms": 0,
+    "metric_age_equals_bag_recv_minus_stamp": true
+  },
+  "fusion_state": {
+    "n_vision": 231,
+    "vision_age_ms": {
+      "n": 231,
+      "min": 55.1,
+      "p50": 110.3,
+      "p95": 161.7,
+      "max": 178.0,
+      "mean": 111.21
+    },
+    "vision_valid": {
+      "vision": 231,
+      "total": 231
+    },
+    "reported_age_minus_expected_ms": {
+      "n": 230,
+      "min": -0.462,
+      "p50": -0.005,
+      "p95": 0.249,
+      "max": 114.881,
+      "mean": 3.425
+    },
+    "nearest_detection_stamp_error_ms": {
+      "n": 231,
+      "min": 0.0,
+      "p50": 0.045,
+      "p95": 0.295,
+      "max": 113.107,
+      "mean": 0.564
+    },
+    "bag_recv_minus_state_stamp_ms": {
+      "n": 230,
+      "min": 0.189,
+      "p50": 0.768,
+      "p95": 3.448,
+      "max": 6.308,
+      "mean": 1.241
+    },
+    "reported_age_minus_expected_within_1ms_ratio": 0.9696
+  },
+  "fusion_status_last": {
+    "window_s": 10.0,
+    "age_p50_ms": {
+      "scan": 80.1,
+      "vision": 107.8,
+      "radar": 804.8,
+      "csi": 18.8
+    },
+    "age_p95_ms": {
+      "scan": 146.0,
+      "vision": 160.7,
+      "radar": 1370.3,
+      "csi": 20.9
+    },
+    "limits_ms": {
+      "vision": 300.0,
+      "scan": 250.0,
+      "radar": 3000.0,
+      "csi": 250.0
+    },
+    "pass": {
+      "scan": true,
+      "vision": true,
+      "radar": true,
+      "csi": true
+    }
+  },
+  "time_align_status_last": {
+    "window_s": 10.0,
+    "rates_hz": {
+      "scan": 6.6,
+      "vision": 8.9,
+      "radar": 0.8
+    },
+    "matched": 8,
+    "align_rate": 1.0,
+    "spread_p50_ms": 59.3,
+    "spread_p95_ms": 146.4,
+    "pair_p50_ms": {
+      "scan_vision": 37.7,
+      "scan_radar": 39.3,
+      "vision_radar": 29.2
+    },
+    "pair_p95_ms": {
+      "scan_vision": 125.9,
+      "scan_radar": 105.8,
+      "vision_radar": 45.4
+    }
+  }
+}
