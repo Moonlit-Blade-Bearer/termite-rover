@@ -127,6 +127,11 @@
 - 25.24s `latency_probe`（`out/time_align_pulse_20261222/latency_probe.json`）：`/detections` n=222，age P50 **57.89** / P95 **77.31ms**（min 50.86 / max 109.21）；`/time_align/status` align_rate 1.0、spread P50 60.7/P95 74.9ms；`fusion_grid` vision age P50 **110.3** / P95 **165.8ms**（<300ms，含 10Hz 栅格等待 0–113ms），scan/radar/csi/vision 四项 pass。
 - 23s 静止 bag（Jetson `~/ros2_ws/bags/pulse_check_20261222`，分析 `out/time_align_pulse_20261222/bag_check.json`）：204 帧 `/detections` 录包接收−stamp P50 **51.79** / P95 **54.94ms**、0 逆序；231 条 `/fusion/state` 中 230 条 `age_ms.vision` 与 `state.stamp − header.stamp` 误差 <1ms（唯一例外是录包前已到的首帧），确认下游无重复修正。详见 `docs/T10.3-时间对齐.md`。
 
+### 5.5 检测雷达优化后最终复测（2026-12-22 01:22）
+
+- `out/radar_latency_20261222/latency_probe_final.json`（25.22s）：`/detections` age P50 **53.33** / P95 **58.43ms**；检测雷达 infer P50 **44.6** / P95 **62.2ms**、总 age P50 **54.3** / P95 **73.4ms**；`fusion_grid` vision 105.7/156.7ms、radar 714.4/1277.7ms（limit 3000）、scan 80.4/154.6、csi 18.3/19.5，四项 pass。
+- 看门狗 `scripts/watchdog.sh` 已改为单次 6s 轻量 rclpy 四路探针（`nice -n 19`），并新增 `/detections` 断流兜底：连续 2 轮无数据且 `/dev/k230` 存在时重拉 `vision_receiver`；设备不存在只记日志跳过。详见 `docs/系统固化与运维.md` 第四节、`docs/延迟标定.md` 第 7 节。
+
 ## 6. 复现与日常检查
 
 ```powershell
@@ -166,5 +171,5 @@ docker exec termite_ros2 bash -lc 'source /opt/ros/humble/install/setup.bash && 
 4. **串口 100ms 读超时**：`vision_receiver` 已改为 `timeout=0.02` + `in_waiting`；如再改串口读取逻辑，注意别退化。
 5. **`pkill -f 'vision_receiver --ros-args'` 会杀掉自己的 `docker exec bash -c`**：应 `pgrep -f 'vision_receiver --ros-[a]rgs'` 取 PID 再 `kill -STOP/-CONT`。
 6. **K230 SD 卡上传**：该固件 `binascii.a2b_base64` 只收 bytes，用 `ubinascii.a2b_base64(str)` 分块传；写完必须 `f.close()`；写卡报 EPERM/USB 卡住时断电重插或换读卡器。`main.py` 不能改名/删除，改了 `detector.py` 必须同步重生成 `main.py`（CRC 0xFB4C）。
-7. **USB Hub 重枚举**：K230/雷达/激光雷达共享 Hub 时插拔可能让节点进程活着但串口 fd 失效；现由 `scripts/watchdog.sh` 按 `/termite/detection`、`/scan` 连续 2 轮无数据自动 `pkill` 节点由 launch respawn 恢复（见系统固化与运维文档）。
+7. **USB Hub 重枚举 / K230 断流**：K230/雷达/激光雷达共享 Hub 时插拔可能让节点进程活着但串口 fd 失效；现由 `scripts/watchdog.sh` 单次 6s 轻量探针检查四路，`/termite/detection`、`/scan`、`/detections` 连续 2 轮无数据时：雷达/激光雷达直接 `pkill` 由 respawn 恢复；`/detections` 仅在 `/dev/k230` 存在时重拉 `vision_receiver`，设备不存在只记日志（等待枚举/重插）。若设备在而 K230 固件自身静默卡死，重拉接收节点可能仍无效，需重插/断电 K230。
 8. **不烧 K230 固件**：`v0.9.0-firmware` 冻结，只改 SD 卡脚本；不要动默认 `COMMUNICATION_PROTOCOL="i2c"` 等固件配置。

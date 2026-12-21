@@ -24,6 +24,8 @@
 
 **2026-12-22 新增（T10.2 收尾）**：K230 反向脉冲对时完成在线化——K230 IO50 每 1s 5ms 高脉冲 → Jetson pin7（GPIO216），宿主机 `termite-k230-pulse.service` 常驻捕获，`vision_receiver` 的 `PulseMapper` 用帧内 `p/pn` 线性映射给 `/detections` 打真实主机时间戳（回退旧 `OffsetEstimator`，K230 重启 `pn` 归零自动重配对）；离线绝对延迟 P50 **50.06ms** / P95 **51.44ms**，在线 `/detections` age P50 **57.59ms** / P95 **78.05ms**；15 分钟回归 PASS（898s，脉冲 1.00Hz、`/detections` 8.80Hz、0 坏帧、fallback 恒定、32/32 health PASS、容器 0 重启）。`scripts/watchdog.sh` 增加 `/termite/detection`、`/scan` 连续 2 轮无数据自动 `pkill` 节点由 respawn 重开串口（修掉 `/odom_raw` 正常时提前 `exit 0` 导致检查不执行的 bug），SIGSTOP 故障注入实测自动恢复、健康 PASS。接线/协议/踩坑见 [docs/WonderMK接线与对时.md](docs/WonderMK接线与对时.md)。**后续收尾**：`scripts/deploy.ps1` 自动同步宿主机 3 个 tools 脚本并检查 systemd 单元一致性；`scripts/health.sh` 增加 K230 脉冲捕获服务/日志新鲜度检查（计入 `RESULT: PASS`，负向自测触发 `WARN`）；`/scan` 分支 SIGSTOP `rplidar_node` 故障注入同样自动 respawn 恢复、健康 PASS。脉冲映射后融合复测：`/detections` age P50 **57.89** / P95 **77.31ms**（25s），`fusion_grid` vision age P50 **110.3** / P95 **165.8ms**（<300ms，四项 pass），23s 静止 bag 核对 204 帧接收−stamp P50 51.79 / P95 54.94ms、231 条融合状态与 header stamp 关系 230/231 误差 <1ms（无重复修正），详见 [docs/T10.3-时间对齐.md](docs/T10.3-时间对齐.md)。
 
+**2026-12-22 续（看门狗降载 / 检测雷达单线程 / 新基线 bag）**：`scripts/watchdog.sh` 改为单次 6s 轻量 rclpy 四路探针（`nice -n 19`，旧版每 2 分钟串行 3 个 `ros2 topic hz` 进程约 30–40s，实测抢 CPU 把检测雷达推理 P95 拖到 2.4s）；新增 K230 `/detections` 断流兜底（连续 2 轮无数据、`/dev/k230` 在则重拉 `vision_receiver`，设备不在只告警），雷达/激光/K230 四分支 SIGSTOP 故障注入均 PASS。`termite_detector.py` 固定 OpenBLAS/torch 单线程后：雷达推理 **infer P50 44.6 / P95 62.2ms**（优化前 585/2389ms）、总 age P50 54.3 / P95 73.4ms，`fusion_grid` radar age P50 714 / P95 1278ms（limit 3000），四项 pass；`health.sh` 探针同样 `nice -n 19`；最终 25s `latency_probe` `/detections` age P50 53.3 / P95 58.4ms。新录 **2026-12-22 脉冲对时版静止全链路 bag**（58.5s / 14,956 条 / 15 话题 / 8.2MB，`~/ros2_ws/bags/static_pulse_20261222`，含 CSI/fusion/time_align 状态），回放冒烟 PASS，详见 [docs/静止bag基线.md](docs/静止bag基线.md)、[docs/延迟标定.md](docs/延迟标定.md) 第 7 节。
+
 ## 文档导航
 
 | 文件 | 内容 |
@@ -67,7 +69,7 @@
 | [scripts/nav2_patrol.sh](scripts/nav2_patrol.sh) | T4.3 航点巡检：NavigateToPose 超时取消/重试/成功率统计 |
 | [scripts/foxglove_bridge.sh](scripts/foxglove_bridge.sh) | Foxglove 只读 WebSocket 桥（0.8.5 legacy，独立容器，domain 42，`capabilities=[connectionGraph]`，支持 `--detach/--stop`） |
 | [foxglove/termite_layout.json](foxglove/termite_layout.json) | Foxglove 现场布局：3D `/scan`+`/map`+TF、`/cmd_vel` 曲线、检测/雷达原始消息、日志 |
-| [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-15 静止全链路 bag（58.4s/11,281 条，含 K230 `/detections` 522 条）与回放方式 |
+| [docs/静止bag基线.md](docs/静止bag基线.md) | 2026-12-22 脉冲对时版全链路 bag（58.5s/14,956 条/15 话题，含绝对时间戳与 CSI/fusion）与 2026-12-15 旧基线、回放方式 |
 | [docs/航点巡检脚本.md](docs/航点巡检脚本.md) | T4.3 航点 YAML、超时取消/重试/成功率门槛、mock 8/10 验证（`-Mode patrol`）与现场用法 |
 | [docs/全传感器静止浸泡.md](docs/全传感器静止浸泡.md) | 15 分钟浸泡 PASS；K230 静默离线事件；30 分钟 dmesg/udev 监测 PASS；2 小时长稳 FAIL 并定位约 60min 停帧规律；MAX_SEC=0 修复后 70 分钟复测 PASS |
 | [docs/K230视觉链路.md](docs/K230视觉链路.md) | K230 端侧 YOLO、帧协议、开机自启 |
@@ -78,7 +80,7 @@
 | [docs/CSI双模特征分析.md](docs/CSI双模特征分析.md) | 192 子载波幅度/相位窗口特征向量、PCA 与毫米波字段相关性基线（NPZ/图） |
 | [docs/CSI场景对比实验.md](docs/CSI场景对比实验.md) | 场景对比实验流程：一键录制/分析管线、对比报告（MD/CSV/JSON/图）与指标说明；基线归档 `out/csi_scenes/empty/` |
 | [docs/CSI双模融合离线基线.md](docs/CSI双模融合离线基线.md) | 双模融合离线基线：1.28/2.56/5.12s 窗口、子载波选择、相位差分、radar/csi/fusion 岭回归对比（`scripts/csi_fusion_baseline.py`） |
-| [docs/延迟标定.md](docs/延迟标定.md) | T10.2 每条链路延迟标定：探针 `tools/latency_probe.py` 实测 CSI/视觉/雷达/激光/里程计/IMU 固定延迟与采样/推理耗时 |
+| [docs/延迟标定.md](docs/延迟标定.md) | T10.2 每条链路延迟标定：探针 `tools/latency_probe.py` 实测 CSI/视觉/雷达/激光/里程计/IMU 固定延迟与采样/推理耗时；含 2026-12-22 检测雷达单线程优化排查 |
 | [docs/WonderMK接线与对时.md](docs/WonderMK接线与对时.md) | WonderMK K230 4P 座引脚/实物孔位、反向脉冲对时接线、在线 `PulseMapper`、复现与踩坑 |
 | [firmware/esp32s3-csi/README.md](firmware/esp32s3-csi/README.md) | ESP32-S3 CSI 采集固件构建、二进制帧协议、原厂 `csi_send` 备份与烧录说明 |
 | [docs/白蚁数据集审计报告.md](docs/白蚁数据集审计报告.md) | 747 会话数据集的全量审计（采集质量 / 标签一致性 / 配对能量检验 / 问题清单） |

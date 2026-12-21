@@ -40,7 +40,7 @@ else
 fi
 
 echo "=== ROS 直连体检（6s 采样，不依赖 ros2 CLI daemon）==="
-docker exec -i -e PULSE_OK="$pulse_ok" "$C" bash -lc "$ROS && python3 -" <<'PY'
+docker exec -i -e PULSE_OK="$pulse_ok" "$C" bash -lc "$ROS && nice -n 19 python3 -" <<'PY'
 import os
 import time
 

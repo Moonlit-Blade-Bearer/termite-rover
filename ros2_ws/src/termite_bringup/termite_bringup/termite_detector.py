@@ -20,15 +20,24 @@ import threading
 import time
 from collections import deque
 
-import numpy as np
-import rclpy
-import serial
-import torch
-from rclpy.node import Node
-from termite_interfaces.msg import TermiteDetection
+# 2026-12-22：256x160 小矩阵 SVD/小 CNN 在 4 核 Jetson 上多线程反而更慢，
+# 且会和监控探针抢 CPU（实测单线程 SVD+CNN ≈40ms vs 多线程 170ms+）。
+# OpenBLAS 环境变量必须在 import numpy 之前设置；torch 线程数在 import 后设置。
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+os.environ.setdefault('OMP_NUM_THREADS', '1')
+os.environ.setdefault('MKL_NUM_THREADS', '1')
 
-from termite_bringup.depth_calibration import correct_depth, depth_band
-from termite_bringup.radar_iq import FrameAssembler, PacketStreamParser
+import numpy as np  # noqa: E402
+import rclpy  # noqa: E402
+import serial  # noqa: E402
+import torch  # noqa: E402
+from rclpy.node import Node  # noqa: E402
+from termite_interfaces.msg import TermiteDetection  # noqa: E402
+
+from termite_bringup.depth_calibration import correct_depth, depth_band  # noqa: E402
+from termite_bringup.radar_iq import FrameAssembler, PacketStreamParser  # noqa: E402
+
+torch.set_num_threads(1)
 
 sys.path.insert(0, '/root/ros2_ws/ml')
 import config as C          # noqa: E402

@@ -1,0 +1,336 @@
+{
+  "bag": "/root/ros2_ws/bags/static_pulse_20261222",
+  "duration_s": 58.508,
+  "total_messages": 14956,
+  "counts": {
+    "/odom_raw": 2733,
+    "/map": 31,
+    "/odometry/filtered": 1756,
+    "/detections": 519,
+    "/tf_static": 68,
+    "/wifi/csi": 2935,
+    "/tf": 4676,
+    "/fusion/state": 585,
+    "/ros_robot_controller/imu_raw": 1146,
+    "/scan": 385,
+    "/termite/detection": 46,
+    "/ros_robot_controller/battery": 55,
+    "/wifi/csi/status": 11,
+    "/time_align/status": 5,
+    "/fusion/status": 5
+  },
+  "decode_errors": 0,
+  "header_age_ms": {
+    "/scan": {
+      "recv_minus_stamp": {
+        "n": 385,
+        "min": 122.07,
+        "p50": 151.1,
+        "p95": 173.68,
+        "max": 180.88,
+        "mean": 151.28
+      },
+      "interval": {
+        "n": 384,
+        "min": 122.61,
+        "p50": 151.7,
+        "p95": 174.11,
+        "max": 177.73,
+        "mean": 151.71
+      }
+    },
+    "/odom_raw": {
+      "recv_minus_stamp": {
+        "n": 2733,
+        "min": 0.98,
+        "p50": 1.31,
+        "p95": 2.22,
+        "max": 11.46,
+        "mean": 1.47
+      },
+      "interval": {
+        "n": 2732,
+        "min": 14.92,
+        "p50": 21.28,
+        "p95": 22.74,
+        "max": 32.17,
+        "mean": 21.42
+      }
+    },
+    "/odometry/filtered": {
+      "recv_minus_stamp": {
+        "n": 1756,
+        "min": 8.46,
+        "p50": 19.79,
+        "p95": 28.1,
+        "max": 39.62,
+        "mean": 19.69
+      },
+      "interval": {
+        "n": 1755,
+        "min": 11.86,
+        "p50": 33.41,
+        "p95": 39.5,
+        "max": 56.25,
+        "mean": 33.33
+      }
+    },
+    "/ros_robot_controller/imu_raw": {
+      "recv_minus_stamp": {
+        "n": 1146,
+        "min": 0.8,
+        "p50": 1.09,
+        "p95": 3.77,
+        "max": 9.18,
+        "mean": 1.44
+      },
+      "interval": {
+        "n": 1145,
+        "min": 38.87,
+        "p50": 52.36,
+        "p95": 55.17,
+        "max": 64.99,
+        "mean": 50.99
+      }
+    },
+    "/detections": {
+      "recv_minus_stamp": {
+        "n": 519,
+        "min": 48.89,
+        "p50": 51.59,
+        "p95": 54.95,
+        "max": 59.63,
+        "mean": 51.87
+      },
+      "interval": {
+        "n": 518,
+        "min": 103.27,
+        "p50": 112.43,
+        "p95": 117.98,
+        "max": 125.25,
+        "mean": 112.87
+      }
+    },
+    "/termite/detection": {
+      "recv_minus_stamp": {
+        "n": 46,
+        "min": 45.11,
+        "p50": 51.48,
+        "p95": 60.16,
+        "max": 65.18,
+        "mean": 52.9
+      },
+      "interval": {
+        "n": 45,
+        "min": 1247.75,
+        "p50": 1265.52,
+        "p95": 1428.76,
+        "max": 1482.91,
+        "mean": 1278.89
+      }
+    }
+  },
+  "detections": {
+    "frames": 519,
+    "stamp_span_s": 58.471,
+    "stamp_inversions": 0,
+    "frames_with_boxes": 0,
+    "frame_ids": [
+      "k230_camera"
+    ]
+  },
+  "radar": {
+    "messages": 46,
+    "infer_ms": {
+      "n": 46,
+      "min": 39.5,
+      "p50": 44.11,
+      "p95": 52.19,
+      "max": 56.35,
+      "mean": 44.86
+    },
+    "publish_latency_ms": {
+      "n": 46,
+      "min": 44.3,
+      "p50": 50.4,
+      "p95": 59.45,
+      "max": 64.3,
+      "mean": 51.53
+    },
+    "detected_true": 0,
+    "frame_ids": [
+      "radar"
+    ],
+    "valid_all": true
+  },
+  "fusion": {
+    "state": {
+      "n": 585,
+      "vision_age_ms": {
+        "n": 585,
+        "min": 53.1,
+        "p50": 108.6,
+        "p95": 159.98,
+        "max": 172.8,
+        "mean": 109.0
+      },
+      "valid_counts": {
+        "scan": 585,
+        "vision": 585,
+        "radar": 585,
+        "csi": 585,
+        "total": 585
+      },
+      "vision_age_minus_expected_ms": {
+        "n": 585,
+        "min": -0.54,
+        "p50": 0.01,
+        "p95": 0.25,
+        "max": 114.75,
+        "mean": 2.11
+      },
+      "vision_match_within_1ms_ratio": 0.9812
+    },
+    "status_windows": 5,
+    "status_all_pass": true,
+    "status_vision_age_p95_ms": {
+      "n": 5,
+      "min": 156.9,
+      "p50": 159.7,
+      "p95": 160.46,
+      "max": 160.6,
+      "mean": 159.24
+    },
+    "status_radar_age_p95_ms": {
+      "n": 5,
+      "min": 1242.0,
+      "p50": 1263.6,
+      "p95": 1279.44,
+      "max": 1279.8,
+      "mean": 1261.68
+    },
+    "status_last": {
+      "window_s": 10.0,
+      "age_p50_ms": {
+        "scan": 79.2,
+        "vision": 111.0,
+        "radar": 658.6,
+        "csi": 18.7
+      },
+      "age_p95_ms": {
+        "scan": 147.1,
+        "vision": 159.1,
+        "radar": 1278.0,
+        "csi": 19.3
+      },
+      "limits_ms": {
+        "vision": 300.0,
+        "scan": 250.0,
+        "radar": 3000.0,
+        "csi": 250.0
+      },
+      "pass": {
+        "scan": true,
+        "vision": true,
+        "radar": true,
+        "csi": true
+      }
+    }
+  },
+  "time_align": {
+    "windows": 5,
+    "align_rate_min": 1.0,
+    "align_rate_max": 1.0,
+    "spread_p95_ms": {
+      "n": 5,
+      "min": 208.3,
+      "p50": 214.4,
+      "p95": 226.88,
+      "max": 228.0,
+      "mean": 217.04
+    },
+    "last": {
+      "window_s": 10.0,
+      "rates_hz": {
+        "scan": 6.6,
+        "vision": 8.8,
+        "radar": 0.8
+      },
+      "matched": 8,
+      "align_rate": 1.0,
+      "spread_p50_ms": 174.8,
+      "spread_p95_ms": 222.4,
+      "pair_p50_ms": {
+        "scan_vision": 126.4,
+        "scan_radar": 174.8,
+        "vision_radar": 37.6
+      },
+      "pair_p95_ms": {
+        "scan_vision": 154.2,
+        "scan_radar": 222.4,
+        "vision_radar": 86.6
+      }
+    }
+  },
+  "misc": {
+    "wifi_csi_hz": 50.16,
+    "wifi_csi_interval_ms": {
+      "n": 2934,
+      "min": 2.61,
+      "p50": 20.0,
+      "p95": 23.13,
+      "max": 104.6,
+      "mean": 19.92
+    },
+    "wifi_csi_status_last": {
+      "bad_crc": 2,
+      "bad_crc_window": 0,
+      "bad_length": 0,
+      "bad_length_window": 0,
+      "board_age_s": 2.846,
+      "board_callbacks": 457603,
+      "board_callbacks_window": 251,
+      "board_dropped": 0,
+      "board_dropped_window": 0,
+      "board_max_tx_us": 3902,
+      "board_queue_capacity": 48,
+      "board_queue_high_water": 1,
+      "board_udp_packets": 456356,
+      "board_udp_window": 250,
+      "connected": true,
+      "frames": 252,
+      "last_age_s": 0.002,
+      "last_channel": 9,
+      "last_csi_len": 384,
+      "last_rssi": -47,
+      "mdns_discovery": true,
+      "mdns_host": "termite-esp32s3.local",
+      "mdns_resolved": "192.168.0.100",
+      "rate_hz": 50.4,
+      "seq_dropped": 3,
+      "seq_dropped_window": 0,
+      "skipped_bytes": 1697,
+      "skipped_bytes_window": 0,
+      "total_frames": 601712,
+      "trigger_errors": 0,
+      "trigger_errors_window": 0,
+      "trigger_gap_max_ms": 23.8,
+      "trigger_hz": 50.0,
+      "trigger_ip": "192.168.0.100",
+      "trigger_port": 5000,
+      "trigger_sent": 608267,
+      "trigger_sent_window": 250,
+      "window_s": 5.0
+    },
+    "map_last": [
+      68,
+      79,
+      0.05000000074505806
+    ],
+    "battery_mv_first_last": [
+      12240,
+      12244
+    ],
+    "tf_static_messages": 68
+  }
+}

@@ -3,7 +3,12 @@
 #   0) wlan0 DHCP IP 变化 → docker restart termite_ros2 + 重启 Foxglove 桥（若在跑）
 #      （主栈 CycloneDDS 已固定绑 docker0，此项是兜底：保证 DDS/桥始终按新网络重新就绪）
 #   1) 容器没跑 → docker start
-#   2) /odom_raw 连续 3 次无数据 → docker restart（对付"进程活着但 ROS 卡死"）
+#   2) 一次 6s 轻量 rclpy 探针同时看 /odom_raw、/termite/detection、/scan、/detections
+#      （探针用 nice -n 19；旧版每轮串行起 3 个 ros2 CLI/topic hz 进程，每次 ~30s，
+#        在 4 核 Jetson 上会明显抢占 CPU，导致检测雷达推理延迟尖峰）
+#   3) /odom_raw 连续 3 轮无数据 → docker restart 容器
+#      /termite/detection、/scan 连续 2 轮无数据 → pkill 对应节点，launch respawn 重开串口
+#      /detections 连续 2 轮无数据：/dev/k230 在则 pkill vision_receiver；设备不在则只记日志
 #   注意：odom_publisher 实际发布的原始里程计话题是 /odom_raw，
 #        EKF 融合后的结果是 /odometry/filtered，不存在 /odom 这个话题。
 set -u
@@ -12,10 +17,18 @@ C=termite_ros2
 STATE_DIR="${STATE_DIR:-/var/lib}"
 STATE="$STATE_DIR/termite-watchdog.fail"
 IP_STATE="$STATE_DIR/termite-watchdog.wlan0_ip"
+RADAR_STATE="$STATE_DIR/termite-watchdog.radar_fail"
+LIDAR_STATE="$STATE_DIR/termite-watchdog.lidar_fail"
+VISION_STATE="$STATE_DIR/termite-watchdog.vision_fail"
+K230_DEV="${K230_DEV:-/dev/k230}"
 FOXGLOVE_SCRIPT="${FOXGLOVE_SCRIPT:-/home/chl/termite-rover/scripts/foxglove_bridge.sh}"
 ROS='source /opt/ros/humble/install/setup.bash && source /root/ros2_ws/install/setup.bash && export ROS_DOMAIN_ID=42'
 
 log() { logger -t termite-watchdog "$*"; }
+
+reset_topic_states() {
+  rm -f "$RADAR_STATE" "$LIDAR_STATE" "$VISION_STATE"
+}
 
 # ---- 0) wlan0 IP 变化检测 ----
 CUR_IP="$(ip -4 -o addr show dev wlan0 2>/dev/null | awk '{print $4}' | head -1)"
@@ -28,6 +41,7 @@ if [ -n "$CUR_IP" ]; then
       log "wlan0 IP 变化：$PREV_IP → $CUR_IP，重启容器和 Foxglove 桥"
       docker restart "$C" >/dev/null 2>&1 || docker start "$C" >/dev/null 2>&1
       echo 0 > "$STATE"
+      reset_topic_states
       if docker ps --format '{{.Names}}' | grep -qx termite_foxglove_bridge; then
         bash "$FOXGLOVE_SCRIPT" --stop >/dev/null 2>&1 || true
         bash "$FOXGLOVE_SCRIPT" --detach >/dev/null 2>&1 || true
@@ -46,6 +60,7 @@ if ! docker inspect -f '{{.State.Running}}' "$C" 2>/dev/null | grep -q true; the
   log "容器未运行，执行 docker start"
   docker start "$C" >/dev/null 2>&1
   echo 0 > "$STATE"
+  reset_topic_states
   exit 0
 fi
 
@@ -56,10 +71,77 @@ if [ ! -e /dev/rrc ]; then
   exit 0
 fi
 
-if docker exec "$C" bash -lc "$ROS && timeout 8 ros2 topic hz /odom_raw 2>/dev/null | grep -q average"; then
+# ---- 单次轻量探针：四路话题计数（最多 6s，全部见过即提前结束）----
+odom_raw=0
+radar=0
+scan=0
+vision=0
+probe_out="$(timeout 25 docker exec -i "$C" bash -lc "$ROS && nice -n 19 python3 -" <<'PY'
+import time
+
+
+def _make_counter(counts, key):
+    def _cb(_msg):
+        counts[key] += 1
+    return _cb
+
+
+def main():
+    import rclpy
+    from rclpy.node import Node
+    from nav_msgs.msg import Odometry
+    from sensor_msgs.msg import LaserScan
+    from vision_msgs.msg import Detection2DArray
+    from termite_interfaces.msg import TermiteDetection
+
+    counts = {'odom_raw': 0, 'radar': 0, 'scan': 0, 'vision': 0}
+    rclpy.init()
+    node = Node('watchdog_probe')
+    node.create_subscription(Odometry, '/odom_raw',
+                             _make_counter(counts, 'odom_raw'), 10)
+    node.create_subscription(TermiteDetection, '/termite/detection',
+                             _make_counter(counts, 'radar'), 10)
+    node.create_subscription(LaserScan, '/scan',
+                             _make_counter(counts, 'scan'), 10)
+    node.create_subscription(Detection2DArray, '/detections',
+                             _make_counter(counts, 'vision'), 10)
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < 6.0 and rclpy.ok():
+        rclpy.spin_once(node, timeout_sec=0.05)
+        if all(v > 0 for v in counts.values()):
+            break
+    node.destroy_node()
+    rclpy.shutdown()
+    for key in ('odom_raw', 'radar', 'scan', 'vision'):
+        print('%s=%d' % (key, counts[key]))
+
+
+if __name__ == '__main__':
+    main()
+PY
+)"
+probe_rc=$?
+if [ "$probe_rc" -ne 0 ]; then
+  log "看门狗探针异常（rc=$probe_rc），本轮按四路无数据处理"
+fi
+while IFS='=' read -r key val; do
+  case "${val:-0}" in
+    ''|*[!0-9]*) val=0 ;;
+  esac
+  case "$key" in
+    odom_raw) odom_raw="$val" ;;
+    radar) radar="$val" ;;
+    scan) scan="$val" ;;
+    vision) vision="$val" ;;
+  esac
+done <<< "$probe_out"
+
+# ---- /odom_raw：连续 3 轮无数据重启容器 ----
+if [ "$odom_raw" -gt 0 ]; then
   echo 0 > "$STATE"
 else
-  n=$(cat "$STATE" 2>/dev/null || echo 0)
+  n="$(cat "$STATE" 2>/dev/null || echo 0)"
+  case "$n" in ''|*[!0-9]*) n=0 ;; esac
   n=$((n + 1))
   echo "$n" > "$STATE"
   log "/odom_raw 无数据（连续 $n 次）"
@@ -67,28 +149,51 @@ else
     log "连续 3 次无数据，重启容器"
     docker restart "$C" >/dev/null 2>&1
     echo 0 > "$STATE"
+    reset_topic_states
+    exit 0
   fi
 fi
 
-# ---- 雷达/激光雷达断流自愈（USB Hub 重枚举后节点进程仍在但串口 fd 失效）----
-# 连续 2 轮无数据就 pkill 对应节点，launch 的 respawn=True 会自动拉起并重开串口。
-check_topic() {
-  local topic="$1" state="$2" pat="$3" timeout_s="${4:-12}"
-  if docker exec "$C" bash -lc "$ROS && timeout $timeout_s ros2 topic hz $topic 2>/dev/null | grep -q average"; then
+# ---- 雷达/激光雷达：连续 2 轮无数据 pkill 节点，launch respawn 重开串口 ----
+check_topic_fail() {
+  local topic="$1" state="$2" count="$3" pattern="$4"
+  if [ "$count" -gt 0 ]; then
     rm -f "$state"
     return 0
   fi
   local cnt=0
   [ -f "$state" ] && cnt="$(cat "$state" 2>/dev/null || echo 0)"
+  case "$cnt" in ''|*[!0-9]*) cnt=0 ;; esac
   cnt=$((cnt + 1))
   echo "$cnt" > "$state"
   log "$topic 无数据（连续 $cnt 次）"
   if [ "$cnt" -ge 2 ]; then
-    log "$topic 连续 2 次无数据，重启节点 $pat"
-    docker exec "$C" bash -lc "pkill -TERM -f '$pat' >/dev/null 2>&1 || true" >/dev/null 2>&1 || true
+    log "$topic 连续 2 次无数据，重启节点 $pattern"
+    docker exec "$C" bash -lc "pkill -TERM -f '$pattern' >/dev/null 2>&1 || true" >/dev/null 2>&1 || true
     rm -f "$state"
   fi
 }
 
-check_topic /termite/detection "$STATE_DIR/termite-watchdog.radar_fail" 'termite_detector --ros-[a]rgs' 12
-check_topic /scan "$STATE_DIR/termite-watchdog.lidar_fail" 'rplidar_node --ros-[a]rgs' 12
+check_topic_fail /termite/detection "$RADAR_STATE" "$radar" 'termite_detector --ros-[a]rgs'
+check_topic_fail /scan "$LIDAR_STATE" "$scan" 'rplidar_node --ros-[a]rgs'
+
+# ---- K230 视觉：连续 2 轮无数据，设备在则重拉 vision_receiver；设备不在只告警 ----
+if [ "$vision" -gt 0 ]; then
+  rm -f "$VISION_STATE"
+else
+  vcnt=0
+  [ -f "$VISION_STATE" ] && vcnt="$(cat "$VISION_STATE" 2>/dev/null || echo 0)"
+  case "$vcnt" in ''|*[!0-9]*) vcnt=0 ;; esac
+  vcnt=$((vcnt + 1))
+  echo "$vcnt" > "$VISION_STATE"
+  log "/detections 无数据（连续 $vcnt 次）"
+  if [ "$vcnt" -ge 2 ]; then
+    if [ -e "$K230_DEV" ]; then
+      log "/detections 连续 2 次无数据，重启节点 vision_receiver --ros-[a]rgs"
+      docker exec "$C" bash -lc "pkill -TERM -f 'vision_receiver --ros-[a]rgs' >/dev/null 2>&1 || true" >/dev/null 2>&1 || true
+    else
+      log "/detections 连续 2 次无数据，但 K230 设备 $K230_DEV 不存在，跳过重启（等待枚举/重插）"
+    fi
+    rm -f "$VISION_STATE"
+  fi
+fi
