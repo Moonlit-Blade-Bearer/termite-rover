@@ -12,6 +12,7 @@ import gc
 import os
 import time
 import ujson
+from machine import FPIOA, Pin
 
 KMODEL = '/sdcard/examples/kmodel/yolov8n_320.kmodel'
 W, H = 640, 360
@@ -42,10 +43,21 @@ def crc16(data):
     return crc
 
 
+PULSE_PIN = 50          # J2 4脚/IO50 -> Jetson pin7，每 1s 发一个 5ms 高脉冲
+PULSE_MS = 1000
+PULSE_WIDTH_MS = 5
+
 sensor = None
 yolo = None
+pulse_pin = None
+pulse_seq = 0
+pulse_tick = -1
 seq = 0
 try:
+    fpioa = FPIOA()
+    fpioa.set_function(PULSE_PIN, FPIOA.GPIO50)
+    pulse_pin = Pin(PULSE_PIN, Pin.OUT)
+    pulse_pin.value(0)
     sensor = Sensor(fps=30)
     sensor.reset()
     sensor.set_framesize(w=W, h=H, chn=CAM_CHN_ID_0)
@@ -68,11 +80,23 @@ try:
     print('$READY K230 detector')   # 主机看到这行就认为已就绪
 
     t0 = time.ticks_ms()
+    next_pulse = time.ticks_add(t0, PULSE_MS)
     n = 0
     while True:
         if MAX_SEC > 0 and time.ticks_diff(time.ticks_ms(), t0) > MAX_SEC * 1000:
             print('$TIMEOUT', MAX_SEC)
             break
+
+        # 对时脉冲：每 1s 拉高 GPIO50 5ms，记录上升沿的 K230 ticks_ms
+        if time.ticks_diff(time.ticks_ms(), next_pulse) >= 0:
+            pulse_pin.value(1)
+            pulse_tick = time.ticks_ms()
+            time.sleep_ms(PULSE_WIDTH_MS)
+            pulse_pin.value(0)
+            pulse_seq += 1
+            next_pulse = time.ticks_add(next_pulse, PULSE_MS)
+            if time.ticks_diff(time.ticks_ms(), next_pulse) > 0:
+                next_pulse = time.ticks_add(time.ticks_ms(), PULSE_MS)
 
         img = sensor.snapshot(chn=CAM_CHN_ID_2)
         t_cap = time.ticks_ms()          # 采集时刻（K230 单调时钟）
@@ -90,7 +114,8 @@ try:
 
             dt = time.ticks_diff(time.ticks_ms(), t0)
             fps = round(n * 1000.0 / max(dt, 1), 1)
-            payload = ujson.dumps({'w': W, 'h': H, 'fps': fps, 't': t_cap, 'd': dets})
+            payload = ujson.dumps({'w': W, 'h': H, 'fps': fps, 't': t_cap, 'd': dets,
+                                   'p': pulse_tick, 'pn': pulse_seq})
             crc = crc16(payload.encode())
             seq += 1
             print('$D,%d,%s,%04X' % (seq, payload, crc))
@@ -101,6 +126,8 @@ finally:
     try:
         if sensor is not None:
             sensor.stop()
+        if pulse_pin is not None:
+            pulse_pin.value(0)
         Display.deinit()
         os.exitpoint(os.EXITPOINT_ENABLE_SLEEP)
         time.sleep_ms(200)
