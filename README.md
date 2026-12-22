@@ -44,6 +44,7 @@
 | --- | --- |
 | [docs/plan.md](docs/plan.md) | **核心 roadmap**：M0–M12 里程碑、架构修订表、BOM、风险 |
 | [docs/todo.md](docs/todo.md) | 可勾选执行清单（Phase 0–12） |
+| [docs/汇报-2026-12-22.md](docs/汇报-2026-12-22.md) | 阶段进度汇报（12-02～12-22 新增）与 [简版](docs/汇报-2026-12-22-简版.md) |
 | [docs/操作卡片.md](docs/操作卡片.md) | 现场一页速查：不动车红线、部署/检查/建图/导航/巡检命令与故障对策 |
 | [docs/Foxglove与RemoteSSH.md](docs/Foxglove与RemoteSSH.md) | Foxglove Studio 1.87.0（离线免登录）+ Jetson 只读桥（8765）+ VS Code Remote-SSH；含速度/电池/IMU/CSI 8 面板布局 |
 | [docs/盘点清单.md](docs/盘点清单.md) | 硬件盘点结论 + 采购清单 |
