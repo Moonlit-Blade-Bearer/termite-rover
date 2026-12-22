@@ -28,6 +28,8 @@
 
 **2026-12-22 续②（验证脚本入库 / 严格体检 / K230 USB 复位兜底 / 20 分钟回归）**：新增 `tools/radar_observe.py`、`tools/bench_detector.py`、`tools/analyze_static_bag.py`、`tools/replay_check.py`（`deploy.ps1` 自动同步）；`health.sh --strict` 在 WARN 时退出码 1（默认仍 0，未知参数 2）；看门狗 K230 `/detections` 断流升级为：重拉 `vision_receiver` → 仍无数据则 `scripts/reset_k230_usb.sh` 只对 `1209:abd1` 做 USB sysfs `authorized 0→1` 复位 → 再不行只记日志；台架实测复位后 `/dev/k230` `ttyACM0→ttyACM1`、旧接收节点自动重连、`/detections` 8.82Hz、其他 USB 设备不受影响、`health.sh` PASS；CI 增加 `bash -n scripts/*.sh` 与 `tools/` 语法编译检查。**20 分钟短回归 PASS**（01:42:15–02:02:16，1201s）：脉冲 0.999Hz、`/detections` 8.837Hz（10,525 帧全部脉冲映射、fallback 恒 10、bad_crc/json=0）、检测雷达 fps 99.6–99.8、16/16 `health.sh` PASS（scan 中位 6.66、detections 8.83、radar 0.83、CSI 50.31Hz）、3 次雷达观察 infer P50 40.95–41.05 / P95 45.06–54.55ms、age P95 59.35–76.32ms、看门狗运行 10 次无异常、容器 `restarts=0`、内核 0 USB 事件；汇总见 `out/regression_final_20m_20261222/`。
 
+**2026-12-22 续③（断电恢复验收 / 建图冒烟 / 日志轮转）**：整机断电重启后检查（uptime 6min）：`termite_ros2` healthy、restarts=0；`termite-k230-pulse.service`、`termite-watchdog.timer` 均 enabled+active；看门狗 14:39/14:41 自动运行 2 次无告警；`/dev/k230(ttyACM0)`、`/dev/radar_cfg(ttyUSB2)`、`/dev/radar_data(ttyUSB3)`、`/dev/rrc(ttyACM1)` udev 软链重建；脉冲日志持续 1Hz、`vision_receiver` `pulse=3282 fallback=6`（持续映射）；`health.sh --strict` PASS（scan 6.16、detections 8.83、radar 0.83、CSI 50.29Hz）。`mapping_session.sh --duration 5 --no-save-map` 冒烟 rc=0（21s、预检 11 路全绿、5.286s/1305 条/11 话题均有数据、测试 bag 已清理）。`k230_pulse_capture.py` 加 `RotatingLineWriter`（默认 8MiB 轮转、保留 1 个 `.log.1` 备份）并补 3 项单测，总计 256 项；重启脉冲服务后日志切换正常、`vision_receiver` 持续映射（fallback=6 恒定）、`health.sh --strict` PASS。
+
 ## 文档导航
 
 | 文件 | 内容 |
@@ -119,7 +121,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）、
 `waypoint_core`（航点校验、循环计划、8/10 门槛）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps/巡检配置）。
-当前 253 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
+当前 256 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 23 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
