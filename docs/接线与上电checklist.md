@@ -42,7 +42,7 @@
 2. Jetson 5V 供电（台架用 5V/4A 适配器；**上车双轨 DC-DC 尚未采购**，见 `盘点清单.md` A8）；
 3. 手柄接收器**先插在 RRC-M4 的 USB HOST 口**，再给板子上电（冷启动最稳）；
 4. 等 Jetson 起容器：约 20 s 能 SSH，约 60 s 全栈就绪；
-5. `~/termite-rover/scripts/health.sh` 全绿再动车。
+5. `~/termite-rover/scripts/health.sh --strict` 全绿（`RESULT: PASS`）再动车。
 
 > **不要**在板子运行中把 ST-Link 和手柄接收器同时挂着——两者会抢供电，接收器一加载串口就哑。
 
@@ -100,18 +100,24 @@ pyocd flash -t stm32f407vetx <hex>
 ## 6. 日常 30 秒自检
 
 ```bash
-~/termite-rover/scripts/health.sh
+~/termite-rover/scripts/health.sh --strict
 ```
 
-期望值（RRC-M4 + 雷达 + 激光都接着）：
+期望值（RRC-M4 + 雷达 + 激光 + K230 + CSI 都接着）：
 
 | 项 | 期望 |
 | --- | --- |
 | 容器 | `termite_ros2  Up (healthy)` |
-| `/scan` | ≈6.7 Hz（A1 在 2 kHz 采样下的上限） |
+| 看门狗/脉冲服务 | `termite-watchdog.timer`、`termite-k230-pulse.service` 均 active |
+| K230 脉冲捕获 | `active（... 行，最后更新 0–1s 前）` |
+| `/scan` | ≈6.3–6.7 Hz（A1 在 2 kHz 采样下的上限） |
 | `/odom_raw` | 30–50 Hz（实测 42–47） |
 | `/ros_robot_controller/imu_raw` | ≈19.5 Hz |
+| `/detections` | ≈9 Hz（K230 在线） |
+| `/termite/detection` | ≈0.8 Hz（检测雷达） |
+| `/wifi/csi` | ≈50 Hz（CSI 板在线） |
 | `/map` | 有宽高（建图中） |
 | `map→base_link` | TF 能查到平移 |
+| RESULT | `PASS`（`--strict` 时 WARN 退出码 1） |
 
 异常时按第 4 节排查，仍不行再看 `docs/RRC-M4刷机与解锁排障记录.md`。

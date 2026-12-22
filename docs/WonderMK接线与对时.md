@@ -132,7 +132,7 @@
 ### 5.5 检测雷达优化后最终复测（2026-12-22 01:22）
 
 - `out/radar_latency_20261222/latency_probe_final.json`（25.22s）：`/detections` age P50 **53.33** / P95 **58.43ms**；检测雷达 infer P50 **44.6** / P95 **62.2ms**、总 age P50 **54.3** / P95 **73.4ms**；`fusion_grid` vision 105.7/156.7ms、radar 714.4/1277.7ms（limit 3000）、scan 80.4/154.6、csi 18.3/19.5，四项 pass。
-- 看门狗 `scripts/watchdog.sh` 已改为单次 6s 轻量 rclpy 四路探针（`nice -n 19`），并新增 `/detections` 断流兜底：连续 2 轮无数据且 `/dev/k230` 存在时重拉 `vision_receiver`；设备不存在只记日志跳过。详见 `docs/系统固化与运维.md` 第四节、`docs/延迟标定.md` 第 7 节。
+- 看门狗 `scripts/watchdog.sh` 已改为单次 6s 轻量 rclpy 四路探针（`nice -n 19`）；`/detections` 断流三级策略：连续 2 轮无数据且 `/dev/k230` 存在 → 重拉 `vision_receiver`，再 2 轮无数据 → `reset_k230_usb.sh` 按 `1209:abd1` 做 USB 复位，再不行只记日志等人工；设备不存在只记日志等待枚举/重插。看门狗同时自检脉冲服务（inactive 自动 start；日志 >5s 不更新只告警）。详见 `docs/系统固化与运维.md` 第四节、`docs/延迟标定.md` 第 7 节。
 
 ## 6. 复现与日常检查
 

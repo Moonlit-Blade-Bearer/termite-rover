@@ -32,6 +32,8 @@
 
 **2026-12-22 续④（脉冲服务自检 / 操作卡片更新）**：`watchdog.sh` 增加 K230 脉冲服务检查：`termite-k230-pulse.service` inactive 自动 `systemctl start`；active 但 `k230_pulses.log` >5s 未更新只记日志告警（K230 未接/脉冲停时不盲目重启）；实测停服务后看门狗启动成功、vision `pulse=15001 fallback=6`，旧日志/缺失日志均告警。`docs/操作卡片.md` 更新到 2026-12-22（单探针看门狗、K230 三级自愈、脉冲服务、`health --strict`、新静态 bag/验证工具、故障速查与文档索引）。
 
+**2026-12-22 续⑤（自动存图冒烟 / 旧文档一致性清理）**：`mapping_session.sh --duration 5` 自动存图分支复验 rc=0（25s）：预检全绿（battery 12.462V、imu 19.58、odom 29.97、odom_raw 46.96、radar 0.8、scan 6.39、tf 79.92、vision 8.79、CSI 50.55Hz），`map_saver_cli` 生成 `termite_map_20261222_150953.yaml/.pgm`（PGM 69×94、6499B），测试 bag 与测试地图已清理。旧文档同步：`docs/上车测试计划.md`（battery 12.46–12.52V、上电 `health --strict`/服务检查、K230 相机 TF 待装车实测、建图 11 话题、2026-12-22 两次冒烟记录、手动录包补 CSI 话题）、`docs/全传感器静止浸泡.md`（标注历史记录+当前自愈/优化状态）、`docs/时间同步.md`（K230 改反向脉冲对时）、`docs/接线与上电checklist.md`（`health --strict`、服务/脉冲/K230/检测雷达/CSI 期望值）、`docs/K230视觉链路.md`、`docs/WonderMK接线与对时.md`。
+
 ## 文档导航
 
 | 文件 | 内容 |
