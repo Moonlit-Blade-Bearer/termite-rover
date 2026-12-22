@@ -9,7 +9,7 @@
 | 项 | 结果 |
 | --- | --- |
 | 对时方向 | **反向脉冲：K230 发 → Jetson 收**（原方向 Jetson → K230 反复失败，改用反向） |
-| 当前接线 | K230 物理 **4 脚 IO50** ↔ Jetson **pin 7**（GPIO216 / GPIO09）；K230 物理 **2 脚 GND** ↔ Jetson **pin 6 GND**；J2 这个 4P 口只接 **2 根线**，5V 不接 |
+| 当前接线 | **2026-12-22 起暂时不接**（排查 Jetson 掉线）；恢复时只接 K230 物理 **4 脚 IO50** ↔ Jetson **pin 7**（GPIO216 / GPIO09）这一根信号线；**GND 不接**（USB 已共地，避免地环路）；5V 不接 |
 | K230 端 | `detector.py` 每 1s 在 IO50 发 5ms 高脉冲，检测帧 JSON 追加 `p`（脉冲 ticks_ms）和 `pn`（脉冲序号）；CRC = `0xFB4C` |
 | Jetson 端 | `termite-k230-pulse.service` 常驻捕获 pin7 上升沿写 `k230_pulses.log`；`vision_receiver` 用 `PulseMapper` 在线把 K230 `t` 转成真实主机时间戳，无脉冲时回退旧 `OffsetEstimator` |
 | 离线标定（20.04s） | 绝对延迟 **min 48.12 / P50 50.06 / P95 51.44 / max 52.05ms**（mean 50.11ms，抖动 <4ms）；177 帧/168 帧可映射/20 对脉冲/bad_crc=0 |
@@ -26,7 +26,7 @@
 | 实物脚位 | 信号 | 说明 | 当前接线 |
 | --- | --- | --- | --- |
 | **1** | **5V** | 电源（经 F3 保险） | **不接**（勿与 Jetson 5V 互灌） |
-| **2** | **GND** | 地 | ↔ Jetson pin 6（GND） |
+| **2** | **GND** | 地 | **不接**（USB 已共地；多接这条 GND 线疑似导致 Jetson 掉线） |
 | **3** | **IO51**（UART3_RXD） | 备用；实测在 K230 侧只能输出、读不到输入 | 悬空 |
 | **4** | **IO50**（UART3_TXD） | 经 R86 100Ω 串联 + R115 4.7K 上拉到 3.3V | ↔ Jetson pin 7（GPIO216/GPIO09） |
 
@@ -41,7 +41,11 @@
 | Jetson 引脚 | 信号 | 说明 |
 | --- | --- | --- |
 | **pin 7** | GPIO216 / GPIO09 | 输入，`Jetson.GPIO` BOARD 模式 pin 7，捕获上升沿 |
-| **pin 6** | GND | 共地（pin 9/14/20/25/30/34/39 任一 GND 等价） |
+| **pin 6** | GND | 与 K230 已通过 USB 共地，不需要再接杜邦线 |
+
+> ⚠️ **2026-12-22 稳定性更新**：之前接了两根杜邦线（IO50→pin7 + GND→pin6）时，Jetson 多次开机几分钟后整机/WiFi 失联；拔掉两根线后恢复稳定（Jetson 与 K230 已通过 USB 共地，第二根 GND 线是多余的地环路；且 K230 开机比 Jetson 快，IO50 会在 Jetson 启动完成前往 pin7 灌 3.3V）。
+> **当前对时线暂时断开不接**，`/detections` 会自动回退到旧 `OffsetEstimator` 时间同步（检测/WiFi 不受影响）。
+> 以后要恢复脉冲对时：**只接 K230 4 脚 IO50 → Jetson pin7 这一根信号线，GND 线不要接**，先运行确认 Jetson 不再掉线；K230 上电时确保 Jetson 已上电或同时上电。
 
 - 两端均为 3.3V 电平，**无需电平转换或额外上拉**；
 - K230 端 4 脚有 4.7K 上拉、串联 100Ω，杜邦线直连即可；
@@ -54,7 +58,7 @@
 1. 最初方案是 **Jetson pin7 输出脉冲 → K230 4P 口输入**。但 J2/J4 两个口、pin7/pin15 输出、K230 IO10/IO9/IO11/IO12/IO51 各种输入配置（PULL_DOWN/NONE/UP）都试过：
    - K230 把脚设输入时，Jetson 输出 0/1，K230 `p.value()` 始终读到 1（低电平拉不下去，K230 侧量到 2.5–3V）；
    - 杜邦线/原配插头通断均 <1Ω，非线材问题；IO51 设 `Pin.irq` 试过一次直接卡死、USB 重枚举。
-2. 反方向 **K230 输出 → Jetson 输入**一直稳定：K230 IO50 输出 0/1，Jetson pin7 连续读到 0/1 正确；因此改为 K230 在 IO50 发脉冲、Jetson pin7 只收边沿。**当前接线不用再改。**
+2. 反方向 **K230 输出 → Jetson 输入**一直稳定：K230 IO50 输出 0/1，Jetson pin7 连续读到 0/1 正确；因此改为 K230 在 IO50 发脉冲、Jetson pin7 只收边沿。**最终采用单根信号线（GND 不接，见 2026-12-22 稳定性更新）。**
 3. 注意 `Jetson.GPIO` 已装（2.0.17）。捕获边沿必须用 `Jetson.GPIO.add_event_detect(RISING, callback)`；不要用 sysfs `select` 轮询 `/sys/class/gpio/.../value`，本内核上该文件一直可读，会产生大量假边沿。
 
 ## 4. 脉冲协议与双方实现

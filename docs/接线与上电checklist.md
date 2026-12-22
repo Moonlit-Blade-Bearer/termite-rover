@@ -28,7 +28,7 @@
 
 - 容器：`termite_ros2`，镜像 `termite-ros:humble-l4t-r32.7.1`，host 网络，`restart: unless-stopped`；
 - 网络：优先用 mDNS `chl-desktop.local`（当前解析 `192.168.0.104`；DHCP 可能变），`ROS_DOMAIN_ID=42`；mDNS 不通时用 `hostname -I` 的实际 IP；
-- 对时：Jetson 是 chrony 服务端（Aliyun 上游，`allow 192.168.0.0/24`）；K230 反向脉冲引脚/接线见 `docs/WonderMK接线与对时.md`（K230 J2 实物 1=5V、2=GND、3=IO51、4=IO50；4 脚↔Jetson pin7，2 脚↔pin6 GND，5V 不接）。
+- 对时：Jetson 是 chrony 服务端（Aliyun 上游，`allow 192.168.0.0/24`）；K230 反向脉冲引脚/接线见 `docs/WonderMK接线与对时.md`（K230 J2 实物 1=5V、2=GND、3=IO51、4=IO50）。**2026-12-22 起对时线暂时断开不接**，`/detections` 会自动回退 `OffsetEstimator`；恢复时只接 4 脚 IO50↔Jetson pin7 一根信号线，**GND 不接**（USB 已共地，避免地环路/启动反灌），5V 不接。
 
 ### CAN（RRC-M4 V1.2）
 
