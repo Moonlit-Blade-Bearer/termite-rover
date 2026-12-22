@@ -1,7 +1,9 @@
 #!/bin/bash
 # 用合成 Joy 消息验证 joy_teleop 的方向映射，不驱动电机（输出到 /cmd_vel_test）。
 # 容器内运行：bash /root/ros2_ws/test_teleop.sh
+# shellcheck source=/dev/null
 source /opt/ros/humble/install/setup.bash
+# shellcheck source=/dev/null
 source /root/ros2_ws/install/setup.bash
 export ROS_DOMAIN_ID=42
 

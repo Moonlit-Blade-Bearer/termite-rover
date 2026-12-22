@@ -32,6 +32,14 @@ jobs:
             bash -n "$f"
           done
 
+      - name: Shell lint (shellcheck)
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck scripts/*.sh
+
       - name: Dependency check
         run: python -m pip check
 

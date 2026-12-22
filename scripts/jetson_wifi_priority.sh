@@ -40,7 +40,7 @@ if ! command -v nmcli >/dev/null 2>&1; then
     exit 1
 fi
 
-if ! "${NMCLI[@]}" -t -f NAME connection show | grep -Fxq "$WANT"; then
+if ! grep -Fxq "$WANT" < <("${NMCLI[@]}" -t -f NAME connection show); then
     echo "没有保存的 WiFi 配置：$WANT"
     echo "请先手动连接一次，或运行：nmcli device wifi connect \"$WANT\" password '<密码>'"
     exit 1
@@ -75,7 +75,7 @@ done
 ACTIVE=$("${NMCLI[@]}" -t -f NAME,DEVICE connection show --active |
     awk -F: -v w="$WANT" '$1 == w {print "yes"}')
 if [ "${ACTIVE:-}" != "yes" ]; then
-    if "${NMCLI[@]}" -t -f SSID device wifi list | grep -Fxq "$WANT"; then
+    if grep -Fxq "$WANT" < <("${NMCLI[@]}" -t -f SSID device wifi list); then
         echo "检测到 $WANT，主动切换过去"
         "${NMCLI[@]}" connection up "$WANT"
     else

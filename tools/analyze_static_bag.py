@@ -17,33 +17,7 @@ import argparse
 import bisect
 import json
 
-import rosbag2_py
-from nav_msgs.msg import OccupancyGrid, Odometry
-from rclpy.serialization import deserialize_message
-from sensor_msgs.msg import Imu, LaserScan
-from std_msgs.msg import String, UInt16
-from tf2_msgs.msg import TFMessage
-from termite_interfaces.msg import TermiteDetection, WifiCsi
-from vision_msgs.msg import Detection2DArray
-
 DEFAULT_BAG = '/root/ros2_ws/bags/static_pulse_20261222'
-TYPES = {
-    '/scan': LaserScan,
-    '/tf': TFMessage,
-    '/tf_static': TFMessage,
-    '/odometry/filtered': Odometry,
-    '/odom_raw': Odometry,
-    '/ros_robot_controller/imu_raw': Imu,
-    '/ros_robot_controller/battery': UInt16,
-    '/map': OccupancyGrid,
-    '/termite/detection': TermiteDetection,
-    '/detections': Detection2DArray,
-    '/wifi/csi': WifiCsi,
-    '/wifi/csi/status': String,
-    '/fusion/state': String,
-    '/fusion/status': String,
-    '/time_align/status': String,
-}
 
 
 def pct(vals, q):
@@ -75,11 +49,37 @@ def intervals(times):
 
 
 def analyze(bag):
+    import rosbag2_py
+    from nav_msgs.msg import OccupancyGrid, Odometry
+    from rclpy.serialization import deserialize_message
+    from sensor_msgs.msg import Imu, LaserScan
+    from std_msgs.msg import String, UInt16
+    from tf2_msgs.msg import TFMessage
+    from termite_interfaces.msg import TermiteDetection, WifiCsi
+    from vision_msgs.msg import Detection2DArray
+
+    types = {
+        '/scan': LaserScan,
+        '/tf': TFMessage,
+        '/tf_static': TFMessage,
+        '/odometry/filtered': Odometry,
+        '/odom_raw': Odometry,
+        '/ros_robot_controller/imu_raw': Imu,
+        '/ros_robot_controller/battery': UInt16,
+        '/map': OccupancyGrid,
+        '/termite/detection': TermiteDetection,
+        '/detections': Detection2DArray,
+        '/wifi/csi': WifiCsi,
+        '/wifi/csi/status': String,
+        '/fusion/state': String,
+        '/fusion/status': String,
+        '/time_align/status': String,
+    }
     reader = rosbag2_py.SequentialReader()
     reader.open(rosbag2_py.StorageOptions(uri=bag, storage_id='sqlite3'),
                 rosbag2_py.ConverterOptions('cdr', 'cdr'))
     counts = {}
-    rows = {t: [] for t in TYPES}
+    rows = {t: [] for t in types}
     start_t = None
     end_t = None
     decode_errors = 0
@@ -90,11 +90,11 @@ def analyze(bag):
         start_t = t if start_t is None else min(start_t, t)
         end_t = t if end_t is None else max(end_t, t)
         counts[topic] = counts.get(topic, 0) + 1
-        if topic not in TYPES:
+        if topic not in types:
             unknown_topics += 1
             continue
         try:
-            msg = deserialize_message(data, TYPES[topic])
+            msg = deserialize_message(data, types[topic])
         except Exception:
             decode_errors += 1
             continue

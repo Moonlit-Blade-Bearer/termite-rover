@@ -17,5 +17,5 @@ docker run --rm -it --net host --ipc host --cpus=2 \
       params_file:=/root/ros2_ws/src/termite_bringup/config/nav2_params.yaml \
       mux_params:=/root/ros2_ws/src/termite_bringup/config/cmd_vel_mux.yaml \
       termite_src:=/root/ros2_ws/src/termite_bringup \
-      use_sim_time:=false \
-      '"$@"''
+      use_sim_time:=false "$@"
+  ' -- "$@"

@@ -34,6 +34,8 @@
 
 **2026-12-22 续⑤（自动存图冒烟 / 旧文档一致性清理）**：`mapping_session.sh --duration 5` 自动存图分支复验 rc=0（25s）：预检全绿（battery 12.462V、imu 19.58、odom 29.97、odom_raw 46.96、radar 0.8、scan 6.39、tf 79.92、vision 8.79、CSI 50.55Hz），`map_saver_cli` 生成 `termite_map_20261222_150953.yaml/.pgm`（PGM 69×94、6499B），测试 bag 与测试地图已清理。旧文档同步：`docs/上车测试计划.md`（battery 12.46–12.52V、上电 `health --strict`/服务检查、K230 相机 TF 待装车实测、建图 11 话题、2026-12-22 两次冒烟记录、手动录包补 CSI 话题）、`docs/全传感器静止浸泡.md`（标注历史记录+当前自愈/优化状态）、`docs/时间同步.md`（K230 改反向脉冲对时）、`docs/接线与上电checklist.md`（`health --strict`、服务/脉冲/K230/检测雷达/CSI 期望值）、`docs/K230视觉链路.md`、`docs/WonderMK接线与对时.md`。
 
+**2026-12-22 续⑥（工具单测 + shellcheck）**：新增 `test_tool_helpers.py`（`tools/radar_observe.py`、`tools/analyze_static_bag.py` 纯统计函数与无 ROS 导入检查，`analyze_static_bag.py` 的 ROS 导入移入 `analyze()` 内）和 `test_k230_pulse_capture.py` 2 项补充测试（无上限/缺失文件轮转），单测 **261** 项；ShellCheck 0.12 修掉 4 个脚本问题：`jetson_wifi_priority.sh` pipefail+grep 竞态改进程替换、`mapping_session.sh` 删除未用变量、`nav2_auto.sh` 参数拼接 `"$@"` 引号 bug 改为 `bash -lc '... "$@"' -- "$@"`、`test_teleop.sh` 加 `source=/dev/null` 指令；`scripts/*.sh` ShellCheck 0 warning，CI 新增 `Shell lint (shellcheck)`（未安装时 apt 安装）。
+
 ## 文档导航
 
 | 文件 | 内容 |
@@ -125,7 +127,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）、
 `waypoint_core`（航点校验、循环计划、8/10 门槛）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps/巡检配置）。
-当前 256 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
+当前 261 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 23 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：

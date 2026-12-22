@@ -47,6 +47,24 @@ def test_rotating_line_writer(tmp_path):
     assert path.read_text(encoding='utf-8') == 'abc\n'
 
 
+def test_rotate_log_missing_file(tmp_path):
+    mod = _load()
+    # 不存在的文件轮转/删除不报错
+    mod.rotate_log(str(tmp_path / 'missing.log'), backups=1)
+    mod.rotate_log(str(tmp_path / 'missing.log'), backups=0)
+
+
+def test_rotating_writer_no_limit(tmp_path):
+    mod = _load()
+    path = tmp_path / 'unlimited.log'
+    writer = mod.RotatingLineWriter(str(path), max_bytes=0, backups=1)
+    assert writer.write('a\n')
+    assert writer.write('b\n')
+    assert path.read_text(encoding='utf-8') == 'a\nb\n'
+    assert not (tmp_path / 'unlimited.log.1').exists()
+    writer.close()
+
+
 def test_rotating_writer_zero_backups(tmp_path):
     mod = _load()
     path = tmp_path / 'zero.log'

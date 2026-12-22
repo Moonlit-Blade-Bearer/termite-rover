@@ -73,8 +73,6 @@ MAP_HOST_BASE="$HOST_WS/maps/termite_map_$STAMP"
 BAG_LOG="/tmp/mapping_bag_$STAMP.log"
 MAP_LOG="/tmp/mapping_map_$STAMP.log"
 BAG_EXEC_PID=""
-BAG_STARTED=0
-INTERRUPTED=0
 
 # ---------- 前置检查 ----------
 echo "===== 建图会话 $STAMP ====="
@@ -247,7 +245,6 @@ docker exec termite_ros2 bash -c "
     /wifi/csi /wifi/csi/status
 " > "$BAG_LOG" 2>&1 &
 BAG_EXEC_PID=$!
-BAG_STARTED=1
 # 等待 rosbag2 真正建立 .db3 再开始计时（docker exec/python 启动可能要 2~4s）
 BAG_READY=0
 for _ in $(seq 1 40); do
@@ -268,7 +265,7 @@ if [ "$BAG_READY" -ne 1 ]; then
 fi
 echo "[bag] 录制中（pid=$BAG_EXEC_PID，日志=$BAG_LOG）"
 
-trap 'INTERRUPTED=1' INT TERM
+trap ':' INT TERM
 if [ -n "$DURATION" ]; then
   echo "[session] 自动录制 ${DURATION}s ..."
   sleep "$DURATION" 2>/dev/null || true
@@ -293,7 +290,6 @@ if kill -0 "$BAG_EXEC_PID" 2>/dev/null; then
   sleep 1
 fi
 wait "$BAG_EXEC_PID" 2>/dev/null || true
-BAG_STARTED=0
 
 if [ ! -f "$BAG_HOST/metadata.yaml" ]; then
   echo "FAIL: bag metadata.yaml 未生成（录制可能异常）"
