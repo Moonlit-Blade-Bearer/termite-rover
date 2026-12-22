@@ -79,6 +79,7 @@
 - 每次上升沿把 `time.time()`（epoch 秒，6 位小数）追加一行到 `k230_pulses.log` 并 flush；
 - 服务启动时截断日志；`vision_receiver` 检测到 inode 变化或文件变短会清掉旧边沿重新读。
 - 日志按字节轮转：`RotatingLineWriter` 默认 `--max-bytes 8 MiB`、`--backup-count 1`（保留 `k230_pulses.log.1`；按 1Hz 约 1.4MB/天，两个文件约 11 天封顶）；写满时先改名再新建当前文件，`vision_receiver` 通过 inode 变化自动重置读取偏移。
+- 看门狗同时自检本服务：inactive 自动 `systemctl start`；active 但 `k230_pulses.log` >5s 未更新只记日志告警，不盲目重启（可能是 K230 未接/脉冲停，`/detections` 会回退旧 `OffsetEstimator`）。`PULSE_UNIT`/`PULSE_LOG`/`PULSE_STALE_SEC` 可覆盖，便于台架测试。
 - 安装/启动：
   ```bash
   sudo cp ~/termite-rover/scripts/termite-k230-pulse.service /etc/systemd/system/

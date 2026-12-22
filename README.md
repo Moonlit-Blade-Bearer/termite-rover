@@ -30,6 +30,8 @@
 
 **2026-12-22 续③（断电恢复验收 / 建图冒烟 / 日志轮转）**：整机断电重启后检查（uptime 6min）：`termite_ros2` healthy、restarts=0；`termite-k230-pulse.service`、`termite-watchdog.timer` 均 enabled+active；看门狗 14:39/14:41 自动运行 2 次无告警；`/dev/k230(ttyACM0)`、`/dev/radar_cfg(ttyUSB2)`、`/dev/radar_data(ttyUSB3)`、`/dev/rrc(ttyACM1)` udev 软链重建；脉冲日志持续 1Hz、`vision_receiver` `pulse=3282 fallback=6`（持续映射）；`health.sh --strict` PASS（scan 6.16、detections 8.83、radar 0.83、CSI 50.29Hz）。`mapping_session.sh --duration 5 --no-save-map` 冒烟 rc=0（21s、预检 11 路全绿、5.286s/1305 条/11 话题均有数据、测试 bag 已清理）。`k230_pulse_capture.py` 加 `RotatingLineWriter`（默认 8MiB 轮转、保留 1 个 `.log.1` 备份）并补 3 项单测，总计 256 项；重启脉冲服务后日志切换正常、`vision_receiver` 持续映射（fallback=6 恒定）、`health.sh --strict` PASS。
 
+**2026-12-22 续④（脉冲服务自检 / 操作卡片更新）**：`watchdog.sh` 增加 K230 脉冲服务检查：`termite-k230-pulse.service` inactive 自动 `systemctl start`；active 但 `k230_pulses.log` >5s 未更新只记日志告警（K230 未接/脉冲停时不盲目重启）；实测停服务后看门狗启动成功、vision `pulse=15001 fallback=6`，旧日志/缺失日志均告警。`docs/操作卡片.md` 更新到 2026-12-22（单探针看门狗、K230 三级自愈、脉冲服务、`health --strict`、新静态 bag/验证工具、故障速查与文档索引）。
+
 ## 文档导航
 
 | 文件 | 内容 |
