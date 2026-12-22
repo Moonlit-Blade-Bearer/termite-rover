@@ -9,7 +9,7 @@
 | 项 | 结果 |
 | --- | --- |
 | 对时方向 | **反向脉冲：K230 发 → Jetson 收**（原方向 Jetson → K230 反复失败，改用反向） |
-| 当前接线 | **2026-12-22 起暂时不接**（排查 Jetson 掉线）；恢复时只接 K230 物理 **4 脚 IO50** ↔ Jetson **pin 7**（GPIO216 / GPIO09）这一根信号线；**GND 不接**（USB 已共地，避免地环路）；5V 不接 |
+| 当前接线 | **2026-12-22 晚已恢复单根信号线**：K230 物理 **4 脚 IO50** ↔ Jetson **pin 7**（GPIO216 / GPIO09）；**GND 不接**（USB 已共地，避免地环路）；5V 不接。接单根后脉冲捕获恢复 1Hz、`health.sh --strict` PASS，继续观察 Jetson 稳定性 |
 | K230 端 | `detector.py` 每 1s 在 IO50 发 5ms 高脉冲，检测帧 JSON 追加 `p`（脉冲 ticks_ms）和 `pn`（脉冲序号）；CRC = `0xFB4C` |
 | Jetson 端 | `termite-k230-pulse.service` 常驻捕获 pin7 上升沿写 `k230_pulses.log`；`vision_receiver` 用 `PulseMapper` 在线把 K230 `t` 转成真实主机时间戳，无脉冲时回退旧 `OffsetEstimator` |
 | 离线标定（20.04s） | 绝对延迟 **min 48.12 / P50 50.06 / P95 51.44 / max 52.05ms**（mean 50.11ms，抖动 <4ms）；177 帧/168 帧可映射/20 对脉冲/bad_crc=0 |
@@ -44,8 +44,7 @@
 | **pin 6** | GND | 与 K230 已通过 USB 共地，不需要再接杜邦线 |
 
 > ⚠️ **2026-12-22 稳定性更新**：之前接了两根杜邦线（IO50→pin7 + GND→pin6）时，Jetson 多次开机几分钟后整机/WiFi 失联；拔掉两根线后恢复稳定（Jetson 与 K230 已通过 USB 共地，第二根 GND 线是多余的地环路；且 K230 开机比 Jetson 快，IO50 会在 Jetson 启动完成前往 pin7 灌 3.3V）。
-> **当前对时线暂时断开不接**，`/detections` 会自动回退到旧 `OffsetEstimator` 时间同步（检测/WiFi 不受影响）。
-> 以后要恢复脉冲对时：**只接 K230 4 脚 IO50 → Jetson pin7 这一根信号线，GND 线不要接**，先运行确认 Jetson 不再掉线；K230 上电时确保 Jetson 已上电或同时上电。
+> 拆掉两根线后 Jetson 恢复稳定；2026-12-22 22:57 已恢复**单根信号线**（K230 4 脚 IO50 → Jetson pin7，GND 仍不接）：脉冲捕获恢复、健康检查 PASS、`/detections` 脉冲映射正常、Jetson 未再掉线（继续观察）。**GND 线不要再接**；K230 上电时尽量确保 Jetson 已上电或同时上电。
 
 - 两端均为 3.3V 电平，**无需电平转换或额外上拉**；
 - K230 端 4 脚有 4.7K 上拉、串联 100Ω，杜邦线直连即可；
