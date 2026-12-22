@@ -36,6 +36,8 @@
 
 **2026-12-22 续⑥（工具单测 + shellcheck）**：新增 `test_tool_helpers.py`（`tools/radar_observe.py`、`tools/analyze_static_bag.py` 纯统计函数与无 ROS 导入检查，`analyze_static_bag.py` 的 ROS 导入移入 `analyze()` 内）和 `test_k230_pulse_capture.py` 2 项补充测试（无上限/缺失文件轮转），单测 **261** 项；ShellCheck 0.12 修掉 4 个脚本问题：`jetson_wifi_priority.sh` pipefail+grep 竞态改进程替换、`mapping_session.sh` 删除未用变量、`nav2_auto.sh` 参数拼接 `"$@"` 引号 bug 改为 `bash -lc '... "$@"' -- "$@"`、`test_teleop.sh` 加 `source=/dev/null` 指令；`scripts/*.sh` ShellCheck 0 warning，CI 新增 `Shell lint (shellcheck)`（未安装时 apt 安装）。
 
+**2026-12-22 续⑦（1 小时长稳回归 PASS）**：15:16:30–16:16:30（3600s），207 个采样；脉冲 695→4279（**1.000Hz**）；`/detections` 21075→52838 帧（**8.86Hz**），**31,763 帧全部脉冲映射、fallback 恒 6、bad_crc/bad_json=0、last 最大 0.1s**；检测雷达 fps 99.7–99.9、windows 1849→4650；26/26 `health.sh` PASS（`/scan` 6.15–6.50 中位 6.33、`/detections` 8.82–9.00 中位 8.83、`/termite/detection` 0.67–0.83 中位 0.83、`/wifi/csi` 46.31–50.99 中位 50.25Hz）；10 次雷达观察 infer P50 **40.28–42.15** / P95 **44.36–55.76ms**、age P50 50.11–54.78 / P95 54.05–73.87ms、load1 1.49–3.22；看门狗 30 次运行无异常、状态文件清空、容器 `restarts=0`、内核 USB/tty 事件 0；结束 `health.sh --strict` PASS。归档 `out/regression_final_60m_20261222/{regression_final_60m.log,summary.json}`。部署后复验：`analyze_static_bag.py` 重构后输出与原 summary `same_summary=True`（14,956 条/0 解码错误）；`mapping_session.sh --duration 5 --no-save-map` rc=0（20s，预检全绿，测试 bag 已清）；`bash -n` 12 个脚本全过，`nav2_auto.sh` 参数引号修复模拟传参为独立的 `--` / `use_amcl:=true` / `initial_pose_x:=1.2`。
+
 ## 文档导航
 
 | 文件 | 内容 |

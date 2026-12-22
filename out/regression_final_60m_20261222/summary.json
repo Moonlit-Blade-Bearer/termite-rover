@@ -1,0 +1,186 @@
+{
+  "samples": 207,
+  "time_first": "2026-12-22 15:16:30",
+  "time_last": "2026-12-22 16:16:15",
+  "sample_elapsed_s": 3585.0,
+  "pulses_first_last": [
+    695,
+    4279
+  ],
+  "pulse_rate_hz": 1.0,
+  "vision_frames_first_last": [
+    21075,
+    52838
+  ],
+  "vision_frames_delta": 31763,
+  "vision_hz": 8.86,
+  "vision_pulse_mapped_delta": 31763,
+  "vision_dets_max": 0,
+  "vision_bad_crc_max": 0,
+  "vision_bad_json_max": 0,
+  "vision_last_max": 0.1,
+  "vision_fallback_values": [
+    6
+  ],
+  "detector_fps_min_max": [
+    99.7,
+    99.9
+  ],
+  "detector_windows_first_last": [
+    1849,
+    4650
+  ],
+  "health_n": 26,
+  "health_pass": 26,
+  "health_rates": {
+    "/scan": {
+      "n": 26,
+      "min": 6.15,
+      "p50": 6.33,
+      "max": 6.5
+    },
+    "/detections": {
+      "n": 26,
+      "min": 8.82,
+      "p50": 8.83,
+      "max": 9.0
+    },
+    "/termite/detection": {
+      "n": 26,
+      "min": 0.67,
+      "p50": 0.83,
+      "max": 0.83
+    },
+    "/wifi/csi": {
+      "n": 26,
+      "min": 46.31,
+      "p50": 50.25,
+      "max": 50.99
+    }
+  },
+  "radar_samples": [
+    {
+      "ts": "2026-12-22 15:22:05",
+      "n": 12,
+      "infer_p50": 41.8,
+      "infer_p95": 45.73,
+      "age_p50": 53.32,
+      "age_p95": 56.46,
+      "load_min": 1.81,
+      "load_max": 2.06
+    },
+    {
+      "ts": "2026-12-22 15:27:48",
+      "n": 12,
+      "infer_p50": 40.39,
+      "infer_p95": 55.76,
+      "age_p50": 52.18,
+      "age_p95": 73.87,
+      "load_min": 2.4,
+      "load_max": 2.64
+    },
+    {
+      "ts": "2026-12-22 15:33:42",
+      "n": 11,
+      "infer_p50": 40.99,
+      "infer_p95": 55.54,
+      "age_p50": 54.78,
+      "age_p95": 66.44,
+      "load_min": 2.04,
+      "load_max": 3.22
+    },
+    {
+      "ts": "2026-12-22 15:39:24",
+      "n": 12,
+      "infer_p50": 41.05,
+      "infer_p95": 46.02,
+      "age_p50": 53.92,
+      "age_p95": 63.26,
+      "load_min": 2.11,
+      "load_max": 2.43
+    },
+    {
+      "ts": "2026-12-22 15:45:18",
+      "n": 12,
+      "infer_p50": 41.47,
+      "infer_p95": 44.54,
+      "age_p50": 51.78,
+      "age_p95": 59.42,
+      "load_min": 1.66,
+      "load_max": 1.8
+    },
+    {
+      "ts": "2026-12-22 15:51:01",
+      "n": 12,
+      "infer_p50": 41.46,
+      "infer_p95": 44.36,
+      "age_p50": 51.05,
+      "age_p95": 54.05,
+      "load_min": 2.47,
+      "load_max": 2.64
+    },
+    {
+      "ts": "2026-12-22 15:56:55",
+      "n": 12,
+      "infer_p50": 41.35,
+      "infer_p95": 46.76,
+      "age_p50": 51.79,
+      "age_p95": 60.59,
+      "load_min": 1.88,
+      "load_max": 2.05
+    },
+    {
+      "ts": "2026-12-22 16:02:38",
+      "n": 11,
+      "infer_p50": 40.28,
+      "infer_p95": 45.11,
+      "age_p50": 50.11,
+      "age_p95": 55.25,
+      "load_min": 2.41,
+      "load_max": 2.58
+    },
+    {
+      "ts": "2026-12-22 16:08:31",
+      "n": 12,
+      "infer_p50": 42.15,
+      "infer_p95": 51.77,
+      "age_p50": 52.38,
+      "age_p95": 61.51,
+      "load_min": 2.0,
+      "load_max": 2.3
+    },
+    {
+      "ts": "2026-12-22 16:14:14",
+      "n": 11,
+      "infer_p50": 41.79,
+      "infer_p95": 46.76,
+      "age_p50": 54.67,
+      "age_p95": 59.34,
+      "load_min": 1.49,
+      "load_max": 2.02
+    }
+  ],
+  "radar_summary": {
+    "n": 10,
+    "infer_p50_range": [
+      40.28,
+      42.15
+    ],
+    "infer_p95_range": [
+      44.36,
+      55.76
+    ],
+    "age_p50_range": [
+      50.11,
+      54.78
+    ],
+    "age_p95_range": [
+      54.05,
+      73.87
+    ],
+    "load_range": [
+      1.49,
+      3.22
+    ]
+  }
+}
