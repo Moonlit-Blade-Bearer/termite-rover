@@ -126,7 +126,7 @@ ruff/mypy/pytest 配置，可用 `python -m pip wheel . --no-deps` 验证打包�
 ```bash
 cmake -S firmware/tests/host -B build/host
 cmake --build build/host -j
-ctest --test-dir build/host --output-on-failure   # 26 个用例
+ctest --test-dir build/host --output-on-failure   # 27 个用例
 ```
 
 覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）、
@@ -181,11 +181,12 @@ cmake --build build/host -j
 ctest --test-dir build/host --output-on-failure
 ```
 
-兼容入口：`python firmware/tests/host/run_host_test.py --analyze`（共 26 个 ctest 用例：
+兼容入口：`python firmware/tests/host/run_host_test.py --analyze`（共 27 个 ctest 用例：
 B1 报文解析 9 组 + fuzz、B2 仲裁 17 项、失联看门狗 8 项、协议入口边界 18 项 + fuzz、
-CAN 编解码 10 组 + fuzz、CAN 节点状态机 8 组、bxCAN 配置 5 组）。
+Ackermann 右转方向回归、CAN 编解码 10 组 + fuzz、CAN 节点状态机 8 组、bxCAN 配置 5 组）。
 覆盖按键/十字键/轴映射、方向、死区、死手键、1 秒交还、300ms 失联、USB 拔线立即停车、
-500ms 看门狗、速度限幅与畸形帧越界防护。源码在 CMake configure 阶段从 `0003` 补丁提取。
+500ms 看门狗、速度限幅、右转驱动轮方向与畸形帧越界防护。源码在 CMake configure 阶段从 `0003` 补丁提取，
+厂商 `packet_handle.c` / `ackermann_chassis.c` 用 `fixtures/`。
 CI 的 `firmware-host` 跑 `-DFIRMWARE_HOST_ANALYZE=ON`（gcc/g++ `-fanalyzer`），
 `firmware-sanitize` 用 `-DFIRMWARE_HOST_SANITIZE=ON`（ASan/UBSan）再跑一遍。
 

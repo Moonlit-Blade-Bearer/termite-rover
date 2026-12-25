@@ -65,6 +65,13 @@ if(BUILD_TESTING)
         ${HERE}/fixtures/packet_handle.c)
     target_include_directories(packet_handle_test PRIVATE ${HERE}/stubs/packet)
 
+    add_executable(ackermann_chassis_test
+        ${HERE}/test_ackermann_chassis.c
+        ${HERE}/fixtures/ackermann_chassis.c)
+    target_include_directories(ackermann_chassis_test PRIVATE ${HERE}/stubs/ackermann)
+    target_compile_options(ackermann_chassis_test PRIVATE -Wno-unused-parameter)
+    target_link_libraries(ackermann_chassis_test PRIVATE m)
+
     add_executable(can_protocol_test
         ${HERE}/test_can_protocol.c
         ${HERE}/can_codec/can_protocol.c)
@@ -95,6 +102,7 @@ if(BUILD_TESTING)
     add_test(NAME watchdog_cases COMMAND host_watchdog_test)
     add_test(NAME packet_bounds COMMAND packet_handle_test)
     add_test(NAME packet_fuzz COMMAND packet_handle_test fuzz 200000)
+    add_test(NAME ackermann_chassis COMMAND ackermann_chassis_test)
     add_test(NAME can_protocol_groups COMMAND can_protocol_test)
     add_test(NAME can_protocol_fuzz COMMAND can_protocol_test fuzz 200000)
     add_test(NAME can_node_groups COMMAND can_node_test)

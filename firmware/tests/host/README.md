@@ -12,8 +12,8 @@
 源码不复制进仓库：测试运行时从
 `firmware/patches/0003-xinput-and-gamepad-chassis.patch` 里提取
 `gamepad_ctrl.cpp/.h`、`xinput_parse.hpp`、`host_watchdog.cpp/.h`；
-`packet_handle.c` 是修改过的厂商文件，用 `fixtures/packet_handle.c`，
-本地存在固件源码时会先校验两者一致。
+`packet_handle.c` 与 `ackermann_chassis.c` 是修过/待回归的厂商文件，用
+`fixtures/` 下的副本；本地存在固件源码时会先校验两者一致。
 
 ## 运行
 
@@ -36,8 +36,8 @@ ctest --test-dir build/host-san --output-on-failure
 ```
 
 源码由 `extract_sources.py` 在 CMake configure 阶段从 `0003` 补丁提取到
-`<build>/extracted/`；ctest 共 26 个用例（gamepad 17 + xinput 2 + watchdog 1 +
-packet 2 + can 4）。
+`<build>/extracted/`；ctest 共 27 个用例（gamepad 17 + xinput 2 + watchdog 1 +
+packet 2 + ackermann 1 + can 4）。
 
 **兼容入口：python runner（与 CMake 等价，适合手工单跑）**
 
@@ -47,6 +47,7 @@ python firmware/tests/host/run_host_test.py --suite gamepad
 python firmware/tests/host/run_host_test.py --suite xinput
 python firmware/tests/host/run_host_test.py --suite watchdog
 python firmware/tests/host/run_host_test.py --suite packet
+python firmware/tests/host/run_host_test.py --suite ackermann
 python firmware/tests/host/run_host_test.py --suite can
 python firmware/tests/host/run_host_test.py --suite bxcan
 python firmware/tests/host/run_host_test.py --analyze       # 额外跑 gcc/g++ -fanalyzer
@@ -94,6 +95,16 @@ python firmware/tests/host/run_host_test.py
 | `speed_set` | △ 加速后，下一次运动使用新速度 |
 | `speed_down_clamp` | × 连按下限 50 mm/s |
 | `speed_up_clamp` | △ 连按上限 450 mm/s |
+
+## Ackermann 右转方向回归（1 组）
+
+`fixtures/ackermann_chassis.c`（对应 `0005` 补丁修复后的 `Hiwonder/Chassis/ackermann_chassis.c`）
+用假 `set_motors` 按 `jetacker_set_motors()` 映射记录右轮（首参）/左轮（次参）：
+
+- 直行前进/倒退：两驱动轮方向与速度符号一致；
+- 左前/左后：舵机 > 500，右外轮比左内轮快；
+- **右前/右后（原 bug）**：舵机 < 500，两驱动轮仍与直行同向，左外轮比右内轮快；
+- 半径 300 / 625 都覆盖，`stop()` 回中位 500 且两轮 0。
 
 ## 补丁 A：失联看门狗（8 项）
 
@@ -169,15 +180,17 @@ HAL/FreeRTOS 胶水在固件树 `Hiwonder/Portings/can_porting.c`（由 `0004` �
 
 ## gcc/g++ -fanalyzer
 
-CMake 加 `-DFIRMWARE_HOST_ANALYZE=ON`（或 Python runner 加 `--analyze`）会在六份主机侧源码上跑
+CMake 加 `-DFIRMWARE_HOST_ANALYZE=ON`（或 Python runner 加 `--analyze`）会在主机侧源码上跑
 `gcc/g++ -fanalyzer`（C++ 模块用 `g++ -std=c++14`）：
 
 - `gamepad_ctrl.cpp`
 - `xinput_parse.hpp`
 - `host_watchdog.cpp`
 - `packet_handle.c`
+- `ackermann_chassis.c`
 - `can_protocol.c`
 - `can_bxcan.c`
+- `can_node.c`
 
 有 warning 或编译失败即算失败。CI 的 `firmware-host` job 已改为 `-DFIRMWARE_HOST_ANALYZE=ON`。
 
@@ -203,7 +216,7 @@ CMake 加 `-DFIRMWARE_HOST_ANALYZE=ON`（或 Python runner 加 `--analyze`）会
 
 `.github/workflows/python-tests.yml`：
 
-- `firmware-host` 在 Ubuntu 上用 CMake 配置 `-DFIRMWARE_HOST_ANALYZE=ON`、构建并 `ctest`（26 个用例）；
+- `firmware-host` 在 Ubuntu 上用 CMake 配置 `-DFIRMWARE_HOST_ANALYZE=ON`、构建并 `ctest`（27 个用例）；
 - `firmware-sanitize` 用 `-DFIRMWARE_HOST_SANITIZE=ON`（ASan/UBSan）再跑一遍（含三套 20 万帧 fuzz）。
 
 都不需要固件源码或任何硬件。

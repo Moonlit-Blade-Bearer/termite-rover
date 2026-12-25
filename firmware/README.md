@@ -24,11 +24,13 @@
 | `0002-enable-imu-report.patch` | 第16节工程默认注释了 IMU 上报，开启它（上位机 EKF 依赖） | 同上 |
 | `0003-xinput-and-gamepad-chassis.patch` | B1 + B2（自研模块为 C++ `.cpp/.hpp`）：新增 XInput 主机类（飞智直连，按 ST HID 标准 SOF 节拍重提 + 唤醒、打开 SOF 中断、修复 USBH_Process 双线程竞态）与纯函数报文解析 `xinput_parse.hpp`、UART TX 失败恢复；新增 `gamepad_ctrl`（手柄直控底盘 + ROS 仲裁 + 300ms 失联 + USB 拔线立即停车）与 `host_watchdog` 失联看门狗；协议入口边界检查与电机限幅；FreeRTOS 栈溢出/堆耗尽钩子 | `docs/固件补丁B1-XInput手柄.md`、`docs/固件补丁B2-手柄直控底盘.md`、`docs/固件协议入口加固.md`、`docs/RRC-M4串口协议.md`、`docs/FreeRTOS安全配置.md` |
 | `0004-can-firmware.patch` | CAN v1.0 固件节点：PD0/PD1 AF9、bxCAN 500 kbps/双 bank 滤波器、FreeRTOS RX 队列、1 Hz 心跳、命令/应答、参数、Bus-Off 恢复与事件；新增 `can_protocol`/`can_bxcan`/`can_node`/`can_porting` | `docs/CAN协议.md`、`docs/CAN接线与上电checklist.md` |
+| `0005-ackermann-right-turn-direction.patch` | 修复厂商 `ackermann_chassis.c` 右转（`r<0`）时驱动轮整体反号：右转前进/倒退两驱动轮方向与直行一致，左轮按外轮加速；仅改 `ackermann_chassis_move()` 的 `set_motors` 参数，不改转向舵机符号 | `docs/固件补丁B2-手柄直控底盘.md` |
 
 > `0003` 是 B1 与 B2 的合并补丁（两个功能都改到 `app.c` / `.uvprojx`，拆开意义不大）；
 > 2026-12-25 起自研模块改为 C++（厂商 Keil 工程保持 Keil/C，自研模块用 armclang 编译 C++）。
 > `0001`–`0003` 已在干净的厂商源码上验证：17 个文件与本机工作树逐字节一致。
 > `0004` 是 CAN 集成补丁，在打完 `0001`–`0003` 的源码上应用；
+> `0005` 是右转方向修复补丁，在打完 `0001`–`0004` 的源码上应用；
 > 已用补丁基线做 `git apply --check`，应用后 2302 个文件与当前工作树逐字节一致。
 > B1/B2 文件已用 cppcheck 2.22 做过静态分析，见 `docs/固件静态分析.md`。
 
@@ -47,6 +49,7 @@ git -c core.autocrlf=false apply ../patches/0001-host-link-watchdog.patch
 git -c core.autocrlf=false apply ../patches/0002-enable-imu-report.patch
 git -c core.autocrlf=false apply ../patches/0003-xinput-and-gamepad-chassis.patch
 git -c core.autocrlf=false apply ../patches/0004-can-firmware.patch
+git -c core.autocrlf=false apply ../patches/0005-ackermann-right-turn-direction.patch
 ```
 
 > 厂商源码是 CRLF，补丁里也保留 CRLF。Windows 上 `core.autocrlf=true` 时
@@ -81,7 +84,7 @@ Keil 工程，不迁移 CubeIDE。
 
 ## 主机逻辑测试
 
-独立 CMake 工程 `firmware/tests/host`（26 个 ctest 用例，configure 时从 `0003` 补丁提取自研源码）：
+独立 CMake 工程 `firmware/tests/host`（27 个 ctest 用例，configure 时从 `0003` 补丁提取自研源码；厂商 `ackermann_chassis.c` 用 fixtures）：
 
 ```bash
 cmake -S firmware/tests/host -B build/host
@@ -134,6 +137,6 @@ tar -xf "<厂商 rar 路径>" -C C:\Windows\Temp\opencode\rrc16
 # 2) 拷到本目录，再打补丁
 robocopy C:\Windows\Temp\opencode\rrc16\RosRobotControllerM4-armclang firmware\rrc-m4-src /E
 
-# 3) 依次应用全部补丁（0001/0002/0003/0004）
+# 3) 依次应用全部补丁（0001–0005）
 .\firmware\apply_patches.ps1
 ```

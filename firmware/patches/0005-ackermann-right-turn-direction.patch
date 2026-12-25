@@ -1,0 +1,17 @@
+diff --git a/Hiwonder/Chassis/ackermann_chassis.c b/Hiwonder/Chassis/ackermann_chassis.c
+index f0e276d..034bdc7 100644
+--- a/Hiwonder/Chassis/ackermann_chassis.c
++++ b/Hiwonder/Chassis/ackermann_chassis.c
+@@ -52,8 +52,10 @@ void ackermann_chassis_move(AckermannChassisTypeDef *self, float vx, float r )
+ 		rps_r = ackermann_velocity_difference(self,servos,rps_l);		
+ 		}else{rps_r = rps_l;}
+ //		printf("%d/n",servos);
+-		if (swerve == true){self->set_motors(self, -rps_r, rps_l,servos);;
+-		}else{self->set_motors(self, rps_l,-rps_r,servos);}
++		/* Right turn (r<0): keep the same wheel direction as straight/left.
++		 * Original rps_l / -rps_r inverted both motors (wheels ran backwards). */
++		if (swerve == true){self->set_motors(self, -rps_r, rps_l,servos);
++		}else{self->set_motors(self, -rps_l, rps_r,servos);}
+     
+ }
+ 

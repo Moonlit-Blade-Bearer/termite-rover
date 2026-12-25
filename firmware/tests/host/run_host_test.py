@@ -2,8 +2,8 @@
 """在 PC 上编译并运行固件逻辑的主机测试。
 
 源码不依赖本地固件目录：直接从 firmware/patches/0003-*.patch 里提取
-gamepad_ctrl / xinput_parse / host_watchdog，再应用其后命中这些文件的补丁
-（如 0005 的 USB 断开停车钩子）；packet_handle 用 fixtures；
+gamepad_ctrl / xinput_parse / host_watchdog，并按顺序应用更新的补丁（若命中
+这些文件）；packet_handle 与 ackermann_chassis 用 fixtures；
 CAN 编解码与 bxCAN 配置直接用 firmware/tests/host/can_codec/ 的源码。
 
 用法：
@@ -33,6 +33,8 @@ ROOT = HERE.parents[2]
 PATCH = ROOT / "firmware" / "patches" / "0003-xinput-and-gamepad-chassis.patch"
 PACKET_FIXTURE = HERE / "fixtures" / "packet_handle.c"
 PACKET_LOCAL = ROOT / "firmware" / "rrc-m4-src" / "Hiwonder" / "System" / "packet_handle.c"
+ACK_FIXTURE = HERE / "fixtures" / "ackermann_chassis.c"
+ACK_LOCAL = ROOT / "firmware" / "rrc-m4-src" / "Hiwonder" / "Chassis" / "ackermann_chassis.c"
 CAN_DIR = HERE / "can_codec"
 FIRMWARE_CAN_DIR = ROOT / "firmware" / "rrc-m4-src" / "Hiwonder" / "Peripherals"
 CAN_FILES = (
@@ -120,11 +122,14 @@ def pick_tool(files: list[Path]) -> tuple[str, bool]:
 
 def build(cc: str, work: Path, name: str, test_file: Path,
           sources: list[Path], includes: list[Path], env: dict[str, str],
-          sanitize: bool = False) -> Path | None:
+          sanitize: bool = False, libs: list[str] | None = None,
+          cflags: list[str] | None = None) -> Path | None:
     cc, is_cxx = pick_tool([test_file] + sources)
     std = "-std=c++14" if is_cxx else "-std=c11"
     exe = work / (f"{name}.exe" if os.name == "nt" else name)
     cmd = [cc, std, "-Wall", "-Wextra", "-O1", "-g", "-pipe"]
+    if cflags:
+        cmd.extend(cflags)
     if sanitize:
         # alignment 关掉：厂商 packet_handle.c 用 packed 结构体，UBSan alignment
         # 在 x86 上会报一堆非真实问题；ASan + 其余 UB 仍然开启。
@@ -137,6 +142,8 @@ def build(cc: str, work: Path, name: str, test_file: Path,
         cmd.extend(["-I", str(include)])
     cmd.extend(["-o", str(exe), str(test_file)])
     cmd.extend(str(source) for source in sources)
+    if libs:
+        cmd.extend(libs)
 
     print(f"\n[{name}] compile:", " ".join(cmd))
     result = subprocess.run(cmd, capture_output=True, text=True,
@@ -230,6 +237,19 @@ def run_packet(exe: Path) -> list[str]:
     return failed
 
 
+def run_ackermann(exe: Path) -> list[str]:
+    result = subprocess.run(
+        [str(exe)], capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    print((result.stdout or "").strip() or "FAIL: ackermann (no output)")
+    if result.returncode != 0:
+        if result.stderr.strip():
+            print(result.stderr.strip())
+        return ["ackermann_chassis"]
+    return []
+
+
 def run_can(exe: Path) -> list[str]:
     failed: list[str] = []
 
@@ -286,22 +306,24 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
     """用 gcc -fanalyzer 扫一遍主机侧源码；有 warning 就算失败。"""
     jobs = (
         ("gamepad_ctrl", work / "Hiwonder" / "System" / "gamepad_ctrl.cpp",
-         (HERE / "stubs", work / "Hiwonder" / "System")),
+         (HERE / "stubs", work / "Hiwonder" / "System"), ()),
         ("xinput_parse", work / "Hiwonder" / "USB_HOST" / "xinput_parse.hpp",
-         (HERE / "stubs", work / "Hiwonder" / "USB_HOST")),
+         (HERE / "stubs", work / "Hiwonder" / "USB_HOST"), ()),
         ("host_watchdog", work / "Hiwonder" / "System" / "host_watchdog.cpp",
-         (HERE / "stubs", work / "Hiwonder" / "System")),
-        ("packet_handle", PACKET_FIXTURE, (HERE / "stubs" / "packet",)),
-        ("can_protocol", CAN_DIR / "can_protocol.c", (CAN_DIR,)),
-        ("can_bxcan", CAN_DIR / "can_bxcan.c", (CAN_DIR,)),
-        ("can_node", CAN_DIR / "can_node.c", (CAN_DIR,)),
+         (HERE / "stubs", work / "Hiwonder" / "System"), ()),
+        ("packet_handle", PACKET_FIXTURE, (HERE / "stubs" / "packet",), ()),
+        ("ackermann_chassis", ACK_FIXTURE, (HERE / "stubs" / "ackermann",), ("-Wno-unused-parameter",)),
+        ("can_protocol", CAN_DIR / "can_protocol.c", (CAN_DIR,), ()),
+        ("can_bxcan", CAN_DIR / "can_bxcan.c", (CAN_DIR,), ()),
+        ("can_node", CAN_DIR / "can_node.c", (CAN_DIR,), ()),
     )
     failed: list[str] = []
-    for name, source, includes in jobs:
+    for name, source, includes, extra in jobs:
         cc, is_cxx = pick_tool([source])
         std = "-std=c++14" if is_cxx else "-std=c11"
         cmd = [
             cc, std, "-Wall", "-Wextra", "-fanalyzer", "-O0", "-pipe", "-c",
+            *extra,
             str(source), "-o", str(work / f"analyze_{name}.o"),
         ]
         for include in includes:
@@ -323,7 +345,7 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet", "can", "can_node", "bxcan"),
+    parser.add_argument("--suite", choices=("all", "gamepad", "xinput", "watchdog", "packet", "ackermann", "can", "can_node", "bxcan"),
                         default="all")
     parser.add_argument("--keep", action="store_true", help="保留临时编译目录")
     parser.add_argument("--analyze", action="store_true", help="用 gcc -fanalyzer 做静态分析")
@@ -337,10 +359,11 @@ def main() -> int:
         print("xinput: xinput_parse (9 groups) + fuzz (200k)")
         print("watchdog: host_watchdog (8 cases)")
         print("packet: packet_handle bounds (18 cases) + fuzz (200k)")
+        print("ackermann: straight / four turn quadrants / stop")
         print("can: can_protocol v1.0 (10 groups) + fuzz (200k)")
         print("can_node: heartbeat/command/ACK/params/events (8 groups)")
         print("bxcan: 500k timing + standard-ID filters (5 groups)")
-        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/can/can_node/bxcan")
+        print("analyze: gcc -fanalyzer on gamepad/xinput/watchdog/packet/ackermann/can/can_node/bxcan")
         print("sanitize: ASan/UBSan build (Linux/CI)")
         return 0
 
@@ -450,6 +473,33 @@ def main() -> int:
                     failed.append("packet(compile)")
                 else:
                     failed.extend(run_packet(exe))
+
+        if args.suite in ("all", "ackermann"):
+            source = ACK_FIXTURE
+            if ACK_LOCAL.is_file() and ACK_LOCAL.read_bytes() != ACK_FIXTURE.read_bytes():
+                print("\n[ackermann] fixture 与本地 ackermann_chassis.c 不一致")
+                print(f"  本地: {ACK_LOCAL}")
+                print(f"  基准: {ACK_FIXTURE}")
+                print("  请把本地文件复制到 fixtures/ 后重跑")
+                failed.append("ackermann(fixture-out-of-date)")
+                source = None
+            if source is not None and not source.is_file():
+                print(f"\n[ackermann] 缺少 {source}，跳过")
+            elif source is not None:
+                ack_src = work / "ackermann_chassis.c"
+                shutil.copyfile(source, ack_src)
+                exe = build(
+                    cc, work, "test_ackermann_chassis",
+                    HERE / "test_ackermann_chassis.c",
+                    [ack_src],
+                    [HERE / "stubs" / "ackermann"],
+                    env, sanitize=args.sanitize, libs=["-lm"],
+                    cflags=["-Wno-unused-parameter"],
+                )
+                if exe is None:
+                    failed.append("ackermann(compile)")
+                else:
+                    failed.extend(run_ackermann(exe))
 
         if args.suite in ("all", "can"):
             exe = build(
