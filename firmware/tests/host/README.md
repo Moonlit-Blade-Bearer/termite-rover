@@ -1,6 +1,8 @@
 # 固件逻辑主机测试
 
-不接板子、不接车，在 PC 上用 gcc 验证手柄链路与安全逻辑：
+不接板子、不接车，在 PC 上验证手柄链路与安全逻辑。固件里的自研模块
+（gamepad_ctrl / xinput_parse / host_watchdog）已经是 C++（`.cpp/.hpp`），
+对应测试用 `g++` 编译，其余（packet_handle / CAN 编解码）仍是 C（`gcc`）：
 
 - **B1 报文解析**：20 字节 XInput 报文 → 固件统一 Gamepad 结构；
 - **B2 仲裁/底盘控制**：方向、死区、死手键、交接、失联、速度；
@@ -9,7 +11,7 @@
 
 源码不复制进仓库：测试运行时从
 `firmware/patches/0003-xinput-and-gamepad-chassis.patch` 里提取
-`gamepad_ctrl.c/.h`、`xinput_parse.c/.h`、`host_watchdog.c/.h`；
+`gamepad_ctrl.cpp/.h`、`xinput_parse.hpp`、`host_watchdog.cpp/.h`；
 `packet_handle.c` 是修改过的厂商文件，用 `fixtures/packet_handle.c`，
 本地存在固件源码时会先校验两者一致。
 
@@ -23,15 +25,16 @@ python firmware/tests/host/run_host_test.py --suite watchdog
 python firmware/tests/host/run_host_test.py --suite packet
 python firmware/tests/host/run_host_test.py --suite can
 python firmware/tests/host/run_host_test.py --suite bxcan
-python firmware/tests/host/run_host_test.py --analyze       # 额外跑 gcc -fanalyzer
+python firmware/tests/host/run_host_test.py --analyze       # 额外跑 gcc/g++ -fanalyzer
 python firmware/tests/host/run_host_test.py --sanitize      # ASan/UBSan（Linux/CI）
 ```
 
-Windows 下如果 `gcc` 不在 PATH，会自动尝试 `D:\MSYS2\ucrt64\bin\gcc.exe`；
-也可以显式指定：
+Windows 下如果 `gcc` / `g++` 不在 PATH，会自动尝试
+`D:\MSYS2\ucrt64\bin\gcc.exe` / `g++.exe`；也可以显式指定：
 
 ```powershell
 $env:CC = "D:\MSYS2\ucrt64\bin\gcc.exe"
+$env:CXX = "D:\MSYS2\ucrt64\bin\g++.exe"
 python firmware/tests/host/run_host_test.py
 ```
 
@@ -50,7 +53,7 @@ python firmware/tests/host/run_host_test.py
 
 另外 `test_xinput_parse fuzz 200000` 会给解析函数灌 20 万帧随机 20 字节报文，确认不会越界/崩溃。
 
-## B2：仲裁与底盘控制（16 项）
+## B2：仲裁与底盘控制（17 项）
 
 | 用例 | 验证点 |
 | --- | --- |
@@ -62,7 +65,8 @@ python firmware/tests/host/run_host_test.py
 | `deadzone` | 摇杆在 ±60 死区内不接管 |
 | `deadman` | 没按 LB 不接管；松开 LB 立即停车 |
 | `release_timeout` | 松开摇杆先停车，1 秒后交还 ROS |
-| `link_loss` | 300 ms 没有新帧立即停车 |
+| `link_loss` | 流式 HID 手柄 300 ms 没有新帧立即停车 |
+| `usb_disconnect` | USB 断开回调下一周期立即停车；重新插入后可恢复接管 |
 | `speed_set` | △ 加速后，下一次运动使用新速度 |
 | `speed_down_clamp` | × 连按下限 50 mm/s |
 | `speed_up_clamp` | △ 连按上限 450 mm/s |

@@ -2,7 +2,8 @@
 """在 PC 上编译并运行固件逻辑的主机测试。
 
 源码不依赖本地固件目录：直接从 firmware/patches/0003-*.patch 里提取
-gamepad_ctrl / xinput_parse / host_watchdog；packet_handle 用 fixtures；
+gamepad_ctrl / xinput_parse / host_watchdog，再应用其后命中这些文件的补丁
+（如 0005 的 USB 断开停车钩子）；packet_handle 用 fixtures；
 CAN 编解码与 bxCAN 配置直接用 firmware/tests/host/can_codec/ 的源码。
 
 用法：
@@ -55,12 +56,11 @@ def check_can_mirror() -> list[str]:
     return bad
 
 WANTED = (
-    "Hiwonder/System/gamepad_ctrl.c",
+    "Hiwonder/System/gamepad_ctrl.cpp",
     "Hiwonder/System/gamepad_ctrl.h",
-    "Hiwonder/System/host_watchdog.c",
+    "Hiwonder/System/host_watchdog.cpp",
     "Hiwonder/System/host_watchdog.h",
-    "Hiwonder/USB_HOST/xinput_parse.c",
-    "Hiwonder/USB_HOST/xinput_parse.h",
+    "Hiwonder/USB_HOST/xinput_parse.hpp",
 )
 
 GAMEPAD_CASES = (
@@ -77,6 +77,7 @@ GAMEPAD_CASES = (
     "deadman",
     "release_timeout",
     "link_loss",
+    "usb_disconnect",
     "speed_set",
     "speed_down_clamp",
     "speed_up_clamp",
@@ -122,6 +123,57 @@ def extract_from_patch(patch: Path, dest: Path) -> None:
         raise SystemExit(f"patch 中缺少文件：{', '.join(sorted(missing))}")
 
 
+def apply_patch_to_tree(patch: Path, dest: Path) -> None:
+    """把补丁里命中 WANTED 文件的改动应用到已提取的源码树（仅普通 unified diff）。"""
+    text = patch.read_text(encoding="utf-8")
+    for section in re.split(r"(?m)^(?=diff --git )", text):
+        match = re.match(r"diff --git a/(.*?) b/(.*?)\r?\n", section)
+        if not match:
+            continue
+        rel = match.group(2)
+        target = dest / rel
+        if rel not in WANTED or not target.is_file():
+            continue
+        with target.open("r", encoding="utf-8", newline="") as fh:
+            lines = fh.read().splitlines(keepends=True)
+        newline = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
+        sec_lines = section.splitlines(keepends=True)
+        out: list[str] = []
+        pos = 0
+        i = 0
+        while i < len(sec_lines):
+            hunk = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", sec_lines[i])
+            if not hunk:
+                i += 1
+                continue
+            old_start = int(hunk.group(1))
+            while pos < old_start - 1:
+                out.append(lines[pos])
+                pos += 1
+            i += 1
+            while i < len(sec_lines) and not sec_lines[i].startswith(("@@", "diff --git ")):
+                hl = sec_lines[i]
+                if hl.startswith("\\"):
+                    i += 1
+                    continue
+                tag, body = hl[:1], hl[1:].rstrip("\r\n")
+                if tag == " ":
+                    if pos >= len(lines) or lines[pos].rstrip("\r\n") != body:
+                        raise SystemExit(f"{patch.name}: 上下文不匹配 {rel}:{pos + 1}")
+                    out.append(lines[pos])
+                    pos += 1
+                elif tag == "-":
+                    if pos >= len(lines) or lines[pos].rstrip("\r\n") != body:
+                        raise SystemExit(f"{patch.name}: 删除行不匹配 {rel}:{pos + 1}")
+                    pos += 1
+                elif tag == "+":
+                    out.append(body + newline)
+                i += 1
+        out.extend(lines[pos:])
+        with target.open("w", encoding="utf-8", newline="") as fh:
+            fh.write("".join(out))
+
+
 def find_cc() -> str:
     env = os.environ.get("CC")
     if env:
@@ -139,11 +191,36 @@ def find_cc() -> str:
     raise SystemExit("找不到 gcc：请安装 gcc 或设置环境变量 CC")
 
 
+def find_cxx() -> str:
+    env = os.environ.get("CXX")
+    if env:
+        return env
+    for name in ("g++", "c++"):
+        path = shutil.which(name)
+        if path:
+            return path
+    for candidate in (
+        r"D:\MSYS2\ucrt64\bin\g++.exe",
+        r"C:\msys64\ucrt64\bin\g++.exe",
+    ):
+        if Path(candidate).is_file():
+            return candidate
+    raise SystemExit("找不到 g++：请安装 g++ 或设置环境变量 CXX")
+
+
+def pick_tool(files: list[Path]) -> tuple[str, bool]:
+    if any(f.suffix in (".cpp", ".hpp") for f in files):
+        return find_cxx(), True
+    return find_cc(), False
+
+
 def build(cc: str, work: Path, name: str, test_file: Path,
           sources: list[Path], includes: list[Path], env: dict[str, str],
           sanitize: bool = False) -> Path | None:
+    cc, is_cxx = pick_tool([test_file] + sources)
+    std = "-std=c++14" if is_cxx else "-std=c11"
     exe = work / (f"{name}.exe" if os.name == "nt" else name)
-    cmd = [cc, "-std=c11", "-Wall", "-Wextra", "-O1", "-g", "-pipe"]
+    cmd = [cc, std, "-Wall", "-Wextra", "-O1", "-g", "-pipe"]
     if sanitize:
         # alignment 关掉：厂商 packet_handle.c 用 packed 结构体，UBSan alignment
         # 在 x86 上会报一堆非真实问题；ASan + 其余 UB 仍然开启。
@@ -304,11 +381,11 @@ def run_bxcan(exe: Path) -> list[str]:
 def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
     """用 gcc -fanalyzer 扫一遍主机侧源码；有 warning 就算失败。"""
     jobs = (
-        ("gamepad_ctrl", work / "Hiwonder" / "System" / "gamepad_ctrl.c",
+        ("gamepad_ctrl", work / "Hiwonder" / "System" / "gamepad_ctrl.cpp",
          (HERE / "stubs", work / "Hiwonder" / "System")),
-        ("xinput_parse", work / "Hiwonder" / "USB_HOST" / "xinput_parse.c",
+        ("xinput_parse", work / "Hiwonder" / "USB_HOST" / "xinput_parse.hpp",
          (HERE / "stubs", work / "Hiwonder" / "USB_HOST")),
-        ("host_watchdog", work / "Hiwonder" / "System" / "host_watchdog.c",
+        ("host_watchdog", work / "Hiwonder" / "System" / "host_watchdog.cpp",
          (HERE / "stubs", work / "Hiwonder" / "System")),
         ("packet_handle", PACKET_FIXTURE, (HERE / "stubs" / "packet",)),
         ("can_protocol", CAN_DIR / "can_protocol.c", (CAN_DIR,)),
@@ -317,8 +394,10 @@ def analyze(cc: str, work: Path, env: dict[str, str]) -> list[str]:
     )
     failed: list[str] = []
     for name, source, includes in jobs:
+        cc, is_cxx = pick_tool([source])
+        std = "-std=c++14" if is_cxx else "-std=c11"
         cmd = [
-            cc, "-std=c11", "-Wall", "-Wextra", "-fanalyzer", "-O0", "-pipe", "-c",
+            cc, std, "-Wall", "-Wextra", "-fanalyzer", "-O0", "-pipe", "-c",
             str(source), "-o", str(work / f"analyze_{name}.o"),
         ]
         for include in includes:
@@ -382,6 +461,9 @@ def main() -> int:
 
     try:
         extract_from_patch(PATCH, work)
+        for later in sorted(PATCH.parent.glob("*.patch")):
+            if later != PATCH:
+                apply_patch_to_tree(later, work)
         cc = find_cc()
 
         env = os.environ.copy()
@@ -397,8 +479,8 @@ def main() -> int:
         if args.suite in ("all", "gamepad"):
             exe = build(
                 cc, work, "test_gamepad_ctrl",
-                HERE / "test_gamepad_ctrl.c",
-                [work / "Hiwonder" / "System" / "gamepad_ctrl.c"],
+                HERE / "test_gamepad_ctrl.cpp",
+                [work / "Hiwonder" / "System" / "gamepad_ctrl.cpp"],
                 [HERE / "stubs", work / "Hiwonder" / "System"],
                 env, sanitize=args.sanitize,
             )
@@ -410,8 +492,8 @@ def main() -> int:
         if args.suite in ("all", "xinput"):
             exe = build(
                 cc, work, "test_xinput_parse",
-                HERE / "test_xinput_parse.c",
-                [work / "Hiwonder" / "USB_HOST" / "xinput_parse.c"],
+                HERE / "test_xinput_parse.cpp",
+                [work / "Hiwonder" / "USB_HOST" / "xinput_parse.hpp"],
                 [HERE / "stubs", work / "Hiwonder" / "USB_HOST"],
                 env, sanitize=args.sanitize,
             )
@@ -423,8 +505,8 @@ def main() -> int:
         if args.suite in ("all", "watchdog"):
             exe = build(
                 cc, work, "test_host_watchdog",
-                HERE / "test_host_watchdog.c",
-                [work / "Hiwonder" / "System" / "host_watchdog.c"],
+                HERE / "test_host_watchdog.cpp",
+                [work / "Hiwonder" / "System" / "host_watchdog.cpp"],
                 [work / "Hiwonder" / "System"],
                 env, sanitize=args.sanitize,
             )
@@ -434,7 +516,7 @@ def main() -> int:
                 failed.extend(run_watchdog(exe))
 
         if args.suite in ("all", "packet"):
-            source = PACKET_FIXTURE
+            source: Path | None = PACKET_FIXTURE
             if PACKET_LOCAL.is_file():
                 if PACKET_LOCAL.read_bytes() != PACKET_FIXTURE.read_bytes():
                     print("\n[packet] fixture 与本地 packet_handle.c 不一致")

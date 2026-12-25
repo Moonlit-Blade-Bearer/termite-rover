@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "xinput_parse.h"
+#include "xinput_parse.hpp"
 
 static int failures;
 
@@ -38,7 +38,7 @@ static void base_packet(uint8_t *b)
 
 static void parse(const uint8_t *b, PacketReportGamepadTypeDef *rep)
 {
-    xinput_parse_report(b, rep);
+    termite::xinput::ParseReport(b, *rep);
 }
 
 static void test_zero(void)

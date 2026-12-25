@@ -6,7 +6,8 @@
  *   - 死区
  *   - 死手键
  *   - 松手 1 秒交还 ROS
- *   - 300ms 失联停车
+ *   - 流式 HID 手柄 300ms 失联停车
+ *   - USB 断开回调立即停车
  *   - 速度按键与 50–450 限幅
  *
  * 每个用例在独立进程里跑，避免静态状态互相污染。
@@ -18,6 +19,7 @@
 
 #include "global.h"
 #include "gamepad_ctrl.h"
+#include "cmsis_os2.h"
 
 #define LB        0x4000U
 #define TRIANGLE  0x1000U
@@ -261,6 +263,31 @@ static int case_link_loss(void)
     return failures;
 }
 
+static int case_usb_disconnect(void)
+{
+    uint32_t dc;
+
+    gamepad_ctrl_feed(127, 0, 0, 0, LB);
+    step(0);
+    CHECK(gamepad_ctrl_is_override() == 1U);
+    CHECK(last_call == 1);
+
+    /* USB 断开回调：清空手柄状态，下一个 20ms 周期立即停车 */
+    dc = gamepad_dbg_disconnect;
+    gamepad_ctrl_disconnect();
+    CHECK(gamepad_dbg_disconnect == dc + 1U);
+    step(20);
+    CHECK(gamepad_ctrl_is_override() == 0U);
+    CHECK(last_call == 2);
+
+    /* 重新插上后收到新帧应能恢复接管 */
+    gamepad_ctrl_feed(0, 127, 0, 0, LB);
+    step(20);
+    CHECK(gamepad_ctrl_is_override() == 1U);
+    CHECK(last_call == 1);
+    return failures;
+}
+
 static int case_speed_set(void)
 {
     /* △ 加速到 350 */
@@ -326,6 +353,7 @@ static const TestCase CASES[] = {
     {"deadman", case_deadman},
     {"release_timeout", case_release_timeout},
     {"link_loss", case_link_loss},
+    {"usb_disconnect", case_usb_disconnect},
     {"speed_set", case_speed_set},
     {"speed_down_clamp", case_speed_down_clamp},
     {"speed_up_clamp", case_speed_up_clamp},
