@@ -134,9 +134,9 @@ pyocd cmd -t stm32f407vetx --elf <axf> \
 | 烧录 | pyocd + ST-Link，118,784 字节 |
 | 备份 | 改动前的全片备份见 `firmware/backup/`（11-26） |
 
-## 2026-12-25 C++ 重编（待烧录）
+## 2026-12-25 C++ 重编（已烧录）
 
 - Keil MDK / armclang 6.24，0 Error / 0 Warning（含 `0004` CAN 节点与 `0005` 右转方向修复）；
 - Code 126,688 B，RO-data 2,912 B，RW-data 156 B，ZI-data 99,984 B；
 - hex SHA256 `099A576105CDEE2706A6196E0B21C7FF7FC2859A89513AC6F6816D609EDF1822`；
-- 产物：`firmware/build/20261225_160953_013eee4/RosRobotControllerM4.hex`（commit `013eee4`，dirty=false，待烧录）。
+- 产物：`firmware/build/20261225_160953_013eee4/RosRobotControllerM4.hex`（commit `013eee4`，dirty=false，2026-12-25 已通过 ST-Link 烧录）。
