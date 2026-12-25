@@ -20,12 +20,13 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from extract_sources import apply_patch_to_tree, extract_from_patch
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -55,13 +56,6 @@ def check_can_mirror() -> list[str]:
             bad.append(f"{name}: 两边内容不同")
     return bad
 
-WANTED = (
-    "Hiwonder/System/gamepad_ctrl.cpp",
-    "Hiwonder/System/gamepad_ctrl.h",
-    "Hiwonder/System/host_watchdog.cpp",
-    "Hiwonder/System/host_watchdog.h",
-    "Hiwonder/USB_HOST/xinput_parse.hpp",
-)
 
 GAMEPAD_CASES = (
     "no_frames",
@@ -82,96 +76,6 @@ GAMEPAD_CASES = (
     "speed_down_clamp",
     "speed_up_clamp",
 )
-
-
-def extract_from_patch(patch: Path, dest: Path) -> None:
-    text = patch.read_text(encoding="utf-8")
-    sections = re.split(r"(?m)^(?=diff --git )", text)
-    found: set[str] = set()
-
-    for section in sections:
-        match = re.match(r"diff --git a/(.*?) b/(.*?)\r?\n", section)
-        if not match:
-            continue
-        rel = match.group(2)
-        if rel not in WANTED:
-            continue
-
-        lines = section.splitlines(keepends=True)
-        content: list[str] = []
-        in_hunk = False
-        for line in lines:
-            if line.startswith("@@"):
-                in_hunk = True
-                continue
-            if not in_hunk:
-                continue
-            if line.startswith("+") and not line.startswith("+++ "):
-                content.append(line[1:])
-            elif line.startswith(" "):
-                content.append(line[1:])
-            elif line.startswith("\\"):
-                continue
-
-        target = dest / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes("".join(content).encode("utf-8"))
-        found.add(rel)
-
-    missing = set(WANTED) - found
-    if missing:
-        raise SystemExit(f"patch 中缺少文件：{', '.join(sorted(missing))}")
-
-
-def apply_patch_to_tree(patch: Path, dest: Path) -> None:
-    """把补丁里命中 WANTED 文件的改动应用到已提取的源码树（仅普通 unified diff）。"""
-    text = patch.read_text(encoding="utf-8")
-    for section in re.split(r"(?m)^(?=diff --git )", text):
-        match = re.match(r"diff --git a/(.*?) b/(.*?)\r?\n", section)
-        if not match:
-            continue
-        rel = match.group(2)
-        target = dest / rel
-        if rel not in WANTED or not target.is_file():
-            continue
-        with target.open("r", encoding="utf-8", newline="") as fh:
-            lines = fh.read().splitlines(keepends=True)
-        newline = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
-        sec_lines = section.splitlines(keepends=True)
-        out: list[str] = []
-        pos = 0
-        i = 0
-        while i < len(sec_lines):
-            hunk = re.match(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", sec_lines[i])
-            if not hunk:
-                i += 1
-                continue
-            old_start = int(hunk.group(1))
-            while pos < old_start - 1:
-                out.append(lines[pos])
-                pos += 1
-            i += 1
-            while i < len(sec_lines) and not sec_lines[i].startswith(("@@", "diff --git ")):
-                hl = sec_lines[i]
-                if hl.startswith("\\"):
-                    i += 1
-                    continue
-                tag, body = hl[:1], hl[1:].rstrip("\r\n")
-                if tag == " ":
-                    if pos >= len(lines) or lines[pos].rstrip("\r\n") != body:
-                        raise SystemExit(f"{patch.name}: 上下文不匹配 {rel}:{pos + 1}")
-                    out.append(lines[pos])
-                    pos += 1
-                elif tag == "-":
-                    if pos >= len(lines) or lines[pos].rstrip("\r\n") != body:
-                        raise SystemExit(f"{patch.name}: 删除行不匹配 {rel}:{pos + 1}")
-                    pos += 1
-                elif tag == "+":
-                    out.append(body + newline)
-                i += 1
-        out.extend(lines[pos:])
-        with target.open("w", encoding="utf-8", newline="") as fh:
-            fh.write("".join(out))
 
 
 def find_cc() -> str:

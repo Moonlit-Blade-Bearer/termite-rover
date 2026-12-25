@@ -81,17 +81,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 从 0003 补丁里提取主机侧源码，用 gcc 编译；附带 20 万帧 fuzz 和 -fanalyzer
-      - name: Host tests + analyzer (gamepad/xinput/watchdog/packet/can/bxcan)
-        run: python3 firmware/tests/host/run_host_test.py --analyze
+      # CMake 工程：从 0003 补丁提取主机侧源码（C++ 模块用 g++），
+      # -fanalyzer 编译（有 warning 即失败）+ 20 万帧 fuzz
+      - name: Configure host tests (CMake)
+        run: cmake -S firmware/tests/host -B build/host -DFIRMWARE_HOST_ANALYZE=ON
+      - name: Build host tests
+        run: cmake --build build/host -j
+      - name: Run ctest
+        run: ctest --test-dir build/host --output-on-failure
 
   firmware-sanitize:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Host tests with ASan/UBSan
+      - name: Configure host tests (ASan/UBSan)
+        run: cmake -S firmware/tests/host -B build/san -DFIRMWARE_HOST_SANITIZE=ON
+      - name: Build host tests
+        run: cmake --build build/san -j
+      - name: Run ctest
         env:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-        run: python3 firmware/tests/host/run_host_test.py --sanitize
+        run: ctest --test-dir build/san --output-on-failure

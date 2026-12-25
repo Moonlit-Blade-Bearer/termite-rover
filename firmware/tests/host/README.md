@@ -17,6 +17,30 @@
 
 ## 运行
 
+**推荐：CMake + ctest（工程化入口）**
+
+```bash
+# 全部（Ubuntu / 带 MinGW 的 Windows 都行；Windows 建议 -G Ninja）
+cmake -S firmware/tests/host -B build/host
+cmake --build build/host -j
+ctest --test-dir build/host --output-on-failure
+
+# 静态分析（gcc/g++ -fanalyzer，有 warning 即失败）
+cmake -S firmware/tests/host -B build/host-an -DFIRMWARE_HOST_ANALYZE=ON
+cmake --build build/host-an -j
+
+# ASan/UBSan（仅 Linux/CI；Windows MinGW 可能缺 libubsan）
+cmake -S firmware/tests/host -B build/host-san -DFIRMWARE_HOST_SANITIZE=ON
+cmake --build build/host-san -j
+ctest --test-dir build/host-san --output-on-failure
+```
+
+源码由 `extract_sources.py` 在 CMake configure 阶段从 `0003` 补丁提取到
+`<build>/extracted/`；ctest 共 26 个用例（gamepad 17 + xinput 2 + watchdog 1 +
+packet 2 + can 4）。
+
+**兼容入口：python runner（与 CMake 等价，适合手工单跑）**
+
 ```bash
 python firmware/tests/host/run_host_test.py                 # 全部
 python firmware/tests/host/run_host_test.py --suite gamepad

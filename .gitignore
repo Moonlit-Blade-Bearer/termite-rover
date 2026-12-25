@@ -61,3 +61,6 @@ Thumbs.db
 
 # build/flash/debug skill 的工程级配置（工具路径、profile）
 .embedded-skills/
+
+# firmware host tests CMake build dir
+firmware/tests/host/build/
