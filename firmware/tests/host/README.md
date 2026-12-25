@@ -92,9 +92,9 @@ python firmware/tests/host/run_host_test.py
 | `release_timeout` | 松开摇杆先停车，1 秒后交还 ROS |
 | `link_loss` | 流式 HID 手柄 300 ms 没有新帧立即停车 |
 | `usb_disconnect` | USB 断开回调下一周期立即停车；重新插入后可恢复接管 |
-| `speed_set` | △ 加速后，下一次运动使用新速度 |
-| `speed_down_clamp` | × 连按下限 50 mm/s |
-| `speed_up_clamp` | △ 连按上限 450 mm/s |
+| `speed_set` | Y（△）加速后，下一次运动使用新速度 |
+| `speed_down_clamp` | A（×）连按下限 50 mm/s |
+| `speed_up_clamp` | Y（△）连按上限 450 mm/s |
 
 ## Ackermann 右转方向回归（1 组）
 
