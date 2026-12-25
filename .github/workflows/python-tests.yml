@@ -43,6 +43,9 @@ jobs:
       - name: Dependency check
         run: python -m pip check
 
+      - name: Packaging check (pip wheel)
+        run: python -m pip wheel . --no-deps -w dist-wheels
+
       - name: Lint (ruff)
         run: python -m ruff check ros2_ws/src/termite_bringup
 

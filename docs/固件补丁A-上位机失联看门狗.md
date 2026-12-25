@@ -138,15 +138,16 @@ pyocd flash -t stm32f407vetx backup.bin                                   # 还�
 
 ## 主机测试（2026-12-11）
 
-看门狗判断已抽成纯函数 `Hiwonder/System/host_watchdog.c`，不依赖 FreeRTOS/电机对象；
-`firmware/tests/host/test_host_watchdog.c` 覆盖 8 项：
+看门狗判断在 `Hiwonder/System/host_watchdog.cpp`（C++ 类 `HostWatchdog` + `extern "C"` 的 `host_watchdog_step` 桥接，不依赖 FreeRTOS/电机对象）；
+`firmware/tests/host/test_host_watchdog.cpp`（C++）覆盖 8 项：
 
 - 从未收到帧、心跳正常、恰好 500ms（不触发）、501ms（触发一次）；
 - 心跳恢复后再次失联可重新触发；
 - 手柄接管期间跳过；接管前已锁定则接管期间保持；
 - 32 位 tick 回绕。
 
-运行：`python firmware/tests/host/run_host_test.py --suite watchdog`（CI 自动跑）。
+运行：`python firmware/tests/host/run_host_test.py --suite watchdog`，或 CMake/ctest：
+`ctest --test-dir build/host -R watchdog`（CI 自动跑）。
 
 ## 适用范围与风险
 

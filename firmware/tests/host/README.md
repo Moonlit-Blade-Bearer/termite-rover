@@ -167,18 +167,19 @@ HAL/FreeRTOS 胶水在固件树 `Hiwonder/Portings/can_porting.c`（由 `0004` �
 处理函数（电机/PWM/总线舵机/LED/蜂鸣器）灌 20 万帧随机长度、随机内容。
 默认随 `--suite packet` 和 `--suite all` 一起跑；崩溃或越界即失败。
 
-## gcc -fanalyzer
+## gcc/g++ -fanalyzer
 
-`--analyze` 会在四份主机侧源码上跑 `gcc -fanalyzer`：
+CMake 加 `-DFIRMWARE_HOST_ANALYZE=ON`（或 Python runner 加 `--analyze`）会在六份主机侧源码上跑
+`gcc/g++ -fanalyzer`（C++ 模块用 `g++ -std=c++14`）：
 
-- `gamepad_ctrl.c`
-- `xinput_parse.c`
-- `host_watchdog.c`
+- `gamepad_ctrl.cpp`
+- `xinput_parse.hpp`
+- `host_watchdog.cpp`
 - `packet_handle.c`
 - `can_protocol.c`
 - `can_bxcan.c`
 
-有 warning 或编译失败即算失败。CI 的 `firmware-host` job 会带 `--analyze`。
+有 warning 或编译失败即算失败。CI 的 `firmware-host` job 已改为 `-DFIRMWARE_HOST_ANALYZE=ON`。
 
 ## ASan / UBSan
 
@@ -202,7 +203,7 @@ HAL/FreeRTOS 胶水在固件树 `Hiwonder/Portings/can_porting.c`（由 `0004` �
 
 `.github/workflows/python-tests.yml`：
 
-- `firmware-host` 在 Ubuntu 上跑七套测试 + `gcc -fanalyzer`；
-- `firmware-sanitize` 用 ASan/UBSan 再跑一遍（含两套 20 万帧 fuzz）。
+- `firmware-host` 在 Ubuntu 上用 CMake 配置 `-DFIRMWARE_HOST_ANALYZE=ON`、构建并 `ctest`（26 个用例）；
+- `firmware-sanitize` 用 `-DFIRMWARE_HOST_SANITIZE=ON`（ASan/UBSan）再跑一遍（含三套 20 万帧 fuzz）。
 
 都不需要固件源码或任何硬件。

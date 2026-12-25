@@ -26,9 +26,19 @@ HAL/FreeRTOS 胶水 `can_porting.c/.h` 只在固件树，由 `0004` 补丁加入
 
 ## 主机测试
 
+C 编解码（未改 C++）；CMake 工程入口：
+
+```bash
+cmake -S firmware/tests/host -B build/host
+cmake --build build/host -j
+ctest --test-dir build/host -R can --output-on-failure
+```
+
+兼容入口（Python runner，单套件 / 与固件树比对）：
+
 ```bash
 python firmware/tests/host/run_host_test.py --suite can
-python firmware/tests/host/run_host_test.py --suite can_node
+python firmware/tests/host/run_host_test.py --suite bxcan
 ```
 
 已知字节向量与 `ros2_ws/src/termite_bringup/test/test_can_protocol.py` 一致：

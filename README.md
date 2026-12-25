@@ -118,6 +118,17 @@ $env:PYTHONPATH = "ros2_ws\src\termite_bringup"
 python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers --strict-config
 ```
 
+仓库 Python 代码已工程化：`pyproject.toml` 统一声明打包
+（`tools/` → `termite_tools`、`scripts/` → `termite_scripts`）与
+ruff/mypy/pytest 配置，可用 `python -m pip wheel . --no-deps` 验证打包。
+固件逻辑主机测试是独立 CMake 工程：
+
+```bash
+cmake -S firmware/tests/host -B build/host
+cmake --build build/host -j
+ctest --test-dir build/host --output-on-failure   # 26 个用例
+```
+
 覆盖 `teleop_core`（死区/限速/死手键）、`radar_iq`（4 天线 magic、167 列 CSV、组帧）、
 `rrc_protocol`（帧格式、CRC-8/MAXIM、电机/舵机命令、上报解析）、
 `joy_input_core`（js_event 解析）、`fusion_core`（age/P95）、
@@ -130,7 +141,7 @@ python -m pytest ros2_ws\src\termite_bringup\test -q -W error --strict-markers -
 `cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）、
 `waypoint_core`（航点校验、循环计划、8/10 门槛）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps/巡检配置）。
-当前 261 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
+当前 262 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 23 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
@@ -162,16 +173,21 @@ $env:CPPCHECK_PATH = "C:\tools\cppcheck\cppcheck.exe"   # 或加入 PATH
 .\scripts\static_check.ps1 -Full    # 全部明细
 ```
 
-固件 B2 仲裁逻辑的主机测试（需要 gcc，不需要板子/车）：
+固件逻辑的主机测试（CMake + ctest；自研模块是 C++，用 g++ 编译，不需要板子/车）：
 
 ```bash
-python firmware/tests/host/run_host_test.py --analyze
+cmake -S firmware/tests/host -B build/host
+cmake --build build/host -j
+ctest --test-dir build/host --output-on-failure
 ```
 
-B1 报文解析 9 组 + B2 仲裁 16 项 + 失联看门狗 8 项 + 协议入口边界 18 项 + CAN 编解码 10 组 + CAN 节点状态机 8 组 + bxCAN 配置 5 组，
-再加 XInput/packet 各 20 万帧随机 fuzz 和 `gcc -fanalyzer` 静态分析；覆盖按键/十字键/轴映射、方向、
-死区、死手键、1 秒交还、300ms 失联、500ms 看门狗、速度限幅与畸形帧越界防护。
-CI 的 `firmware-host` 跑测试 + analyzer，`firmware-sanitize` 用 ASan/UBSan 再跑一遍。
+兼容入口：`python firmware/tests/host/run_host_test.py --analyze`（共 26 个 ctest 用例：
+B1 报文解析 9 组 + fuzz、B2 仲裁 17 项、失联看门狗 8 项、协议入口边界 18 项 + fuzz、
+CAN 编解码 10 组 + fuzz、CAN 节点状态机 8 组、bxCAN 配置 5 组）。
+覆盖按键/十字键/轴映射、方向、死区、死手键、1 秒交还、300ms 失联、USB 拔线立即停车、
+500ms 看门狗、速度限幅与畸形帧越界防护。源码在 CMake configure 阶段从 `0003` 补丁提取。
+CI 的 `firmware-host` 跑 `-DFIRMWARE_HOST_ANALYZE=ON`（gcc/g++ `-fanalyzer`），
+`firmware-sanitize` 用 `-DFIRMWARE_HOST_SANITIZE=ON`（ASan/UBSan）再跑一遍。
 
 固件构建/发布（Keil UV4，输出 hex/axf/map + manifest）：
 

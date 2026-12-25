@@ -74,7 +74,23 @@ git -c core.autocrlf=false apply ../patches/0004-can-firmware.patch
 .\scripts\flash_firmware.ps1           # 烧录
 ```
 
-烧完拔 ST-Link，再插手柄接收器。
+烧完拔 ST-Link，再插手柄（有线数据线或接收器均可）。自研模块（`gamepad_ctrl` /
+`host_watchdog` / `usbh_xinput` / `xinput_parse`）为 C++（`.cpp/.hpp`，`.cpp` 在 Keil 工程中
+`FileType=8` 由 armclang 按 C++ 编译，C 调用方通过 `extern "C"` 不变）；厂商 Keil 工程保持
+Keil 工程，不迁移 CubeIDE。
+
+## 主机逻辑测试
+
+独立 CMake 工程 `firmware/tests/host`（26 个 ctest 用例，configure 时从 `0003` 补丁提取自研源码）：
+
+```bash
+cmake -S firmware/tests/host -B build/host
+cmake --build build/host -j
+ctest --test-dir build/host --output-on-failure
+```
+
+静态分析加 `-DFIRMWARE_HOST_ANALYZE=ON`，ASan/UBSan 加 `-DFIRMWARE_HOST_SANITIZE=ON`。
+兼容入口与单套件用法见 `firmware/tests/host/README.md`。
 
 ## 可复现构建验证
 

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "termite-tools"
+version = "0.1.0"
+description = "无人车探测系统：检测/分析/部署的 Python 工具与脚本（tools/ 与 scripts/ 的工程化入口）"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+tools = ["numpy", "matplotlib", "pyyaml"]
+
+[tool.setuptools]
+# 原地布局：不移动文件，tools/ → termite_tools，scripts/ → termite_scripts。
+# 只打包 *.py；.ps1/.sh 留在原处继续被部署脚本引用。
+packages = ["termite_tools", "termite_scripts"]
+
+[tool.setuptools.package-dir]
+termite_tools = "tools"
+termite_scripts = "scripts"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+# 只查明显语法/未定义/重定义等问题；格式问题交给格式化工具，避免噪音改动
+select = ["E4", "E7", "E9", "F"]
+
+[tool.mypy]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+testpaths = ["ros2_ws/src/termite_bringup/test"]

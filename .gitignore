@@ -64,3 +64,8 @@ Thumbs.db
 
 # firmware host tests CMake build dir
 firmware/tests/host/build/
+
+# Python 打包产物
+/build/
+*.egg-info/
+out/regression_postwifi_*/
