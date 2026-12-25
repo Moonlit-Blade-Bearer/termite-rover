@@ -139,4 +139,4 @@ pyocd cmd -t stm32f407vetx --elf <axf> \
 - Keil MDK / armclang 6.24，0 Error / 0 Warning（含 `0004` CAN 节点）；
 - Code 126,688 B，RO-data 2,912 B，RW-data 156 B，ZI-data 99,984 B；
 - hex SHA256 `5890533A3B6C5B72FF384CDA4BADEE12DBAE3573F44F6ECAC1A630ABC7EF3287`；
-- 产物：`firmware/build/20261225_093545_cd8945a/RosRobotControllerM4.hex`。
+- 产物：`firmware/build/20261225_093924_afa1e22/RosRobotControllerM4.hex`。
