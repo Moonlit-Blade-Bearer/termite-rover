@@ -140,3 +140,4 @@ pyocd cmd -t stm32f407vetx --elf <axf> \
 - Code 126,688 B，RO-data 2,912 B，RW-data 156 B，ZI-data 99,984 B；
 - hex SHA256 `099A576105CDEE2706A6196E0B21C7FF7FC2859A89513AC6F6816D609EDF1822`；
 - 产物：`firmware/build/20261225_160953_013eee4/RosRobotControllerM4.hex`（commit `013eee4`，dirty=false，2026-12-25 已通过 ST-Link 烧录）。
+- 2026-12-25 幻尔官方手柄（原生 HID，2.4G 接收器）在同版固件架空复测：断电换接收器冷启动后摇杆、前轮偏转、L1 松手停车、拔接收器停车、Y/A 速度键均正常（用户反馈“应该都是没问题的”）；换手柄仍需断电冷启动，避免热插。
