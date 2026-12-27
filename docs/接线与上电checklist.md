@@ -50,10 +50,10 @@
 
 - RRC-M4 `5V5A对外供电`（RT8389GSP，官方外接设备总功耗上限 25W）→ Type-C 转 DC5521 → Jetson Nano 桶口；
 - 2026-12-27 当前接法：RPLIDAR、毫米波雷达、ESP32 串口、RRC-M4 协议串口、K230 全部经 USB HUB 接回 Jetson 本体 USB 口（实测功耗仍很低，见下）；
-- 全栈运行时通过 Jetson INA3221 `POM_5V_IN` 实测：输入电压约 4.81–4.86V（Jetson 规格 4.75–5.25V），电流平均约 0.67A、峰值约 0.89A，功率平均约 3.2W、峰值约 4.3W，远低于 25W 上限；
+- 全栈运行时通过 Jetson INA3221 `POM_5V_IN` 实测：输入电压约 4.78–4.90 V（随负载/电量波动，均在 Jetson 规格 4.75–5.25 V 内），电流平均约 0.67 A、峰值约 0.89 A，功率平均约 3.2 W、峰值约 4.3 W，远低于 25 W 上限；
 - 结论：5V5A 口余量充足，外设全接 Jetson 也够用；不需要切 5W 模式或另加供电；
-- 换 USB 设备尽量**先断电**：热插拔移动过程中 K230 曾重枚举几次；RPLIDAR 换口（`ttyUSB4→ttyUSB0`）后旧 `rplidar_node` 仍占着失效设备句柄，`/scan` 会停在 0 Hz，`docker exec termite_ros2 bash -lc 'pkill -x rplidar_node'` 让 launch 重启节点（或重启容器）即可恢复，重启后 `health.sh --strict` PASS；
-- 2026-12-27 `health.sh --strict` 电池读数约 12.1V（低于 12.3V 建图建议值），建图/路试前先充电。
+- 换 USB 设备尽量**先断电**：热插拔移动过程中 K230 曾重枚举几次；2026-12-27 停容器测 ROS 交接期间 K230 又重枚举 2 次（恢复后 `/detections` 正常，如再复现优先检查 K230 USB 线/口）；RPLIDAR 换口（`ttyUSB4→ttyUSB0`）后旧 `rplidar_node` 仍占着失效设备句柄，`/scan` 会停在 0 Hz，`docker exec termite_ros2 bash -lc 'pkill -x rplidar_node'` 让 launch 重启节点（或重启容器）即可恢复，重启后 `health.sh --strict` PASS；
+- 2026-12-27 `health.sh --strict` 电池读数约 12.0 V 且仍在下掉（低于 12.3 V 建图建议值），建图/路试前先充电。
 
 ## 3. 烧录固件
 
