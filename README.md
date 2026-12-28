@@ -48,6 +48,7 @@
 | [docs/操作卡片.md](docs/操作卡片.md) | 现场一页速查：不动车红线、部署/检查/建图/导航/巡检命令与故障对策 |
 | [docs/Foxglove与RemoteSSH.md](docs/Foxglove与RemoteSSH.md) | Foxglove Studio 1.87.0（离线免登录）+ Jetson 只读桥（8765）+ VS Code Remote-SSH；含速度/电池/IMU/CSI 8 面板布局 |
 | [docs/盘点清单.md](docs/盘点清单.md) | 硬件盘点结论 + 采购清单 |
+| [docs/机械装配与螺丝采购清单.md](docs/机械装配与螺丝采购清单.md) | 装车机械紧固件清单：螺丝/螺母/垫片/铜柱规格数量与工具辅料 |
 | [docs/接线与上电checklist.md](docs/接线与上电checklist.md) | 固定接口、上电顺序、烧录流程、故障对策、日常自检 |
 | [docs/系统固化与运维.md](docs/系统固化与运维.md) | 容器自启、看门狗、断电恢复、健康检查 |
 | [docs/RRC-M4刷机与解锁排障记录.md](docs/RRC-M4刷机与解锁排障记录.md) | 救砖、解锁、烧录与串口排障全记录 |
