@@ -7,6 +7,7 @@ from termite_bringup.fusion_core import (
     effective_stamp,
     percentile,
     stamp_seconds,
+    valid_flags,
 )
 
 
@@ -46,3 +47,25 @@ def test_percentile_nearest_rank():
     assert percentile(values, 0.50) == 2.0
     assert percentile(values, 0.95) == 3.0
     assert percentile([5.0], 0.95) == 5.0
+
+
+def test_valid_flags_missing_fresh_boundary_and_stale():
+    limits = {'scan': 0.25, 'vision': 0.3, 'radar': 3.0, 'csi': 0.25}
+    now = 100.0
+    stamps = {
+        'scan': 100.0 - 0.25,   # 恰好等于上限：有效
+        'vision': 100.0 + 0.01,  # 允许轻微负 age：有效
+        'radar': 100.0 - 3.01,   # 超过上限：失效
+        'csi': None,             # 从未收到：失效
+    }
+    flags = valid_flags(now, stamps, limits)
+    assert flags == {
+        'scan': True,
+        'vision': True,
+        'radar': False,
+        'csi': False,
+    }
+
+
+def test_valid_flags_empty_when_no_limits():
+    assert valid_flags(1.0, {'scan': 0.0}, {}) == {}

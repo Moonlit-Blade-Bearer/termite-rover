@@ -63,6 +63,7 @@ jobs:
           --cov=termite_bringup.rrc_protocol
           --cov=termite_bringup.joy_input_core
           --cov=termite_bringup.fusion_core
+          --cov=termite_bringup.tf_layout
           --cov=termite_bringup.teleop_core
           --cov=termite_bringup.radar_iq
           --cov=termite_bringup.time_align_core

@@ -29,6 +29,14 @@ class JoyEventParser:
         return events
 
 
+def reset_state(axes: List[float], buttons: List[int]) -> None:
+    """把摇杆/按键恢复中位（设备拔出、读错误或重新打开设备前调用）。"""
+    for index in range(len(axes)):
+        axes[index] = 0.0
+    for index in range(len(buttons)):
+        buttons[index] = 0
+
+
 def apply_event(axes: List[float], buttons: List[int],
                 etype: int, number: int, value: int) -> bool:
     """把一个事件应用到 axes/buttons；返回是否发生了有效更新。"""

@@ -234,7 +234,7 @@ echo
 echo "===== 开始录包 ====="
 echo "bag: $BAG_HOST"
 echo "手柄接收器应插 RRC-M4 USB HOST；按住 LB，左摇杆低速绕场（≤0.15 m/s）"
-echo "Jetson 上不要启动 joy_teleop / teleop.launch.py"
+echo "B2 直控与 Jetson joy_teleop 两套手动源二选一，不要同时开"
 docker exec termite_ros2 bash -c "
   source /opt/ros/humble/install/setup.bash 2>/dev/null || source /opt/ros/humble/setup.bash
   source /root/ros2_ws/install/setup.bash 2>/dev/null || true

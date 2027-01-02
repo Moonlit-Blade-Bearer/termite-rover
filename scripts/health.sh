@@ -59,6 +59,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
+from geometry_msgs.msg import Twist
 from sensor_msgs.msg import Imu, LaserScan
 from nav_msgs.msg import OccupancyGrid, Odometry
 from std_msgs.msg import UInt16
@@ -74,7 +75,7 @@ class Health(Node):
     def __init__(self):
         super().__init__('health_probe')
         self.c = {k: 0 for k in ['scan', 'odom', 'odom_raw', 'imu', 'bat',
-                                  'det', 'radar', 'csi', 'tf', 'map']}
+                                  'det', 'radar', 'csi', 'tf', 'map', 'cmd']}
         self.bat_mv = None
         self.map_info = None
         tl = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
@@ -82,6 +83,7 @@ class Health(Node):
         self.create_subscription(LaserScan, '/scan', lambda m: self.inc('scan'), 10)
         self.create_subscription(Odometry, '/odometry/filtered', lambda m: self.inc('odom'), 10)
         self.create_subscription(Odometry, '/odom_raw', lambda m: self.inc('odom_raw'), 10)
+        self.create_subscription(Twist, '/cmd_vel', lambda m: self.inc('cmd'), 10)
         self.create_subscription(Imu, '/ros_robot_controller/imu_raw', lambda m: self.inc('imu'), 10)
         self.create_subscription(Detection2DArray, '/detections', lambda m: self.inc('det'), 10)
         self.create_subscription(TermiteDetection, '/termite/detection', lambda m: self.inc('radar'), 10)
@@ -127,6 +129,7 @@ if node.map_info:
 print('%-32s %.2f Hz' % ('/scan', hz['scan']))
 print('%-32s %.2f Hz' % ('/odometry/filtered', hz['odom']))
 print('%-32s %.2f Hz' % ('/odom_raw', hz['odom_raw']))
+print('%-32s %.2f Hz' % ('/cmd_vel', hz['cmd']))
 print('%-32s %.2f Hz' % ('/ros_robot_controller/imu_raw', hz['imu']))
 print('%-32s %s' % ('/ros_robot_controller/battery', bat))
 print('%-32s %.2f Hz' % ('/detections', hz['det']))
@@ -136,7 +139,7 @@ print('%-32s %s' % ('/map', map_txt))
 print('%-32s %s (tf %.1f Hz)' % ('TF', tf_txt, hz['tf']))
 pulse_ok = os.environ.get('PULSE_OK', '1') == '1'
 has_all = (hz['scan'] > 0 and hz['odom'] > 0 and hz['odom_raw'] > 0 and
-           hz['imu'] > 0 and hz['bat'] > 0 and hz['det'] > 0 and
+           hz['cmd'] > 0 and hz['imu'] > 0 and hz['bat'] > 0 and hz['det'] > 0 and
            hz['radar'] > 0 and node.map_info is not None and tf_ok and
            pulse_ok)
 print('RESULT:', 'PASS' if has_all else 'WARN（有检查项未通过，按上面逐项排查）')

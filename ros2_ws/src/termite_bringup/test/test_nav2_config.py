@@ -207,9 +207,9 @@ def test_saved_map_and_map_server_path():
     assert image.stat().st_size > width * height
 
 
-def test_cmd_vel_mux_config_and_auto_launch():
-    mux_path = REPO / "ros2_ws" / "src" / "termite_bringup" / "config" / "cmd_vel_mux.yaml"
-    with open(mux_path, encoding="utf-8") as f:
+def test_cmd_vel_mux_config_and_single_owner():
+    base = REPO / "ros2_ws" / "src" / "termite_bringup"
+    with open(base / "config" / "cmd_vel_mux.yaml", encoding="utf-8") as f:
         mux = yaml.safe_load(f)["cmd_vel_mux"]["ros__parameters"]
     assert mux["manual_topic"] == "/cmd_vel_manual"
     assert mux["auto_topic"] == "/cmd_vel_nav_smoothed"
@@ -220,12 +220,43 @@ def test_cmd_vel_mux_config_and_auto_launch():
     assert mux["manual_timeout"] == pytest.approx(0.5)
     assert mux["auto_timeout"] == pytest.approx(0.5)
 
-    launch_path = REPO / "ros2_ws" / "src" / "termite_bringup" / "launch" / "nav2_auto.launch.py"
+    # /cmd_vel 唯一发布者：基础栈常驻 mux（respawn）
+    robot_launch = (base / "launch" / "robot.launch.py").read_text(encoding="utf-8")
+    assert "cmd_vel_mux" in robot_launch
+    assert "cmd_vel_mux.yaml" in robot_launch
+    assert "respawn=True" in robot_launch
+
+    # 手柄走 mux 的 manual 输入，不能直接写 /cmd_vel
+    with open(base / "config" / "teleop.yaml", encoding="utf-8") as f:
+        teleop = yaml.safe_load(f)["joy_teleop"]["ros__parameters"]
+    assert teleop["cmd_vel_topic"] == "/cmd_vel_manual"
+    joy_src = (base / "termite_bringup" / "joy_teleop.py").read_text(encoding="utf-8")
+    assert "'cmd_vel_topic', '/cmd_vel_manual'" in joy_src
+
+    # 节点默认 auto_topic 与配置一致（离线脚本不传 yaml 也不会错位）
+    mux_src = (base / "termite_bringup" / "cmd_vel_mux.py").read_text(encoding="utf-8")
+    assert "'auto_topic', '/cmd_vel_nav_smoothed'" in mux_src
+    offline_mux = (OFFLINE_DIR / "check_cmd_vel_mux.py").read_text(encoding="utf-8")
+    assert "/cmd_vel_nav_smoothed" in offline_mux
+
+    # Nav2 默认不再起第二个 mux；隔离离线测试仍可显式 use_mux:=true
+    launch_path = base / "launch" / "nav2_auto.launch.py"
     assert launch_path.is_file(), launch_path
     text = launch_path.read_text(encoding="utf-8")
     assert "cmd_vel_nav_smoothed" in text
     assert "termite_bringup.cmd_vel_mux" in text
+    assert "'use_mux', default_value='false'" in text
     assert (REPO / "scripts" / "nav2_auto.sh").is_file()
+
+
+def test_linux_joy_resets_on_disconnect():
+    src = (
+        REPO / "ros2_ws" / "src" / "termite_bringup" / "termite_bringup" / "linux_joy.py"
+    ).read_text(encoding="utf-8")
+    assert "reset_state(self.axes, self.buttons)" in src
+    assert "if self.fd is None:" in src
+    # 非阻塞 read 返回 0（EOF）与读错误分支都要复位，避免旧摇杆值一直重发
+    assert src.count("reset_state(self.axes, self.buttons)") >= 4
 
 
 def test_waypoint_patrol_config_and_scripts():
@@ -322,6 +353,7 @@ def test_rrc_guard_and_health_script():
     assert "ros2 topic hz" not in health
     assert "/ros_robot_controller/battery" in health
     assert "/detections" in health
+    assert "'/cmd_vel'" in health
 
 
 def test_deploy_ps1_has_utf8_bom_for_windows_powershell():

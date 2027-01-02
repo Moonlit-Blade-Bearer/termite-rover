@@ -4,6 +4,9 @@
 #   source:=js     手柄接收器插 Jetson USB 口 -> linux_joy 读 /dev/input/js0
 #   source:=board  手柄接收器插 RRC-M4 USB HOST 口 -> 固件上报 /ros_robot_controller/joy
 #
+# 输出固定发 /cmd_vel_manual，由基础栈常驻的 cmd_vel_mux 统一仲裁成 /cmd_vel；
+# 不要直接发 /cmd_vel，避免绕过 mux 与 Nav2/超时保护打架。
+#
 # 首次使用务必先跑：
 #   ros2 topic echo <joy 话题> --once
 # 推动摇杆，确认哪个轴在动，再改 axis_linear / axis_angular 的编号。
@@ -19,7 +22,7 @@ linux_joy:
 joy_teleop:
   ros__parameters:
     joy_topic: /joy
-    cmd_vel_topic: /cmd_vel
+    cmd_vel_topic: /cmd_vel_manual
     # 实测（飞智八爪鱼5，XInput 接收器，xpad 驱动）：
     #   axis0=左摇杆X  axis1=左摇杆Y(上=-1)  axis3=右摇杆X(右=+1)  axis4=右摇杆Y(上=-1)
     #   axis2/5=LT/RT（松开=-1，按到底=+1）  axis6/7=十字键

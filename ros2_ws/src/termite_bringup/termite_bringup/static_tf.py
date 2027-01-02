@@ -4,10 +4,8 @@
 Humble 自带的 static_transform_publisher 在部分情况下只发一次、后启动的
 监听者收不到，故用本节点以 TRANSIENT_LOCAL QoS 周期性重发。
 
-坐标约定（全部零偏移，待实测后填）：
-  base_footprint -> base_link   底盘基准面到车体
-  base_link      -> imu_link    板载 IMU 安装位
-  base_link      -> laser       雷达安装位
+坐标与偏移定义在 `tf_layout.py`（纯数据）：当前全部零偏移，占位；
+装车后实测 base_link 到激光/IMU/K230 相机/检测雷达/ESP32 的偏移再填。
 """
 import math
 
@@ -17,12 +15,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSDurabilityPolicy, QoSProfile
 from tf2_msgs.msg import TFMessage
 
-# (parent, child, x, y, z, yaw)
-STATIC_TRANSFORMS = [
-    ('base_footprint', 'base_link', 0.0, 0.0, 0.0, 0.0),
-    ('base_link', 'imu_link', 0.0, 0.0, 0.0, 0.0),
-    ('base_link', 'laser', 0.0, 0.0, 0.0, 0.0),
-]
+from termite_bringup.tf_layout import STATIC_TRANSFORMS
 
 
 class StaticTf(Node):

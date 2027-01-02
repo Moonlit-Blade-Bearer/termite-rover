@@ -13,7 +13,12 @@ import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Joy
 
-from termite_bringup.joy_input_core import EVENT_SIZE, JoyEventParser, apply_event
+from termite_bringup.joy_input_core import (
+    EVENT_SIZE,
+    JoyEventParser,
+    apply_event,
+    reset_state,
+)
 
 
 class LinuxJoy(Node):
@@ -46,6 +51,7 @@ class LinuxJoy(Node):
             self.fd = os.open(self.device, os.O_RDONLY | os.O_NONBLOCK)
             self.open_fails = 0
             self.parser = JoyEventParser()
+            reset_state(self.axes, self.buttons)
             self.get_logger().info('已打开手柄设备 %s' % self.device)
         except OSError as exc:
             self.open_fails += 1
@@ -65,6 +71,7 @@ class LinuxJoy(Node):
             self.get_logger().warn('读手柄失败: %s' % exc)
             os.close(self.fd)
             self.fd = None
+            reset_state(self.axes, self.buttons)
             return
         if not chunk:
             # 设备拔出后非阻塞 read 可能返回 0（EOF），关闭后等 ensure_open 重开
@@ -74,12 +81,16 @@ class LinuxJoy(Node):
                 pass
             self.fd = None
             self.parser = JoyEventParser()
+            reset_state(self.axes, self.buttons)
             return
         for etype, number, value in self.parser.feed(chunk):
             apply_event(self.axes, self.buttons, etype, number, value)
 
     def publish(self):
         self.poll()
+        if self.fd is None:
+            # 设备未打开/刚拔出：明确发中立值，避免把最后一条摇杆状态一直重发
+            reset_state(self.axes, self.buttons)
         msg = Joy()
         msg.header.stamp = self.get_clock().now().to_msg()
         msg.axes = list(self.axes)

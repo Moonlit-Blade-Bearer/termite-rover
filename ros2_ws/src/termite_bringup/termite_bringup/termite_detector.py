@@ -164,64 +164,104 @@ class TermiteDetector(Node):
             raise last_exc
 
     def _read_loop(self):
-        if self.get_parameter('configure_radar').value:
-            try:
-                self._configure()
-                self.get_logger().info('雷达已配置')
-            except Exception as exc:
-                self.get_logger().error('雷达配置失败：%s' % exc)
-
+        configure_radar = bool(self.get_parameter('configure_radar').value)
+        configured = not configure_radar
+        next_config_try = 0.0
+        last_frame_at = time.monotonic()
         parser = None
         assembler = FrameAssembler(antenna_count=4, range_bins=20)
         ser = None
 
         while not self.stop:
+            now = time.monotonic()
+            if configure_radar and not configured and now >= next_config_try:
+                try:
+                    self._configure()
+                    configured = True
+                    self.get_logger().info('雷达已配置')
+                except Exception as exc:
+                    # 配置口暂时不可用（USB 未枚举/刚复位）不阻塞：先试着读数据口，
+                    # 同时每 5s 重试配置，直到收到数据流或配置成功。
+                    self.get_logger().error('雷达配置失败：%s（5s 后重试）' % exc)
+                    next_config_try = now + 5.0
+
             if ser is None:
                 try:
-                    ser = serial.Serial(self.get_parameter('data_port').value, 921600, timeout=0.2)
+                    # timeout 只做无数据时的轮询节拍；每轮只读当前已到的字节，
+                    # 避免 read(65536) 攒满/等满 200ms 才批处理一次引入额外延迟。
+                    ser = serial.Serial(
+                        self.get_parameter('data_port').value, 921600, timeout=0.05)
                     ser.reset_input_buffer()
                     parser = PacketStreamParser(range_bins=20)
                     assembler = FrameAssembler(antenna_count=4, range_bins=20)
+                    last_frame_at = time.monotonic()
                     self.get_logger().info('数据口已打开')
                 except Exception as exc:
                     self.get_logger().warn('数据口打不开：%s（1s 后重试）' % exc)
-                    time.sleep(1.0)
+                    for _ in range(10):
+                        if self.stop:
+                            break
+                        time.sleep(0.1)
                     continue
 
             try:
-                chunk = ser.read(65536)
+                n_waiting = ser.in_waiting
+                chunk = ser.read(n_waiting if n_waiting > 0 else 1)
             except Exception as exc:
-                self.get_logger().warn('读数据口失败：%s' % exc)
+                self.get_logger().warn('读数据口失败：%s（重新配置/打开）' % exc)
                 try:
                     ser.close()
                 except Exception:
                     pass
                 ser = None
+                # 数据口读错通常伴随 USB 重枚举，雷达配置也会丢，需重配
+                if configure_radar:
+                    configured = False
+                    next_config_try = 0.0
+                time.sleep(0.5)
                 continue
 
-            if not chunk:
-                continue
-            for pkt in parser.feed(chunk):
-                frame = assembler.add(pkt)
-                if frame is None:
-                    continue
-                with self.lock:
-                    self.frames += 1
-                    self.window.append((frame.iq.reshape(-1).astype(np.float32),
-                                        int(frame.host_time_ns)))
-                    ready = (len(self.window) == C.WINDOW_LEN
-                             and self.frames % self.stride == 0)
-                    if ready:
-                        snapshot = np.array([w[0] for w in self.window], dtype=np.float32)
-                        end_ns = self.window[-1][1]
-                    else:
-                        snapshot = None
-                        end_ns = 0
-                if snapshot is not None:
-                    try:
-                        self.win_queue.put_nowait((snapshot, end_ns))
-                    except queue.Full:
-                        pass
+            got_frame = False
+            if chunk:
+                for pkt in parser.feed(chunk):
+                    frame = assembler.add(pkt)
+                    if frame is None:
+                        continue
+                    got_frame = True
+                    with self.lock:
+                        self.frames += 1
+                        self.window.append((frame.iq.reshape(-1).astype(np.float32),
+                                            int(frame.host_time_ns)))
+                        ready = (len(self.window) == C.WINDOW_LEN
+                                 and self.frames % self.stride == 0)
+                        if ready:
+                            snapshot = np.array([w[0] for w in self.window], dtype=np.float32)
+                            end_ns = self.window[-1][1]
+                        else:
+                            snapshot = None
+                            end_ns = 0
+                    if snapshot is not None:
+                        try:
+                            self.win_queue.put_nowait((snapshot, end_ns))
+                        except queue.Full:
+                            pass
+            if got_frame:
+                last_frame_at = time.monotonic()
+                if not configured:
+                    # 数据口已经有完整帧：说明雷达在外部已配置/仍在 streaming，
+                    # 不必再抢配置口；若后面断流会重新走配置流程。
+                    configured = True
+                    self.get_logger().info('检测到雷达数据流，跳过配置重试')
+            elif time.monotonic() - last_frame_at > 5.0:
+                self.get_logger().warn('数据口 5s 无完整帧，重开串口/重配雷达')
+                try:
+                    ser.close()
+                except Exception:
+                    pass
+                ser = None
+                if configure_radar:
+                    configured = False
+                    next_config_try = 0.0
 
     # ---------------- 推理 ----------------
     def _calibrated_prob(self, logit):

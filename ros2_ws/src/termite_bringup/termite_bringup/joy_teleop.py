@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Joy -> /cmd_vel 遥控桥。
+"""Joy -> /cmd_vel_manual 遥控桥（经基础栈 cmd_vel_mux 仲裁后到 /cmd_vel）。
 
 两种输入源都能用（改 joy_topic 即可）：
   /joy                        手柄插 Jetson，由 linux_joy 节点发布
@@ -10,6 +10,7 @@
   - 摇杆死区
   - 速度限幅（默认 0.15 m/s / 0.4 rad/s，底盘自身还会再限 0.2 / 0.5）
   - 0.5s 收不到 Joy 就发零速
+  - 作为 mux 的手动输入：非零即接管，回零保持 1s 后交还自动
 """
 import rclpy
 from geometry_msgs.msg import Twist
@@ -23,7 +24,7 @@ class JoyTeleop(Node):
     def __init__(self):
         super().__init__('joy_teleop')
         self.declare_parameter('joy_topic', '/joy')
-        self.declare_parameter('cmd_vel_topic', '/cmd_vel')
+        self.declare_parameter('cmd_vel_topic', '/cmd_vel_manual')
         # 默认值按飞智八爪鱼5 + xpad 实测（与 config/teleop.yaml 保持一致）
         self.declare_parameter('axis_linear', 1)
         self.declare_parameter('axis_angular', 3)

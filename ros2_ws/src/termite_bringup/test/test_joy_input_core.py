@@ -10,6 +10,7 @@ from termite_bringup.joy_input_core import (
     JS_EVENT_INIT,
     JoyEventParser,
     apply_event,
+    reset_state,
 )
 
 
@@ -88,3 +89,11 @@ def test_parser_partial_event_not_emitted():
     assert parser.feed(make_event(JS_EVENT_AXIS, 0, 1)[:3]) == []
     events = parser.feed(make_event(JS_EVENT_AXIS, 0, 1)[3:])
     assert events == [(JS_EVENT_AXIS, 0, 1)]
+
+
+def test_reset_state_returns_neutral():
+    axes = [0.25, -1.0, 0.0, 0.5]
+    buttons = [1, 0, 1, 1]
+    reset_state(axes, buttons)
+    assert axes == [0.0, 0.0, 0.0, 0.0]
+    assert buttons == [0, 0, 0, 0]

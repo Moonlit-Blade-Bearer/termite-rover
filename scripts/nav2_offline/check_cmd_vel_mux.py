@@ -21,7 +21,8 @@ class Probe(Node):
         self.last = None
         self.count = 0
         self.pub_manual = self.create_publisher(Twist, '/cmd_vel_manual', 10)
-        self.pub_auto = self.create_publisher(Twist, '/cmd_vel_nav', 10)
+        # 节点默认 auto_topic 与 config/cmd_vel_mux.yaml 保持一致
+        self.pub_auto = self.create_publisher(Twist, '/cmd_vel_nav_smoothed', 10)
         self.create_subscription(Twist, '/cmd_vel', self.on_cmd, 10)
 
     def on_cmd(self, msg):

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""ROS 侧 /cmd_vel 仲裁节点。
+"""ROS 侧 /cmd_vel 仲裁节点（基础栈常驻，唯一写 /cmd_vel 的节点）。
 
 话题：
-  /cmd_vel_manual  手动输入（可选，如 joy_teleop 改发到这里）
-  /cmd_vel_nav     自动输入（Nav2 velocity_smoother 的输出）
-  /cmd_vel         最终输出到底盘 odom_publisher
+  /cmd_vel_manual         手动输入（joy_teleop 缺省发这里）
+  /cmd_vel_nav_smoothed   自动输入（Nav2 velocity_smoother 输出）
+  /cmd_vel                最终输出到底盘 odom_publisher
 
 注意：直接插 RRC-M4 的 B2 手柄不经过 ROS，由固件层先仲裁；
-此节点负责 ROS 内部手动/自动来源切换与超时/限幅。
+此节点负责 ROS 内部手动/自动来源切换与超时/限幅，由 robot.launch.py
+常驻拉起（respawn）。Nav2 launch 不再重复启动，避免两个节点同写 /cmd_vel。
 """
 import threading
 import time
@@ -30,7 +31,7 @@ class CmdVelMux(Node):
     def __init__(self):
         super().__init__('cmd_vel_mux')
         self.declare_parameter('manual_topic', '/cmd_vel_manual')
-        self.declare_parameter('auto_topic', '/cmd_vel_nav')
+        self.declare_parameter('auto_topic', '/cmd_vel_nav_smoothed')
         self.declare_parameter('output_topic', '/cmd_vel')
         self.declare_parameter('publish_rate', 20.0)
         self.declare_parameter('max_linear', DEFAULT_MAX_LINEAR)

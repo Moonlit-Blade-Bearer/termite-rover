@@ -1,12 +1,14 @@
 """Nav2 自动导航启动（在 termite-nav2:humble 容器里跑）。
 
 包含：planner/controller/smoother/behavior/bt/waypoint/velocity_smoother +
-lifecycle_manager，可选 map_server + AMCL，最后接 termite_bringup 的 cmd_vel_mux。
+lifecycle_manager，可选 map_server + AMCL。
+/cmd_vel 的仲裁由 termite_ros2 基础栈 robot.launch.py 常驻的 cmd_vel_mux
+独占负责；本 launch 默认 use_mux:=false，只有隔离离线测试时才显式开。
 
-命令链：
+命令链（车上生产）：
   controller_server ── cmd_vel_nav ─┐
   behavior_server  ── cmd_vel_nav ──┼─> velocity_smoother ─ cmd_vel_nav_smoothed
-                                     └─> cmd_vel_mux ─> /cmd_vel（底盘 odom_publisher）
+                                     └─> (robot.launch) cmd_vel_mux ─> /cmd_vel
 
 两种定位方式：
   use_amcl:=false（默认）：用现有 slam_toolbox 发布的 /map 和 map->odom
@@ -86,8 +88,8 @@ def generate_launch_description():
         'use_amcl', default_value='false',
         description='true=map_server+AMCL（先停 slam_toolbox）；false=外部 /map+map->odom')
     declare_use_mux = DeclareLaunchArgument(
-        'use_mux', default_value='true',
-        description='是否启动 cmd_vel_mux（调试 Nav2 时可设 false）')
+        'use_mux', default_value='false',
+        description='仅隔离离线测试时设 true；车上 /cmd_vel 由基础栈 cmd_vel_mux 独占')
     declare_ipx = DeclareLaunchArgument('initial_pose_x', default_value='0.0')
     declare_ipy = DeclareLaunchArgument('initial_pose_y', default_value='0.0')
     declare_ipz = DeclareLaunchArgument('initial_pose_z', default_value='0.0')

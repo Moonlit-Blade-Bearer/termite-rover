@@ -18,7 +18,7 @@ from std_msgs.msg import String
 from termite_interfaces.msg import TermiteDetection, WifiCsi
 from vision_msgs.msg import Detection2DArray
 
-from termite_bringup.fusion_core import effective_stamp, percentile
+from termite_bringup.fusion_core import effective_stamp, percentile, valid_flags
 
 
 class FusionGrid(Node):
@@ -80,24 +80,26 @@ class FusionGrid(Node):
         ages = {}
         for k in self.latest:
             ages[k] = None if self.stamps[k] is None else (now - self.stamps[k]) * 1000.0
+        valid = valid_flags(now, self.stamps, self.max_age)
         radar = self.latest['radar']
         vis = self.latest['vision']
         payload = {
             'stamp': round(now, 3),
             'age_ms': {k: (None if v is None else round(v, 1)) for k, v in ages.items()},
-            'valid': {k: (ages[k] is not None and ages[k] / 1000.0 <= self.max_age[k])
-                      for k in ages},
+            'valid': valid,
         }
-        if radar is not None:
+        # 只输出仍有效的最新值；过期传感器（比如雷达断流）不能继续当成
+        # “当前检测到”发布，否则下游只看 termite.detected 会被旧结论骗到。
+        if radar is not None and valid['radar']:
             payload['termite'] = {
                 'detected': bool(radar.detected),
                 'confidence': round(float(radar.confidence), 4),
                 'depth_mm': round(float(radar.depth_mm), 2),
             }
-        if vis is not None:
+        if vis is not None and valid['vision']:
             payload['vision_boxes'] = len(vis.detections)
         csi = self.latest['csi']
-        if csi is not None:
+        if csi is not None and valid['csi']:
             payload['wifi_csi'] = {
                 'device_seq': int(csi.device_seq),
                 'rssi': int(csi.rssi),
@@ -132,7 +134,7 @@ class FusionGrid(Node):
         msg.data = json.dumps(payload)
         self.pub_status.publish(msg)
         self.get_logger().info(json.dumps(payload))
-        self.ages = {'scan': [], 'vision': [], 'radar': [], 'csi': []}
+        self.ages = {k: [] for k in self.max_age}
         self.window_start = now
 
 

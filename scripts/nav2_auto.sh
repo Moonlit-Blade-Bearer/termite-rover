@@ -1,5 +1,7 @@
 #!/bin/bash
 # Nav2 自动导航一键启动（Jetson 上运行）。
+# /cmd_vel 由 termite_ros2 基础栈常驻的 cmd_vel_mux 独占；这里不再起 mux
+# （只有隔离离线测试才手动传 use_mux:=true）。
 # 默认 use_amcl:=false（用现有 slam_toolbox 的 /map + map->odom），
 # 需要 AMCL 定位时加参数 use_amcl:=true（先停掉 slam_toolbox）。
 #

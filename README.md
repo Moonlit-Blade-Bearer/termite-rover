@@ -78,7 +78,7 @@
 | [docs/测试误差分析.md](docs/测试误差分析.md) | test 分组误差：厚度/木种/湿度、漏检误报、薄板校正/深度区间/阈值结论 |
 | [docs/Nav2参数草案.md](docs/Nav2参数草案.md) | Ackermann 尺寸、SmacHybrid/RPP、R_min 0.45m、独立镜像、车不动离线验证（AMCL/规划/costmap/Ackermann 单测/RPP 离线仿真） |
 | [scripts/nav2_offline/README.md](scripts/nav2_offline/README.md) | 车不动一键离线检查（AMCL/planner/costmap）与冒烟（`-Mode amcl/bag/patrol`，含 T4.3 巡检 mock） |
-| [docs/cmd_vel仲裁.md](docs/cmd_vel仲裁.md) | ROS 侧 `/cmd_vel` 仲裁（manual/auto + 超时 + 限幅）与 B2 固件分工 |
+| [docs/cmd_vel仲裁.md](docs/cmd_vel仲裁.md) | ROS 侧 `/cmd_vel` 仲裁（基础栈常驻单写者，manual/auto + 超时 + 限幅）与 B2 固件分工 |
 | [scripts/nav2_auto.sh](scripts/nav2_auto.sh) | Nav2 自动导航一键启动（velocity_smoother → mux → `/cmd_vel`，可选 AMCL） |
 | [scripts/mapping_session.sh](scripts/mapping_session.sh) | 一键建图会话：话题/电池/磁盘自检（含 `/wifi/csi` 警告）→ 录 11 话题 bag（含 `/wifi/csi`、`/wifi/csi/status`）→ 自动存地图 |
 | [scripts/nav2_patrol.sh](scripts/nav2_patrol.sh) | T4.3 航点巡检：NavigateToPose 超时取消/重试/成功率统计 |
@@ -139,11 +139,12 @@ ctest --test-dir build/host --output-on-failure   # 27 个用例
 `time_align_core`（时间对齐计数、spread/两两差、P50/P95、窗口重置）、
 `vision_core`（K230 CRC/行解析、检测框归一化、ticks offset、反向脉冲 `PulseMapper`）、
 `depth_calibration`（薄板偏移、深度区间/置信度）、
+`tf_layout`（静态 TF 根/传感器坐标系完整性与占位偏移校验）、
 `ackermann_core`（转角/后轮差速、30° 限幅、R_min 0.3896m、倒车/原地旋转拦截）、
 `cmd_vel_core`（manual/auto 仲裁、1s 保持、超时归零、限幅）、
 `waypoint_core`（航点校验、循环计划、8/10 门槛）和
 Nav2 配置校验（RPP/Smac/costmap 膨胀/BT 无 Spin/maps/巡检配置）。
-当前 262 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
+当前 268 项（含 Python 3.6 语法兜底），纯逻辑模块总覆盖率（含分支）约 95.5%（CI 门槛 93%）；
 CI 跑 Python 3.10/3.12 矩阵 + `ruff` + `mypy`（全包 23 个模块）+ 分支覆盖（3.9 本地 venv 也验证过）。
 
 CAN 协议 PC 冒烟（需要 `python-can`，不需要 USB-CAN）：
