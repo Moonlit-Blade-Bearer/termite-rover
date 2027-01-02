@@ -10,6 +10,9 @@
 
 只启动遥控链路，不动底盘驱动。joy_teleop 发 /cmd_vel_manual，由基础栈
 robot.launch.py 常驻的 cmd_vel_mux 仲裁成 /cmd_vel；不必单独起 mux。
+
+注意：实车手柄固定插 RRC-M4（固件 B2 直控，Jetson 断开仍可控车）；本 launch
+仅用于台架调试 Jetson 侧手柄，实车不要把手柄接收器挪到 Jetson。
 """
 import os
 

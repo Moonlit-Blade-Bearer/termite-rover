@@ -162,6 +162,11 @@ static void packet_serial_servo_handle(struct PacketRawFrame *frame)
         return;
     }
 
+    /* 补丁 B2：手柄接管期间丢弃 ROS 的总线舵机帧（转向舵机 ID 9 由手柄独占） */
+    if(gamepad_ctrl_is_override()) {
+        return;
+    }
+
     switch(frame->data_and_checksum[0]) {
         case 0x01: { /* 舵机控制 */
             SerialServoSetPositionCommandTypeDef *cmd = (SerialServoSetPositionCommandTypeDef *)frame->data_and_checksum;
@@ -331,6 +336,11 @@ static void packet_serial_servo_handle(struct PacketRawFrame *frame)
 static void packet_pwm_servo_handle(struct PacketRawFrame *frame)
 {
     if(!FRAME_HAS(frame, 1)) {
+        return;
+    }
+
+    /* 补丁 B2：手柄接管期间丢弃 ROS 的 PWM 舵机帧，避免和手柄抢执行器 */
+    if(gamepad_ctrl_is_override()) {
         return;
     }
 

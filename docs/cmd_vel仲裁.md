@@ -7,13 +7,15 @@
 
 | 层 | 负责什么 |
 | --- | --- |
-| RRC-M4 固件 B2 | 接收器直接插 RRC-M4 USB HOST；手柄摇杆非零即接管，松开 1s 交还 ROS，300ms 失联停车；接管时丢弃 ROS 电机帧 |
+| RRC-M4 固件 B2 | **实车唯一手柄入口**：接收器直接插 RRC-M4 USB HOST；手柄摇杆非零即接管，松开 1s 交还 ROS，300ms 失联停车；接管时丢弃 ROS 电机/总线舵机/PWM 舵机帧（补丁 0006），Jetson 断开仍可由手柄控车 |
 | ROS `cmd_vel_mux` | **基础栈常驻（`robot.launch.py`，respawn）**，是 `/cmd_vel` 的唯一发布者；手动 `/cmd_vel_manual` 优先于自动 `/cmd_vel_nav_smoothed`，统一做超时归零和限幅 |
 
 所以：
 
 - **B2 直控建图**：固件层直接控底盘，ROS 侧 mux 继续发零命令，不会和手柄打架；
-- **ROS 手柄 / 自动导航**：所有来源都必须先经过 mux，禁止任何节点再直接写 `/cmd_vel`；
+- **自动导航**：Nav2 输出经 mux；B2 手柄接管时固件层优先，Jetson 断开也不影响；
+- **Jetson 手柄**：`teleop.launch.py`/`joy_teleop` 仅台架调试用，不接实车；
+  所有 ROS 来源仍必须经过 mux，禁止任何节点再直接写 `/cmd_vel`；
 - **故障安全**：mux 节点挂掉时 launch 1s 内重启；这期间没有 `/cmd_vel`，`odom_publisher` 停发上位机帧，固件 500ms 失联看门狗停电机。
 
 ## 话题与参数
@@ -45,9 +47,10 @@
   ```bash
   ros2 launch termite_bringup robot.launch.py
   ```
-- **ROS 手柄**：`teleop.launch.py` 的 `joy_teleop` 默认输出 `/cmd_vel_manual`，经基础栈 mux 到 `/cmd_vel`：
+- **ROS 手柄（仅台架调试，实车手柄固定插 RRC-M4）**：`teleop.launch.py` 的
+  `joy_teleop` 默认输出 `/cmd_vel_manual`，经基础栈 mux 到 `/cmd_vel`：
   ```bash
-  ros2 launch termite_bringup teleop.launch.py source:=js
+  ros2 launch termite_bringup teleop.launch.py source:=js   # 台架 only
   ```
 - **自动导航**（`scripts/nav2_auto.sh` / `nav2_auto.launch.py`）：`velocity_smoother` 输出 `/cmd_vel_nav_smoothed`，由基础栈 mux 订阅并输出 `/cmd_vel`。`use_mux` 默认 `false`；只有隔离离线测试（没有基础栈）才显式传 `use_mux:=true`，车上不要开第二个 mux。
 - **不要**让任何节点直接发布 `/cmd_vel`（包括调试脚本）；统一发 `/cmd_vel_manual` 或 `/cmd_vel_nav_smoothed`。

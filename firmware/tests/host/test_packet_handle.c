@@ -439,6 +439,27 @@ static void test_override_blocks_motor(void)
     CHECK_EQ(encoder_calls, 0);
 }
 
+static void test_override_blocks_servos(void)
+{
+    uint8_t bus_payload[] = {0x01, 0x64, 0x00, 0x01, 0x01, 0xDC, 0x05};
+    uint8_t pwm_payload[] = {0x03, 0x64, 0x00, 0x01, 0xF4, 0x01};
+
+    reset_counts();
+    override_flag = 1;
+    make_frame(PACKET_FUNC_BUS_SERVO, bus_payload, sizeof(bus_payload));
+    call(PACKET_FUNC_BUS_SERVO);
+    make_frame(PACKET_FUNC_PWM_SERVO, pwm_payload, sizeof(pwm_payload));
+    call(PACKET_FUNC_PWM_SERVO);
+    CHECK_EQ(serial_position_calls, 0);
+    CHECK_EQ(pwm_position_calls, 0);
+
+    /* 解除接管后 ROS 舵机指令恢复执行 */
+    override_flag = 0;
+    make_frame(PACKET_FUNC_BUS_SERVO, bus_payload, sizeof(bus_payload));
+    call(PACKET_FUNC_BUS_SERVO);
+    CHECK_EQ(serial_position_calls, 1);
+}
+
 static void test_pwm_short(void)
 {
     reset_counts();
@@ -533,6 +554,7 @@ int main(int argc, char **argv)
     test_buzzer_valid();
     test_motor_short();
     test_override_blocks_motor();
+    test_override_blocks_servos();
     test_pwm_short();
     test_serial_short();
 
@@ -540,6 +562,6 @@ int main(int argc, char **argv)
         printf("FAIL: %d assertion(s)\n", failures);
         return 1;
     }
-    printf("PASS: packet_handle bounds (18 cases)\n");
+    printf("PASS: packet_handle bounds (19 cases)\n");
     return 0;
 }
